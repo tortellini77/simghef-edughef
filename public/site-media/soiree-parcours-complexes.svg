@@ -1,0 +1,55 @@
+<svg width="900" height="1350" viewBox="0 0 900 1350" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-pc" x1="94" y1="62" x2="806" y2="1268" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#132135"/>
+      <stop offset="0.54" stop-color="#1B304A"/>
+      <stop offset="1" stop-color="#101A28"/>
+    </linearGradient>
+    <linearGradient id="accent-pc" x1="164" y1="176" x2="720" y2="1148" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#82D8FF"/>
+      <stop offset="0.46" stop-color="#6BBE93"/>
+      <stop offset="1" stop-color="#F2B56F"/>
+    </linearGradient>
+    <filter id="blur-pc" x="0" y="0" width="900" height="1350" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="56"/>
+    </filter>
+  </defs>
+  <rect width="900" height="1350" rx="54" fill="url(#bg-pc)"/>
+  <g filter="url(#blur-pc)" opacity="0.84">
+    <circle cx="700" cy="212" r="136" fill="#6DCBFF"/>
+    <circle cx="218" cy="402" r="126" fill="#70C79B"/>
+    <circle cx="632" cy="1088" r="158" fill="#E9B06B"/>
+  </g>
+  <rect x="56" y="56" width="788" height="1238" rx="42" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="110" y="132" fill="#D9F3FF" font-size="30" font-family="Arial, Helvetica, sans-serif" letter-spacing="7">EDUGHEF · SOIRÉES THÉMATIQUES</text>
+  <text x="110" y="198" fill="white" font-size="68" font-weight="700" font-family="Georgia, serif">Parcours complexes</text>
+  <text x="110" y="246" fill="#E2F7FF" font-size="29" font-family="Arial, Helvetica, sans-serif">Coordination, continuité et points de rupture</text>
+  <text x="110" y="282" fill="#E2F7FF" font-size="29" font-family="Arial, Helvetica, sans-serif">dans les prises en charge pluriprofessionnelles</text>
+  <rect x="108" y="320" width="684" height="314" rx="36" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <circle cx="262" cy="474" r="56" fill="url(#accent-pc)"/>
+  <circle cx="452" cy="432" r="64" fill="url(#accent-pc)"/>
+  <circle cx="642" cy="510" r="56" fill="url(#accent-pc)"/>
+  <circle cx="394" cy="560" r="48" fill="#21405B" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>
+  <path d="M314 466L388 446" stroke="rgba(255,255,255,0.58)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M514 446L590 490" stroke="rgba(255,255,255,0.58)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M430 486L404 520" stroke="rgba(255,255,255,0.58)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M560 524L438 556" stroke="rgba(255,255,255,0.58)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M262 474C262 456 278 440 298 440C318 440 334 456 334 474C334 492 318 508 298 508C278 508 262 492 262 474Z" fill="#12202F"/>
+  <path d="M420 432C420 412 438 394 462 394C486 394 504 412 504 432C504 452 486 470 462 470C438 470 420 452 420 432Z" fill="#12202F"/>
+  <path d="M606 510C606 492 622 476 642 476C662 476 678 492 678 510C678 528 662 544 642 544C622 544 606 528 606 510Z" fill="#12202F"/>
+  <text x="450" y="724" text-anchor="middle" fill="white" font-size="40" font-weight="700" font-family="Arial, Helvetica, sans-serif">Mieux coordonner les parcours</text>
+  <text x="450" y="776" text-anchor="middle" fill="white" font-size="40" font-weight="700" font-family="Arial, Helvetica, sans-serif">quand les relais se multiplient</text>
+  <text x="450" y="828" text-anchor="middle" fill="white" font-size="40" font-weight="700" font-family="Arial, Helvetica, sans-serif">et que les situations se complexifient</text>
+  <text x="450" y="882" text-anchor="middle" fill="#E3F8FF" font-size="22" font-family="Arial, Helvetica, sans-serif">15 octobre 2026 · 19h00 · Salle forum EduGHEF</text>
+  <rect x="108" y="954" width="686" height="250" rx="30" fill="rgba(10,14,20,0.54)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="142" y="1012" fill="#D9F3FF" font-size="24" font-family="Arial, Helvetica, sans-serif" letter-spacing="4">FIL ROUGE</text>
+  <text x="142" y="1062" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• repérer les ruptures fréquentes dans les parcours complexes</text>
+  <text x="142" y="1098" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• partager des leviers de coordination entre métiers, sites</text>
+  <text x="142" y="1132" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">  et partenaires du parcours</text>
+  <text x="142" y="1168" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• transformer les retours d’expérience en repères utiles</text>
+  <text x="142" y="1204" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">  à la pratique et à la certification périodique</text>
+  <rect x="126" y="1218" width="278" height="64" rx="22" fill="url(#accent-pc)"/>
+  <text x="265" y="1258" text-anchor="middle" fill="#1F1A12" font-size="21" font-weight="700" font-family="Arial, Helvetica, sans-serif">Places sur inscription</text>
+  <rect x="432" y="1218" width="332" height="64" rx="22" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="598" y="1258" text-anchor="middle" fill="#EAF8FF" font-size="20" font-family="Arial, Helvetica, sans-serif">edughef@ghef.fr</text>
+</svg>

@@ -1,0 +1,516 @@
+import nodemailer from 'nodemailer';
+
+export function createMailQueueService(deps) {
+  const {
+    pool,
+    crypto,
+    asTrimmedString,
+    parseBooleanEnv,
+    parseIntegerEnv,
+    normalizeLogin,
+    defaultMailProcessIntervalMs,
+    defaultMailProcessBatchSize,
+    getCurrentDateInTimeZone,
+    getCurrentHourInTimeZone,
+    upsertDocumentDeliveryLog,
+    appendActivityLog,
+    normalizeMailJobRow,
+    normalizeSessionGeneratedDocumentRow,
+    prepareFollowUpCampaignMailJobForDelivery,
+    syncFollowUpCampaignMailJobStatus,
+  } = deps;
+
+  let smtpTransporter = null;
+  let smtpTransporterCacheKey = '';
+  let outboundMailProcessingPromise = null;
+
+  function getSmtpConfig() {
+    const host = asTrimmedString(process.env.SMTP_HOST);
+    const port = parseIntegerEnv(process.env.SMTP_PORT, 587);
+    const user = asTrimmedString(process.env.SMTP_USER);
+    const pass = typeof process.env.SMTP_PASS === 'string' ? process.env.SMTP_PASS : '';
+    const fromEmail = normalizeLogin(process.env.SMTP_FROM_EMAIL);
+    const fromName = asTrimmedString(process.env.SMTP_FROM_NAME) || 'SIMGHEF';
+    const secure = parseBooleanEnv(process.env.SMTP_SECURE, port === 465);
+    const requireTls = parseBooleanEnv(process.env.SMTP_REQUIRE_TLS, false);
+    const tlsRejectUnauthorized = parseBooleanEnv(process.env.SMTP_TLS_REJECT_UNAUTHORIZED, true);
+    const configured = Boolean(host && port > 0 && fromEmail);
+
+    return {
+      configured,
+      host,
+      port,
+      secure,
+      user,
+      pass,
+      fromEmail,
+      fromName,
+      requireTls,
+      tlsRejectUnauthorized,
+    };
+  }
+
+  function getMailProcessingSettings() {
+    return {
+      intervalMs: parseIntegerEnv(process.env.MAIL_JOB_PROCESS_INTERVAL_MS, defaultMailProcessIntervalMs),
+      batchSize: parseIntegerEnv(process.env.MAIL_JOB_BATCH_SIZE, defaultMailProcessBatchSize),
+    };
+  }
+
+  function isSmtpConfigured() {
+    return getSmtpConfig().configured;
+  }
+
+  function buildMailFromHeader(config) {
+    return config.fromName ? `"${config.fromName.replace(/"/g, '\\"')}" <${config.fromEmail}>` : config.fromEmail;
+  }
+
+  function getSmtpTransporter() {
+    const config = getSmtpConfig();
+
+    if (!config.configured) {
+      return null;
+    }
+
+    const cacheKey = JSON.stringify({
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      user: config.user,
+      pass: config.pass,
+      fromEmail: config.fromEmail,
+      fromName: config.fromName,
+      requireTls: config.requireTls,
+      tlsRejectUnauthorized: config.tlsRejectUnauthorized,
+    });
+
+    if (smtpTransporter && smtpTransporterCacheKey === cacheKey) {
+      return smtpTransporter;
+    }
+
+    smtpTransporter = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      auth: config.user ? { user: config.user, pass: config.pass } : undefined,
+      requireTLS: config.requireTls,
+      tls: {
+        rejectUnauthorized: config.tlsRejectUnauthorized,
+      },
+    });
+    smtpTransporterCacheKey = cacheKey;
+
+    return smtpTransporter;
+  }
+
+  async function queueOutboundMailJob(queryable, input) {
+    const result = await queryable.query(
+      `
+        insert into outbound_mail_jobs (
+          id,
+          job_kind,
+          recipient_email,
+          recipient_name,
+          subject,
+          body_text,
+          related_user_id,
+          related_program_id,
+          related_session_id,
+          status,
+          error_message,
+          metadata
+        )
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
+        returning *
+      `,
+      [
+        crypto.randomUUID(),
+        input.jobKind,
+        input.recipientEmail,
+        input.recipientName || null,
+        input.subject,
+        input.bodyText,
+        input.relatedUserId || null,
+        input.relatedProgramId || null,
+        input.relatedSessionId || null,
+        input.status || 'queued',
+        input.errorMessage || null,
+        JSON.stringify(input.metadata && typeof input.metadata === 'object' ? input.metadata : {}),
+      ]
+    );
+
+    return normalizeMailJobRow(result.rows[0]);
+  }
+
+  async function updateOutboundMailJobStatus(queryable, jobId, status, errorMessage = null) {
+    const result = await queryable.query(
+      `
+        update outbound_mail_jobs
+        set
+          status = $2,
+          error_message = $3
+        where id = $1
+        returning *
+      `,
+      [jobId, status, errorMessage]
+    );
+
+    return result.rowCount > 0 ? normalizeMailJobRow(result.rows[0]) : null;
+  }
+
+  function isMailJobReadyToSend(job) {
+    const targetDate = asTrimmedString(job?.metadata?.targetDate);
+    const today = getCurrentDateInTimeZone();
+    if (targetDate && targetDate > today) {
+      return false;
+    }
+
+    if (targetDate && targetDate === today) {
+      const sendAfterHour = Number.parseInt(String(job?.metadata?.sendAfterHour ?? ''), 10);
+      if (Number.isFinite(sendAfterHour) && getCurrentHourInTimeZone() < sendAfterHour) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  async function syncDocumentDeliveryLogFromMailJob(queryable, job, status, note) {
+    if (job?.jobKind !== 'document_delivery') {
+      return null;
+    }
+
+    const documentId = asTrimmedString(job.metadata?.documentId);
+    const stage = asTrimmedString(job.metadata?.stage);
+    const programId = asTrimmedString(job.relatedProgramId);
+    const sessionId = asTrimmedString(job.relatedSessionId);
+
+    if (!documentId || !stage || !programId || !sessionId) {
+      return null;
+    }
+
+    const timing = asTrimmedString(job.metadata?.timing) || undefined;
+    const countResult = await queryable.query(
+      `
+        select count(*)::int as total
+        from outbound_mail_jobs
+        where job_kind = 'document_delivery'
+          and related_program_id = $1
+          and related_session_id = $2
+          and coalesce(metadata->>'documentId', '') = $3
+          and coalesce(metadata->>'stage', '') = $4
+          and coalesce(metadata->>'timing', '') = $5
+          and status = $6
+      `,
+      [programId, sessionId, documentId, stage, timing ?? '', status]
+    );
+
+    return upsertDocumentDeliveryLog(queryable, {
+      programId,
+      sessionId,
+      documentId,
+      stage,
+      timing,
+      channel: 'email',
+      status,
+      actorRole: 'system',
+      note,
+      recipientCount: countResult.rows[0]?.total ?? 1,
+    });
+  }
+
+  async function syncSessionGeneratedDocumentFromMailJob(queryable, job, status, note) {
+    const generatedDocumentId = asTrimmedString(job?.metadata?.generatedDocumentId);
+    if (!generatedDocumentId) {
+      return null;
+    }
+
+    const result = await queryable.query(
+      `
+        update session_generated_documents
+        set
+          status = $2,
+          error_message = $3,
+          sent_at = case when $2 = 'sent' then now() else sent_at end,
+          metadata = coalesce(metadata, '{}'::jsonb) || $4::jsonb
+        where id = $1
+        returning *
+      `,
+      [generatedDocumentId, status, status === 'failed' ? note : null, JSON.stringify({ lastMailNote: note })]
+    );
+
+    return result.rowCount > 0 ? normalizeSessionGeneratedDocumentRow(result.rows[0]) : null;
+  }
+
+  async function loadUploadedAssetAttachment(queryable, assetId, fallbackFileName, fallbackMimeType) {
+    const result = await queryable.query(
+      `
+        select file_name, mime_type, binary_data
+        from uploaded_assets
+        where id = $1
+        limit 1
+      `,
+      [assetId]
+    );
+
+    if (result.rowCount === 0) {
+      return null;
+    }
+
+    const asset = result.rows[0];
+    return {
+      filename: fallbackFileName || asset.file_name || 'document',
+      content: asset.binary_data,
+      contentType: fallbackMimeType || asset.mime_type || undefined,
+    };
+  }
+
+  function getAttachmentFileNameFromUrl(url, fallbackFileName) {
+    if (fallbackFileName) {
+      return fallbackFileName;
+    }
+
+    try {
+      const parsed = new URL(url);
+      const candidate = parsed.pathname.split('/').pop();
+      return candidate || 'document';
+    } catch {
+      return 'document';
+    }
+  }
+
+  function extractUploadedAssetIdFromUrl(url) {
+    const match = String(url ?? '').match(/\/api\/uploads\/([^/?#]+)/);
+    return match ? match[1] : '';
+  }
+
+  async function fetchRemoteAttachment(url, fallbackFileName, fallbackMimeType) {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`document_attachment_fetch_failed:${response.status}`);
+    }
+
+    return {
+      filename: getAttachmentFileNameFromUrl(url, fallbackFileName),
+      content: Buffer.from(await response.arrayBuffer()),
+      contentType: fallbackMimeType || response.headers.get('content-type') || undefined,
+    };
+  }
+
+  async function resolveDocumentDeliveryMailAttachments(queryable, job) {
+    if (job?.jobKind !== 'document_delivery') {
+      return undefined;
+    }
+
+    let sourceAssetId = asTrimmedString(job.metadata?.sourceAssetId);
+    let sourceFileUrl = asTrimmedString(job.metadata?.sourceFileUrl);
+    let sourceFileName = asTrimmedString(job.metadata?.sourceFileName);
+    let sourceFileMimeType = asTrimmedString(job.metadata?.sourceFileMimeType) || undefined;
+
+    const uploadedAssetId = sourceAssetId || extractUploadedAssetIdFromUrl(sourceFileUrl);
+    if (uploadedAssetId) {
+      const attachment = await loadUploadedAssetAttachment(queryable, uploadedAssetId, sourceFileName, sourceFileMimeType);
+      if (!attachment) {
+        throw new Error('document_attachment_not_found');
+      }
+      return [attachment];
+    }
+
+    if (/^https?:\/\//.test(sourceFileUrl)) {
+      return [await fetchRemoteAttachment(sourceFileUrl, sourceFileName, sourceFileMimeType)];
+    }
+
+    if (sourceFileUrl || sourceFileName) {
+      throw new Error('document_attachment_unresolved');
+    }
+
+    return undefined;
+  }
+
+  async function resolveMailAttachments(queryable, job) {
+    const generatedAssetId = asTrimmedString(job?.metadata?.generatedAssetId);
+    if (generatedAssetId) {
+      const attachment = await loadUploadedAssetAttachment(
+        queryable,
+        generatedAssetId,
+        asTrimmedString(job.metadata?.generatedFileName),
+        asTrimmedString(job.metadata?.generatedMimeType) || 'application/pdf'
+      );
+      if (!attachment) {
+        throw new Error('generated_attachment_not_found');
+      }
+      return [attachment];
+    }
+
+    return resolveDocumentDeliveryMailAttachments(queryable, job);
+  }
+
+  async function processOutboundMailQueue() {
+    if (outboundMailProcessingPromise) {
+      return outboundMailProcessingPromise;
+    }
+
+    outboundMailProcessingPromise = (async () => {
+      if (!isSmtpConfigured()) {
+        return;
+      }
+
+      const transporter = getSmtpTransporter();
+      if (!transporter) {
+        return;
+      }
+
+      const { batchSize } = getMailProcessingSettings();
+      const result = await pool.query(
+        `
+          select *
+          from outbound_mail_jobs
+          where status = 'queued'
+          order by created_at asc
+          limit $1
+        `,
+        [batchSize]
+      );
+
+      const smtpConfig = getSmtpConfig();
+
+      for (const row of result.rows) {
+        const job = normalizeMailJobRow(row);
+
+        if (!isMailJobReadyToSend(job)) {
+          continue;
+        }
+
+        const followUpPreparation = await prepareFollowUpCampaignMailJobForDelivery(pool, job);
+        if (followUpPreparation?.action === 'skip') {
+          continue;
+        }
+        if (followUpPreparation?.action === 'archive') {
+          const archivedJob = await updateOutboundMailJobStatus(pool, job.id, 'archived', null);
+          if (archivedJob) {
+            void syncFollowUpCampaignMailJobStatus(pool, archivedJob, 'archived', followUpPreparation.note || '').catch(
+              (syncError) => console.error('follow_up_campaign_mail_sync_error', syncError)
+            );
+          }
+          continue;
+        }
+
+        try {
+          const attachments = await resolveMailAttachments(pool, job);
+          const replyTo = normalizeLogin(job.metadata?.replyTo);
+          await transporter.sendMail({
+            from: buildMailFromHeader(smtpConfig),
+            to: {
+              name: job.recipientName || undefined,
+              address: job.recipientEmail,
+            },
+            replyTo: replyTo || undefined,
+            subject: job.subject,
+            text: job.bodyText,
+            attachments,
+          });
+
+          const sentJob = await updateOutboundMailJobStatus(pool, job.id, 'sent', null);
+          if (!sentJob) {
+            continue;
+          }
+
+          void syncDocumentDeliveryLogFromMailJob(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch((syncError) =>
+            console.error('document_delivery_mail_sync_error', syncError)
+          );
+          void syncSessionGeneratedDocumentFromMailJob(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch(
+            (syncError) => console.error('generated_document_mail_sync_error', syncError)
+          );
+          void syncFollowUpCampaignMailJobStatus(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch(
+            (syncError) => console.error('follow_up_campaign_mail_sync_error', syncError)
+          );
+          void appendActivityLog(pool, {
+            actorRole: 'system',
+            actorLabel: 'SMTP',
+            actionKey: 'mail_job_sent',
+            targetType: 'outbound_mail_job',
+            targetId: sentJob.id,
+            targetLabel: sentJob.subject,
+            details: {
+              jobKind: sentJob.jobKind,
+              recipientEmail: sentJob.recipientEmail,
+            },
+          }).catch((activityError) => console.error('activity_log_error', activityError));
+        } catch (error) {
+          const errorMessage =
+            typeof error?.message === 'string' && error.message.trim().length > 0
+              ? error.message.trim()
+              : 'smtp_send_failed';
+          const failedJob = await updateOutboundMailJobStatus(pool, job.id, 'failed', errorMessage);
+          if (!failedJob) {
+            continue;
+          }
+
+          void syncDocumentDeliveryLogFromMailJob(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
+            (syncError) => console.error('document_delivery_mail_sync_error', syncError)
+          );
+          void syncSessionGeneratedDocumentFromMailJob(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
+            (syncError) => console.error('generated_document_mail_sync_error', syncError)
+          );
+          void syncFollowUpCampaignMailJobStatus(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
+            (syncError) => console.error('follow_up_campaign_mail_sync_error', syncError)
+          );
+          void appendActivityLog(pool, {
+            actorRole: 'system',
+            actorLabel: 'SMTP',
+            actionKey: 'mail_job_failed',
+            targetType: 'outbound_mail_job',
+            targetId: failedJob.id,
+            targetLabel: failedJob.subject,
+            details: {
+              jobKind: failedJob.jobKind,
+              recipientEmail: failedJob.recipientEmail,
+              errorMessage,
+            },
+          }).catch((activityError) => console.error('activity_log_error', activityError));
+        }
+      }
+    })()
+      .catch((mailError) => {
+        console.error('outbound_mail_processing_error', mailError);
+      })
+      .finally(() => {
+        outboundMailProcessingPromise = null;
+      });
+
+    return outboundMailProcessingPromise;
+  }
+
+  function triggerOutboundMailProcessing() {
+    if (!isSmtpConfigured()) {
+      return;
+    }
+
+    void processOutboundMailQueue();
+  }
+
+  function startOutboundMailProcessingScheduler() {
+    if (!isSmtpConfigured()) {
+      return null;
+    }
+
+    const { intervalMs } = getMailProcessingSettings();
+    triggerOutboundMailProcessing();
+    const timer = setInterval(() => {
+      triggerOutboundMailProcessing();
+    }, intervalMs);
+    timer.unref?.();
+    return intervalMs;
+  }
+
+  return {
+    getSmtpConfig,
+    getMailProcessingSettings,
+    isSmtpConfigured,
+    buildMailFromHeader,
+    getSmtpTransporter,
+    queueOutboundMailJob,
+    triggerOutboundMailProcessing,
+    startOutboundMailProcessingScheduler,
+  };
+}

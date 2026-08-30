@@ -1,0 +1,53 @@
+<svg width="900" height="1350" viewBox="0 0 900 1350" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-rex" x1="98" y1="62" x2="810" y2="1262" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1B1430"/>
+      <stop offset="0.52" stop-color="#251C40"/>
+      <stop offset="1" stop-color="#120E22"/>
+    </linearGradient>
+    <linearGradient id="accent-rex" x1="174" y1="174" x2="724" y2="1146" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A7B0FF"/>
+      <stop offset="0.42" stop-color="#7FD8FF"/>
+      <stop offset="1" stop-color="#F0C58C"/>
+    </linearGradient>
+    <filter id="blur-rex" x="0" y="0" width="900" height="1350" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="58"/>
+    </filter>
+  </defs>
+  <rect width="900" height="1350" rx="54" fill="url(#bg-rex)"/>
+  <g filter="url(#blur-rex)" opacity="0.84">
+    <circle cx="706" cy="214" r="136" fill="#8FD8FF"/>
+    <circle cx="216" cy="1038" r="166" fill="#8A98FF"/>
+    <circle cx="662" cy="1064" r="150" fill="#F0C58C"/>
+  </g>
+  <rect x="56" y="56" width="788" height="1238" rx="42" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="110" y="132" fill="#DEE8FF" font-size="30" font-family="Arial, Helvetica, sans-serif" letter-spacing="7">EDUGHEF · SOIRÉES THÉMATIQUES</text>
+  <text x="110" y="198" fill="white" font-size="66" font-weight="700" font-family="Georgia, serif">Retours d’expérience</text>
+  <text x="110" y="246" fill="#E7F6FF" font-size="30" font-family="Arial, Helvetica, sans-serif">Débriefer, capitaliser et transformer</text>
+  <text x="110" y="282" fill="#E7F6FF" font-size="30" font-family="Arial, Helvetica, sans-serif">une situation en apprentissages utiles aux équipes</text>
+  <rect x="108" y="320" width="684" height="320" rx="36" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <rect x="216" y="398" width="176" height="112" rx="34" fill="url(#accent-rex)"/>
+  <rect x="510" y="398" width="176" height="112" rx="34" fill="url(#accent-rex)" opacity="0.92"/>
+  <path d="M332 512L378 560" stroke="rgba(255,255,255,0.5)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M570 512L524 560" stroke="rgba(255,255,255,0.5)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="450" cy="572" r="64" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.2)" stroke-width="4"/>
+  <path d="M422 572H478" stroke="#FDF7ED" stroke-width="10" stroke-linecap="round"/>
+  <path d="M450 544V600" stroke="#FDF7ED" stroke-width="10" stroke-linecap="round"/>
+  <path d="M272 446H336" stroke="#201730" stroke-width="10" stroke-linecap="round"/>
+  <path d="M566 446H630" stroke="#201730" stroke-width="10" stroke-linecap="round"/>
+  <text x="450" y="724" text-anchor="middle" fill="white" font-size="39" font-weight="700" font-family="Arial, Helvetica, sans-serif">Faire d’un débriefing structuré</text>
+  <text x="450" y="776" text-anchor="middle" fill="white" font-size="39" font-weight="700" font-family="Arial, Helvetica, sans-serif">un levier de coordination</text>
+  <text x="450" y="828" text-anchor="middle" fill="white" font-size="39" font-weight="700" font-family="Arial, Helvetica, sans-serif">et d’amélioration des pratiques</text>
+  <text x="450" y="882" text-anchor="middle" fill="#E6F5FF" font-size="22" font-family="Arial, Helvetica, sans-serif">14 janvier 2027 · 19h00 · Auditorium soignants</text>
+  <rect x="108" y="952" width="686" height="250" rx="30" fill="rgba(11,10,20,0.54)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="142" y="1010" fill="#DDEBFF" font-size="24" font-family="Arial, Helvetica, sans-serif" letter-spacing="4">AU PROGRAMME</text>
+  <text x="142" y="1060" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• analyse de situations et débriefings croisés</text>
+  <text x="142" y="1096" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• capitalisation d’enseignements utiles aux équipes</text>
+  <text x="142" y="1132" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• articulation entre parole métier, coordination</text>
+  <text x="142" y="1166" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">  et amélioration continue des pratiques</text>
+  <text x="142" y="1202" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• repères valorisables dans la certification périodique</text>
+  <rect x="126" y="1218" width="286" height="64" rx="22" fill="url(#accent-rex)"/>
+  <text x="269" y="1258" text-anchor="middle" fill="#1E1827" font-size="21" font-weight="700" font-family="Arial, Helvetica, sans-serif">Accès sur inscription</text>
+  <rect x="432" y="1218" width="332" height="64" rx="22" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="598" y="1258" text-anchor="middle" fill="#E8F5FF" font-size="20" font-family="Arial, Helvetica, sans-serif">EduGHEF · GHEF</text>
+</svg>

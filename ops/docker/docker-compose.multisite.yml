@@ -1,0 +1,75 @@
+services:
+  api:
+    build:
+      context: ../../server/api
+      dockerfile: Dockerfile
+    container_name: simghef-multisite-api
+    restart: unless-stopped
+    env_file:
+      - ./api.env
+    environment:
+      PORT: 3000
+      GENERATED_DOCUMENTS_ROOT: /app/generated-documents
+    expose:
+      - "3000"
+    volumes:
+      - generated_documents:/app/generated-documents
+    networks:
+      - default
+      - legacy_backend
+
+  simghef-web:
+    build:
+      context: ../..
+      dockerfile: ops/docker/frontend.Dockerfile
+      args:
+        VITE_SITE_VARIANT: simghef
+    container_name: simghef-multisite-simghef-web
+    restart: unless-stopped
+    environment:
+      NGINX_API_UPSTREAM: api:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${SIMGHEF_PUBLIC_PORT:-8083}:80"
+
+  edughef-web:
+    build:
+      context: ../..
+      dockerfile: ops/docker/frontend.Dockerfile
+      args:
+        VITE_SITE_VARIANT: edughef
+    container_name: simghef-multisite-edughef-web
+    restart: unless-stopped
+    environment:
+      NGINX_API_UPSTREAM: api:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${EDUGHEF_PUBLIC_PORT:-8081}:80"
+
+  conferences-web:
+    build:
+      context: ../..
+      dockerfile: ops/docker/frontend.Dockerfile
+      args:
+        VITE_SITE_VARIANT: conferences
+    container_name: simghef-multisite-conferences-web
+    restart: unless-stopped
+    environment:
+      NGINX_API_UPSTREAM: api:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${CONFERENCES_PUBLIC_PORT:-8082}:80"
+
+volumes:
+  generated_documents:
+
+networks:
+  legacy_backend:
+    external: true
+    name: simghef_default

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Guide pratique - Modifier les textes du site SIMGHEF</title>
+    <style>
+      body {
+        font-family: Helvetica, Arial, sans-serif;
+        color: #1e293b;
+        line-height: 1.55;
+        margin: 2.2cm;
+      }
+
+      h1, h2, h3 {
+        color: #0f172a;
+        margin-bottom: 0.25em;
+      }
+
+      h1 {
+        font-size: 24pt;
+        margin-top: 0;
+      }
+
+      h2 {
+        font-size: 16pt;
+        margin-top: 1.4em;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 0.2em;
+      }
+
+      h3 {
+        font-size: 12.5pt;
+        margin-top: 1.1em;
+      }
+
+      p, li, td, th {
+        font-size: 10.5pt;
+      }
+
+      .intro {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin: 18px 0 20px;
+      }
+
+      .note {
+        background: #f8fafc;
+        border-left: 4px solid #2563eb;
+        padding: 10px 14px;
+        margin: 16px 0;
+      }
+
+      .path {
+        font-family: Menlo, Consolas, monospace;
+        font-size: 9.5pt;
+        color: #334155;
+        word-break: break-word;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0 18px;
+      }
+
+      th, td {
+        border: 1px solid #cbd5e1;
+        padding: 8px 10px;
+        vertical-align: top;
+      }
+
+      th {
+        background: #e2e8f0;
+        text-align: left;
+      }
+
+      ul {
+        margin-top: 0.4em;
+      }
+
+      .small {
+        font-size: 9.5pt;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Guide pratique - Modifier les textes du site SIMGHEF</h1>
+
+    <div class="intro">
+      <p><strong>Objectif :</strong> retrouver rapidement dans quel fichier modifier un texte visible sur le site.</p>
+      <p>
+        Ce guide couvre surtout les pages publiques, le parcours candidat, les composants transverses et les principaux
+        fichiers utiles quand vous voulez changer un intitulé, une phrase, un titre ou un message affiché.
+      </p>
+    </div>
+
+    <h2>1. Repérage rapide</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Si vous voulez modifier...</th>
+          <th>Fichier principal</th>
+          <th>Remarque</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>La page d'accueil "Notre centre"</td>
+          <td>
+            <strong>LandingPage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/LandingPage.tsx</span>
+          </td>
+          <td>Textes d'accueil, promesse, blocs de présentation, contact.</td>
+        </tr>
+        <tr>
+          <td>La page "Nos formations"</td>
+          <td>
+            <strong>HomePage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/HomePage.tsx</span>
+          </td>
+          <td>Hero, accroche, recherche, filtres, présentation du catalogue.</td>
+        </tr>
+        <tr>
+          <td>Le texte des cartes de formation dans la liste</td>
+          <td>
+            <strong>FormationCard.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/components/FormationCard.tsx</span>
+          </td>
+          <td>Libellés comme boutons, statuts, capacité, inscription, etc.</td>
+        </tr>
+        <tr>
+          <td>L'agenda</td>
+          <td>
+            <strong>CalendarPage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/CalendarPage.tsx</span>
+          </td>
+          <td>Textes de vue mensuelle/annuelle, légende, prochaines sessions, repères.</td>
+        </tr>
+        <tr>
+          <td>La page détail d'une formation</td>
+          <td>
+            <strong>FormationDetailPage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/FormationDetailPage.tsx</span>
+          </td>
+          <td>Texte autour des sections de la fiche, CTA, encadrés, titres de blocs.</td>
+        </tr>
+        <tr>
+          <td>Le menu en haut du site</td>
+          <td>
+            <strong>Header.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/components/Header.tsx</span>
+          </td>
+          <td>"Notre centre", "Nos formations", "Agenda", "Contact", bouton connexion.</td>
+        </tr>
+        <tr>
+          <td>La fenêtre de choix de profil à l'entrée</td>
+          <td>
+            <strong>VisitorProfileGate.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/components/VisitorProfileGate.tsx</span>
+          </td>
+          <td>Bienvenue, choix du profil, aide, résumé, boutons.</td>
+        </tr>
+        <tr>
+          <td>La fenêtre d'inscription</td>
+          <td>
+            <strong>InscriptionModal.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/components/InscriptionModal.tsx</span>
+          </td>
+          <td>Champs, aide, intitulés d'inscription.</td>
+        </tr>
+        <tr>
+          <td>Mon compte, connexion, création de compte</td>
+          <td>
+            <strong>UserAccountPage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/UserAccountPage.tsx</span>
+          </td>
+          <td>Connexion, création de compte, réinitialisation, espace utilisateur.</td>
+        </tr>
+        <tr>
+          <td>Le parcours candidat / espace formation</td>
+          <td>
+            <strong>CheckInPage.tsx</strong>, <strong>CheckInStepPage.tsx</strong>, <strong>CheckInThankYouPage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/CheckInPage.tsx</span><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/CheckInStepPage.tsx</span><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/CheckInThankYouPage.tsx</span>
+          </td>
+          <td>Accueil candidat, étapes du parcours, messages de fin.</td>
+        </tr>
+        <tr>
+          <td>Le titre de l'onglet du navigateur</td>
+          <td>
+            <strong>index.html</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/index.html</span>
+          </td>
+          <td>Balise <code>&lt;title&gt;</code>.</td>
+        </tr>
+        <tr>
+          <td>Les noms des catégories et sous-catégories</td>
+          <td>
+            <strong>types.ts</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/types.ts</span>
+          </td>
+          <td>Libellés métier affichés dans plusieurs endroits du site.</td>
+        </tr>
+        <tr>
+          <td>Le back-office administrateur</td>
+          <td>
+            <strong>AdminPage.tsx</strong><br />
+            <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/AdminPage.tsx</span>
+          </td>
+          <td>Textes de l'admin, rubriques, boutons, sections de gestion.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Pages publiques du site</h2>
+
+    <h3>Page d'accueil / Notre centre</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/LandingPage.tsx</span></p>
+    <ul>
+      <li>Textes de bienvenue</li>
+      <li>Promesse de SIMGHEF</li>
+      <li>Arguments de présentation</li>
+      <li>Bloc contact</li>
+      <li>Appels à l'action</li>
+    </ul>
+
+    <h3>Nos formations</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/HomePage.tsx</span></p>
+    <ul>
+      <li>Grand titre de page</li>
+      <li>Phrase d'accroche du catalogue</li>
+      <li>Texte d'aide des filtres</li>
+      <li>Résumé du profil actif</li>
+      <li>Libellés de recherche et de filtres</li>
+    </ul>
+
+    <h3>Agenda</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/CalendarPage.tsx</span></p>
+    <ul>
+      <li>Titres de la vue agenda</li>
+      <li>Repères de lecture</li>
+      <li>Libellés de vue mensuelle / annuelle</li>
+      <li>Prochaines sessions</li>
+      <li>Légende et textes de présentation</li>
+    </ul>
+
+    <h3>Détail d'une formation</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/FormationDetailPage.tsx</span></p>
+    <ul>
+      <li>Titres de sections</li>
+      <li>Textes d'aide autour de la fiche</li>
+      <li>Boutons et appels à l'action</li>
+      <li>Encadrés de sessions</li>
+    </ul>
+
+    <h2>3. Parcours candidat / espace formation</h2>
+
+    <h3>Accueil du parcours</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/CheckInPage.tsx</span></p>
+    <ul>
+      <li>Texte d'accueil candidat</li>
+      <li>Messages si aucune session n'est ouverte</li>
+      <li>Intitulés de saisie ou d'accès</li>
+    </ul>
+
+    <h3>Étapes du parcours</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/CheckInStepPage.tsx</span></p>
+    <ul>
+      <li>Consignes d'étape</li>
+      <li>Textes des documents</li>
+      <li>Messages de validation</li>
+      <li>Libellés pédagogiques visibles par le candidat</li>
+    </ul>
+
+    <h3>Fin du parcours</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/pages/CheckInThankYouPage.tsx</span></p>
+    <ul>
+      <li>Message final</li>
+      <li>Formulations de clôture</li>
+    </ul>
+
+    <h2>4. Composants transverses à connaître</h2>
+
+    <h3>En-tête général du site</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/components/Header.tsx</span></p>
+    <p>À modifier si vous voulez changer la navigation principale ou le sous-titre de SIMGHEF.</p>
+
+    <h3>Cartes de formation</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/components/FormationCard.tsx</span></p>
+    <p>À modifier si vous voulez changer les libellés récurrents des cartes de formation.</p>
+
+    <h3>Fenêtre d'inscription</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/components/InscriptionModal.tsx</span></p>
+    <p>À modifier si vous voulez changer les textes autour du formulaire d'inscription.</p>
+
+    <h3>Fenêtre de choix du profil</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/components/VisitorProfileGate.tsx</span></p>
+    <p>À modifier si vous voulez changer le ton d'accueil et les textes de sélection du profil.</p>
+
+    <h2>5. Libellés métier visibles partout</h2>
+
+    <h3>Catégories et sous-catégories</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/types.ts</span></p>
+    <p>Les objets importants à repérer sont :</p>
+    <ul>
+      <li><code>TRAINING_CATEGORY_LABELS</code></li>
+      <li><code>TRAINING_SUBCATEGORY_LABELS</code></li>
+    </ul>
+    <p>
+      Si vous changez ces libellés, l'effet se verra dans plusieurs pages à la fois : cartes, fiches, agenda, badges,
+      filtres, etc.
+    </p>
+
+    <h3>Styles associés aux catégories</h3>
+    <p><strong>Fichier :</strong> <span class="path">src/lib/themeStyles.ts</span></p>
+    <p>
+      Ce fichier sert surtout au style et aux badges. Il est utile si vous voulez aligner l'apparence avec les libellés,
+      mais ce n'est pas le premier endroit à modifier pour un simple changement de texte.
+    </p>
+
+    <h2>6. Ce qui n'est pas dans les fichiers .tsx</h2>
+    <div class="note">
+      <p><strong>Point important :</strong> une partie du contenu visible du site ne vient pas du code, mais des données gérées dans l'administration.</p>
+    </div>
+    <p>Exemples de contenus gérés dans l'admin :</p>
+    <ul>
+      <li>Titre d'une formation</li>
+      <li>Description</li>
+      <li>Objectifs pédagogiques</li>
+      <li>Contenu de la formation</li>
+      <li>Public visé</li>
+      <li>Sessions programmées</li>
+      <li>Documents liés</li>
+    </ul>
+    <p>
+      Donc :
+    </p>
+    <ul>
+      <li><strong>Pour changer le cadre éditorial du site :</strong> modifier les fichiers <code>.tsx</code></li>
+      <li><strong>Pour changer le contenu d'une formation :</strong> passer par l'admin</li>
+    </ul>
+
+    <h2>7. Pages d'administration</h2>
+    <p>Si vous voulez modifier les textes du back-office :</p>
+    <ul>
+      <li>
+        <strong>AdminPage.tsx</strong><br />
+        <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/AdminPage.tsx</span>
+      </li>
+      <li>
+        <strong>AdminSessionDetailPage.tsx</strong><br />
+        <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/pages/AdminSessionDetailPage.tsx</span>
+      </li>
+    </ul>
+
+    <h2>8. Méthode simple quand vous voulez juste changer un texte</h2>
+    <ol>
+      <li>Repérez d'abord la page où le texte apparaît.</li>
+      <li>Ouvrez le fichier principal correspondant dans ce guide.</li>
+      <li>Recherchez la phrase exacte dans le fichier.</li>
+      <li>Si vous ne trouvez pas, faites une recherche globale dans <code>src</code>.</li>
+      <li>Si le texte correspond au contenu d'une fiche formation, passez plutôt par l'admin.</li>
+    </ol>
+
+    <p class="small">Commande utile pour retrouver une phrase exacte dans le projet :</p>
+    <p class="path">rg -n "texte exact a modifier" /Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src</p>
+
+    <h2>9. Fichier central des routes</h2>
+    <p>
+      <strong>Fichier :</strong> <span class="path">/Users/lyvong/Documents/New project/project-bolt-sb1-vxabrape/project/src/App.tsx</span>
+    </p>
+    <p>
+      Ce fichier ne contient pas forcément les textes eux-mêmes, mais il est utile pour savoir quelle page correspond à
+      quelle URL :
+    </p>
+    <ul>
+      <li><code>/</code> → page d'accueil</li>
+      <li><code>/formations</code> → catalogue</li>
+      <li><code>/agenda</code> → agenda</li>
+      <li><code>/formation/:slug</code> → détail d'une formation</li>
+      <li><code>/compte</code> → espace utilisateur</li>
+    </ul>
+
+    <div class="note">
+      <p><strong>Conseil pratique :</strong> si vous voulez seulement modifier un message visible par les visiteurs, commencez presque toujours par <code>LandingPage.tsx</code>, <code>HomePage.tsx</code>, <code>CalendarPage.tsx</code> ou <code>FormationDetailPage.tsx</code>.</p>
+    </div>
+  </body>
+</html>

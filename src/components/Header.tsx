@@ -1,0 +1,261 @@
+import ThemeToggle from './ThemeToggle';
+import { useTheme } from '../lib/useTheme';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Activity, ArrowUpRight, Calendar, LayoutGrid, LogIn, Menu, ShieldCheck, Trophy, Users, X } from 'lucide-react';
+import { getProfileLabel } from '../lib/storage';
+import { getPublicCatalogPath, getSiteVariantConfig, isEdughefPortalVariant, isSoireesVariant } from '../lib/siteVariant';
+import { getDefaultSiteEventForVariant, getDefaultSiteMediaForVariant } from '../lib/siteVariantTemplates';
+import { AdminSession, AdminTemplates, UserSession, VisitorProfile } from '../types';
+
+interface HeaderProps {
+  adminSession?: AdminSession | null;
+  userSession?: UserSession | null;
+  templates?: AdminTemplates | null;
+  profile?: VisitorProfile | null;
+  onProfileChangeRequest?: () => void;
+}
+
+const NAV_ITEMS = [
+  {
+    href: '/',
+    label: 'Accueil',
+    icon: LayoutGrid,
+    isActive: (pathname: string) => pathname === '/',
+    conferencesOnly: true,
+  },
+  {
+    href: '/formations',
+    label: 'Formation',
+    icon: LayoutGrid,
+    isActive: (pathname: string) => pathname.startsWith('/formations') || pathname.startsWith('/formation/'),
+  },
+  {
+    href: '/agenda',
+    label: 'Agenda',
+    icon: Calendar,
+    isActive: (pathname: string) => pathname.startsWith('/agenda'),
+  },
+  {
+    href: '/resultats',
+    label: 'Résultats',
+    icon: Trophy,
+    isActive: (pathname: string) => pathname.startsWith('/resultats'),
+  },
+  {
+    href: '/evenements',
+    label: 'Évènements',
+    icon: Activity,
+    isActive: (pathname: string) => pathname.startsWith('/evenements'),
+    visibilityKey: 'events',
+  },
+] as const;
+
+export default function Header({ adminSession, userSession, templates, profile, onProfileChangeRequest }: HeaderProps) {
+  const location = useLocation();
+  const { theme, toggleTheme } = useTheme();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const siteConfig = getSiteVariantConfig();
+  const isPortalVariant = isEdughefPortalVariant();
+
+  const siteMedia = templates?.siteMedia ?? getDefaultSiteMediaForVariant();
+  const siteEvent = templates?.siteEvent ?? getDefaultSiteEventForVariant();
+  const logoUrl = siteMedia.headerLogoUrl?.trim() || '';
+  const logoAlt = siteMedia.headerLogoAlt?.trim() || `Logo ${siteConfig.brandName}`;
+  const showProfileTools = siteConfig.requiresVisitorProfile;
+  const catalogPath = getPublicCatalogPath();
+  const visibleNavItems = NAV_ITEMS
+    .filter((item) => !item.conferencesOnly || siteConfig.variant === 'conferences')
+    .filter((item) => item.visibilityKey !== 'events' || siteEvent.isVisible !== false)
+    .map((item) =>
+      item.href === '/formations'
+        ? {
+            ...item,
+            href: catalogPath,
+            label: siteConfig.variant === 'conferences' ? 'Conférences' : siteConfig.catalogLabelPlural,
+            isActive: (pathname: string) =>
+              isSoireesVariant()
+                ? pathname.startsWith('/conferences') || pathname.startsWith('/conference/')
+                : pathname.startsWith('/formations') || pathname.startsWith('/formation/'),
+          }
+        : item
+    );
+  const profileLabel = profile ? getProfileLabel(profile) : 'Visiteur simple';
+  const currentLocation = `${location.pathname}${location.search}${location.hash}`;
+  const loginRouteTarget = {
+    pathname: '/compte',
+    search: `?returnTo=${encodeURIComponent(currentLocation)}`,
+  };
+  const edughefPortalUrl = siteConfig.portalLinks.edughefUrl;
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[var(--bd)] bg-[var(--bg-root)]/90 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-14 items-center gap-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5">
+            {logoUrl ? (
+              <img src={logoUrl} alt={logoAlt} className="h-8 w-auto" />
+            ) : (
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600">
+                <span className="text-xs font-bold text-[var(--tx-1)]">{siteConfig.logoFallback}</span>
+              </div>
+            )}
+            <span className="text-sm font-bold tracking-tight text-[var(--tx-1)]">{siteConfig.shortBrandName}</span>
+          </Link>
+
+          {!isPortalVariant ? (
+            <nav className="hidden flex-1 items-center gap-1 md:flex">
+            {visibleNavItems.map(({ href, label, icon: Icon, isActive }) => {
+              const active = isActive(location.pathname);
+
+              return (
+                <Link
+                  key={href}
+                  to={href}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active
+                      ? 'border border-cyan-500/20 bg-[var(--accent)]/10 text-[var(--accent)]'
+                      : 'text-[var(--tx-3)] hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </Link>
+              );
+            })}
+            <a
+              href={edughefPortalUrl}
+              className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-sm font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-hover)]"
+            >
+              Vers EduGHEF
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+            </nav>
+          ) : <div className="hidden flex-1 md:block" />}
+
+          {!isPortalVariant ? (
+          <div className="ml-auto hidden items-center gap-2 md:flex">
+            {showProfileTools ? (
+              <button
+                type="button"
+                onClick={onProfileChangeRequest}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--bd)] px-3 py-1.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                {profileLabel}
+              </button>
+            ) : null}
+            {userSession ? (
+              <Link
+                to="/compte"
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--bd)] px-3 py-1.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              >
+                <Users className="h-4 w-4" />
+                Mon espace
+              </Link>
+            ) : adminSession?.role === 'admin' || adminSession?.role === 'secretary' ? (
+              <Link
+                to="/admin"
+                className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-black transition-colors hover:bg-[var(--accent-hover)]"
+              >
+                Administration
+              </Link>
+            ) : (
+              <Link
+                to={loginRouteTarget}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--bd)] px-3 py-1.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              >
+                <LogIn className="h-4 w-4" />
+                Connexion
+              </Link>
+            )}
+          </div>
+          ) : <div className="ml-auto hidden md:block" />}
+
+          <ThemeToggle theme={theme} onToggle={toggleTheme} size="md" className="hidden md:inline-flex" />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((current) => !current)}
+            className="ml-auto rounded-lg p-2 text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)] md:hidden"
+            aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {mobileOpen && !isPortalVariant ? (
+        <div className="space-y-1 border-t border-[var(--bd)] bg-[var(--bg-surface)] px-4 py-3 md:hidden">
+          {visibleNavItems.map(({ href, label, icon: Icon, isActive }) => {
+            const active = isActive(location.pathname);
+
+            return (
+              <Link
+                key={href}
+                to={href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'text-[var(--tx-2)] hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </Link>
+            );
+          })}
+          <a
+            href={edughefPortalUrl}
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--accent-hover)]"
+          >
+            <ArrowUpRight className="h-4 w-4" />
+            Vers EduGHEF
+          </a>
+          <div className="border-t border-[var(--bd)] pt-2">
+            {showProfileTools ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onProfileChangeRequest?.();
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                {profileLabel}
+              </button>
+            ) : null}
+            {userSession ? (
+              <Link
+                to="/compte"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              >
+                <Users className="h-4 w-4" />
+                Mon espace
+              </Link>
+            ) : adminSession?.role === 'admin' || adminSession?.role === 'secretary' ? (
+              <Link
+                to="/admin"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--accent)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--accent)]"
+              >
+                <Users className="h-4 w-4" />
+                Administration
+              </Link>
+            ) : (
+              <Link
+                to={loginRouteTarget}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              >
+                <LogIn className="h-4 w-4" />
+                Connexion
+              </Link>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </header>
+  );
+}

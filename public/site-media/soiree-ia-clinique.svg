@@ -1,0 +1,57 @@
+<svg width="900" height="1350" viewBox="0 0 900 1350" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-ia" x1="86" y1="58" x2="812" y2="1278" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#171225"/>
+      <stop offset="0.52" stop-color="#241838"/>
+      <stop offset="1" stop-color="#110D1B"/>
+    </linearGradient>
+    <linearGradient id="accent-ia" x1="188" y1="180" x2="702" y2="1156" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7CE7FF"/>
+      <stop offset="0.5" stop-color="#56B2FF"/>
+      <stop offset="1" stop-color="#8F7CFF"/>
+    </linearGradient>
+    <filter id="blur-ia" x="0" y="0" width="900" height="1350" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="58"/>
+    </filter>
+  </defs>
+  <rect width="900" height="1350" rx="54" fill="url(#bg-ia)"/>
+  <g filter="url(#blur-ia)" opacity="0.88">
+    <circle cx="708" cy="206" r="134" fill="#6FE4FF"/>
+    <circle cx="212" cy="998" r="166" fill="#6F89FF"/>
+    <circle cx="676" cy="1038" r="138" fill="#8B7CFF"/>
+  </g>
+  <rect x="56" y="56" width="788" height="1238" rx="42" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="110" y="132" fill="#CFF6FF" font-size="30" font-family="Arial, Helvetica, sans-serif" letter-spacing="7">EDUGHEF · SOIRÉES THÉMATIQUES</text>
+  <text x="110" y="198" fill="white" font-size="74" font-weight="700" font-family="Georgia, serif">IA clinique</text>
+  <text x="110" y="246" fill="#DDF8FF" font-size="30" font-family="Arial, Helvetica, sans-serif">Discernement professionnel, sécurité</text>
+  <text x="110" y="282" fill="#DDF8FF" font-size="30" font-family="Arial, Helvetica, sans-serif">et certification périodique</text>
+  <rect x="108" y="322" width="684" height="322" rx="38" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <circle cx="450" cy="482" r="114" fill="url(#accent-ia)" opacity="0.92"/>
+  <circle cx="450" cy="482" r="60" fill="#15101F"/>
+  <circle cx="450" cy="482" r="20" fill="#F7FDFF"/>
+  <circle cx="312" cy="420" r="18" fill="#7CE7FF"/>
+  <circle cx="602" cy="414" r="18" fill="#8F7CFF"/>
+  <circle cx="628" cy="546" r="18" fill="#56B2FF"/>
+  <circle cx="280" cy="554" r="18" fill="#56B2FF"/>
+  <path d="M330 430L398 458" stroke="rgba(255,255,255,0.5)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M502 458L584 424" stroke="rgba(255,255,255,0.5)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M510 520L610 538" stroke="rgba(255,255,255,0.5)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M388 520L300 546" stroke="rgba(255,255,255,0.5)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M394 442C418 420 480 420 506 442" stroke="#F7FDFF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M394 522C418 544 480 544 506 522" stroke="#F7FDFF" stroke-width="8" stroke-linecap="round"/>
+  <text x="450" y="724" text-anchor="middle" fill="white" font-size="41" font-weight="700" font-family="Arial, Helvetica, sans-serif">Comprendre l’IA clinique</text>
+  <text x="450" y="776" text-anchor="middle" fill="white" font-size="41" font-weight="700" font-family="Arial, Helvetica, sans-serif">sans perdre le discernement</text>
+  <text x="450" y="828" text-anchor="middle" fill="white" font-size="41" font-weight="700" font-family="Arial, Helvetica, sans-serif">professionnel</text>
+  <text x="450" y="882" text-anchor="middle" fill="#D5F5FF" font-size="22" font-family="Arial, Helvetica, sans-serif">17 septembre 2026 · 19h00 · Amphithéâtre central</text>
+  <rect x="108" y="952" width="686" height="252" rx="30" fill="rgba(9,11,18,0.52)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="142" y="1010" fill="#BFEFFF" font-size="24" font-family="Arial, Helvetica, sans-serif" letter-spacing="4">REPÈRES ABORDÉS</text>
+  <text x="142" y="1060" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• usages raisonnés de l’IA dans l’aide à la décision</text>
+  <text x="142" y="1096" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• signaux d’alerte, biais et points de vigilance</text>
+  <text x="142" y="1132" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• articulation entre expertise humaine, responsabilité</text>
+  <text x="142" y="1166" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">  clinique et certification périodique</text>
+  <text x="142" y="1202" fill="white" font-size="22" font-family="Arial, Helvetica, sans-serif">• messages clés mobilisables dès le retour en pratique</text>
+  <rect x="126" y="1218" width="286" height="64" rx="22" fill="url(#accent-ia)"/>
+  <text x="269" y="1258" text-anchor="middle" fill="#13202A" font-size="22" font-weight="700" font-family="Arial, Helvetica, sans-serif">Inscription en ligne</text>
+  <rect x="432" y="1218" width="332" height="64" rx="22" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <text x="598" y="1258" text-anchor="middle" fill="#D7F7FF" font-size="20" font-family="Arial, Helvetica, sans-serif">edughef.conferences.tortellini.ovh</text>
+</svg>

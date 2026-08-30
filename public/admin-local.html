@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Accès admin local SIMGHEF</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: min(92vw, 680px);
+        padding: 32px;
+        border-radius: 24px;
+        background: white;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+      }
+
+      p {
+        line-height: 1.6;
+      }
+
+      button,
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 10px;
+        border: 0;
+        background: #2563eb;
+        color: white;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .secondary {
+        margin-left: 8px;
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p style="text-transform: uppercase; letter-spacing: 0.18em; color: #2563eb; font-weight: 700;">
+        SIMGHEF local
+      </p>
+      <h1>Accès administrateur de secours</h1>
+      <p>
+        Cette page nettoie uniquement les données locales de test du navigateur, puis ouvre directement la session
+        administrateur. Elle ne remplace pas la future authentification serveur.
+      </p>
+      <button type="button" id="open-admin">Nettoyer et ouvrir l’admin</button>
+      <a class="secondary" href="/admin">Retour admin</a>
+    </main>
+
+    <script>
+      document.getElementById('open-admin').addEventListener('click', function () {
+        try {
+          Object.keys(localStorage)
+            .filter(function (key) {
+              return key.indexOf('simuweb_') === 0 || ['userType', 'personnelType', 'isInterne'].includes(key);
+            })
+            .forEach(function (key) {
+              localStorage.removeItem(key);
+            });
+
+          localStorage.setItem(
+            'simuweb_admin_session',
+            JSON.stringify({
+              role: 'admin',
+              username: 'admin',
+            })
+          );
+        } catch {
+          // L'URL de secours ci-dessous forcera la session admin côté React.
+        }
+
+        window.location.href = '/admin?localAdmin=1';
+      });
+    </script>
+  </body>
+</html>
