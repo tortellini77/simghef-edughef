@@ -39,7 +39,7 @@ import {
   TRAINING_CATEGORY_OPTIONS,
   TRAINING_SUBCATEGORY_OPTIONS,
 } from '../lib/themeStyles';
-import { TrainingProgram, VisitorProfile } from '../types';
+import { TrainingCategory, TrainingProgram, VisitorProfile } from '../types';
 
 interface CalendarPageProps {
   programs: TrainingProgram[];
@@ -83,6 +83,9 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
   const siteConfig = getSiteVariantConfig();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<'month' | 'year'>('month');
+  const [categoryFilter, setCategoryFilter] = useState<TrainingCategory | 'all'>('all');
+  const [siteFilter, setSiteFilter] = useState('all');
+  const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'available'>('all');
   const [activePopover, setActivePopover] = useState<PopoverState | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const activeAnchorRef = useRef<HTMLElement | null>(null);
@@ -98,10 +101,31 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
       ),
     [programs]
   );
+  const availableSites = useMemo(
+    () => Array.from(new Set(allSessions.map(({ session }) => session.site).filter(Boolean))).sort((left, right) => left.localeCompare(right, 'fr')),
+    [allSessions]
+  );
+  const visibleSessions = useMemo(
+    () =>
+      allSessions.filter(({ program, session }) => {
+        if (categoryFilter !== 'all' && program.category !== categoryFilter) {
+          return false;
+        }
+        if (siteFilter !== 'all' && session.site !== siteFilter) {
+          return false;
+        }
+        if (availabilityFilter === 'available') {
+          const seat = getDisplaySeatAvailability(session, profile) ?? getSessionTotals(session);
+          return seat.available > 0;
+        }
+        return true;
+      }),
+    [allSessions, availabilityFilter, categoryFilter, profile, siteFilter]
+  );
 
   const sessionsByDate = useMemo(
     () =>
-      allSessions.reduce<Record<string, SessionEntry[]>>((accumulator, entry) => {
+      visibleSessions.reduce<Record<string, SessionEntry[]>>((accumulator, entry) => {
         const key = entry.session.date;
         if (!accumulator[key]) {
           accumulator[key] = [];
@@ -109,7 +133,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
         accumulator[key].push(entry);
         return accumulator;
       }, {}),
-    [allSessions]
+    [visibleSessions]
   );
 
   const periodKey = view === 'month' ? format(currentDate, 'yyyy-MM') : format(currentDate, 'yyyy');
@@ -117,7 +141,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
 
   const periodSessions = useMemo(
     () =>
-      allSessions
+      visibleSessions
         .filter(({ session }) =>
           view === 'month' ? session.date.startsWith(periodKey) : session.date.startsWith(`${periodKey}-`)
         )
@@ -126,19 +150,19 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
           left.session.startTime.localeCompare(right.session.startTime) ||
           left.program.title.localeCompare(right.program.title)
         ),
-    [allSessions, periodKey, view]
+    [periodKey, view, visibleSessions]
   );
 
   const upcomingSessions = useMemo(
     () =>
-      [...allSessions]
+      [...visibleSessions]
         .filter(({ session }) => session.date >= todayKey)
         .sort((left, right) =>
           left.session.date.localeCompare(right.session.date) ||
           left.session.startTime.localeCompare(right.session.startTime) ||
           left.program.title.localeCompare(right.program.title)
         ),
-    [allSessions, todayKey]
+    [todayKey, visibleSessions]
   );
 
   const upcomingHighlights = upcomingSessions.slice(0, 3);
@@ -358,6 +382,13 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                 }
                 openPopover(key, daySessions, event.currentTarget);
               }}
+              onKeyDown={(event) => {
+                if (!canOpenPopover || (event.key !== 'Enter' && event.key !== ' ')) {
+                  return;
+                }
+                event.preventDefault();
+                openPopover(key, daySessions, event.currentTarget);
+              }}
               onFocus={(event) => {
                 if (!canOpenPopover) {
                   return;
@@ -448,7 +479,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                         );
                       })}
                       {!compact && daySessions.length > 4 && (
-                        <span className="text-[11px] font-semibold text-[var(--tx-4)]">
+                        <span className="text-[11px] font-semibold text-[var(--tx-3)]">
                           +{daySessions.length - 4}
                         </span>
                       )}
@@ -456,7 +487,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                   )}
 
                   {!compact && daySessions.length > 0 && inCurrentMonth && (
-                    <p className="mt-3 line-clamp-2 text-[11px] leading-5 text-[var(--tx-4)]">
+                    <p className="mt-3 line-clamp-2 text-[11px] leading-5 text-[var(--tx-3)]">
                       {daySessions
                         .slice(0, 2)
                         .map(({ program }) => program.title)
@@ -557,6 +588,16 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                 Vue annuelle
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentDate(new Date());
+                setActivePopover(null);
+              }}
+              className="rounded-full border border-[var(--bd)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--tx-2)] transition hover:bg-[var(--card-bg-hi)] hover:text-[var(--tx-1)]"
+            >
+              Aujourd&apos;hui
+            </button>
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded-full border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 shadow-sm sm:justify-start">
@@ -564,6 +605,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
               type="button"
               onClick={prevPeriod}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--tx-2)] transition hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              aria-label={view === 'month' ? 'Mois précédent' : 'Année précédente'}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -581,10 +623,42 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
               type="button"
               onClick={nextPeriod}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--tx-2)] transition hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+              aria-label={view === 'month' ? 'Mois suivant' : 'Année suivante'}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
+        </div>
+
+        <div className="relative mt-4 flex flex-wrap items-end gap-3 border-t border-[var(--bd)] pt-4">
+          {!isSoireesVariant() ? (
+            <label className="grid gap-1 text-xs font-semibold text-[var(--tx-3)]">
+              Domaine
+              <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value as TrainingCategory | 'all')} className="select min-w-44 text-sm">
+                <option value="all">Tous les domaines</option>
+                {TRAINING_CATEGORY_OPTIONS.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}
+              </select>
+            </label>
+          ) : null}
+          <label className="grid gap-1 text-xs font-semibold text-[var(--tx-3)]">
+            Site
+            <select value={siteFilter} onChange={(event) => setSiteFilter(event.target.value)} className="select min-w-44 text-sm">
+              <option value="all">Tous les sites</option>
+              {availableSites.map((site) => <option key={site} value={site}>{site}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-[var(--tx-3)]">
+            Disponibilité
+            <select value={availabilityFilter} onChange={(event) => setAvailabilityFilter(event.target.value as 'all' | 'available')} className="select min-w-48 text-sm">
+              <option value="all">Toutes les sessions</option>
+              <option value="available">Places disponibles</option>
+            </select>
+          </label>
+          {(categoryFilter !== 'all' || siteFilter !== 'all' || availabilityFilter !== 'all') ? (
+            <button type="button" onClick={() => { setCategoryFilter('all'); setSiteFilter('all'); setAvailabilityFilter('all'); }} className="mb-0.5 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent-subtle)]">
+              Réinitialiser les filtres
+            </button>
+          ) : null}
         </div>
       </RevealOnScroll>
 
@@ -616,7 +690,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                 </div>
 
                 <div className="mt-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tx-4)]">Sessions du mois</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tx-3)]">Sessions du mois</p>
                   <div className="mt-3 space-y-3">
                     {groupedPeriodSessions.length > 0 ? (
                       groupedPeriodSessions.map((group) => (
@@ -647,11 +721,11 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                                     </div>
                                     <div className="min-w-0">
                                       <p className="font-semibold text-[var(--tx-1)]">{program.title}</p>
-                                      <p className="mt-1 text-sm text-[var(--tx-4)]">
+                                      <p className="mt-1 text-sm text-[var(--tx-3)]">
                                         {session.startTime} - {session.endTime} · {session.site}
                                         {session.room ? ` · ${session.room}` : ''}
                                       </p>
-                                      <p className="mt-2 text-xs text-[var(--tx-4)]">
+                                      <p className="mt-2 text-xs text-[var(--tx-3)]">
                                         {seat
                                           ? isSoireesVariant()
                                             ? `${seat.available}/${seat.total} place(s) disponibles`
@@ -667,7 +741,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                         </div>
                       ))
                     ) : (
-                      <div className="rounded-[1.25rem] border border-dashed border-[var(--bd)] bg-[var(--bg-surface)] px-4 py-6 text-sm text-[var(--tx-4)]">
+                      <div className="rounded-[1.25rem] border border-dashed border-[var(--bd)] bg-[var(--bg-surface)] px-4 py-6 text-sm text-[var(--tx-3)]">
                         Aucune session n&apos;est programmée sur cette période.
                       </div>
                     )}
@@ -785,7 +859,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
 
                     <ProgramTags category={program.category} subcategories={program.subcategories} size="xs" className="mt-3" />
 
-                    <div className="mt-4 space-y-2 text-xs text-[var(--tx-4)]">
+                    <div className="mt-4 space-y-2 text-xs text-[var(--tx-3)]">
                       <div className="flex items-center gap-2">
                         <CalendarDays className="h-3.5 w-3.5 text-[var(--tx-3)]" />
                         <span className="font-medium text-[var(--tx-3)]">
@@ -877,7 +951,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                       <div className="mt-2 text-xs text-[var(--tx-2)]">
                         {session.site} · {session.startTime} - {session.endTime}
                       </div>
-                      <div className="text-xs text-[var(--tx-4)]">
+                      <div className="text-xs text-[var(--tx-3)]">
                         {seat
                           ? isSoireesVariant()
                             ? `${seat.available}/${seat.total} place(s) libres`

@@ -201,6 +201,15 @@ export default function InscriptionModal({
       : allowsGuestRegistration
         ? "L'inscription est enregistrée directement. Vous recevrez les informations utiles par e-mail sans création de compte préalable."
         : "L'inscription est enregistrée directement comme confirmée et actualise immédiatement les places restantes.";
+  const preparationMessage = needsManagerApproval
+    ? 'À préparer : les nom et e-mail de votre cadre référent.'
+    : canRegisterSeveral
+      ? 'Vous pouvez inscrire plusieurs professionnels dans la limite des places disponibles.'
+      : requiresMedicalAcknowledgement
+        ? 'À confirmer : votre chef de service ou pôle a été informé de votre inscription.'
+        : isExternal
+          ? 'À renseigner : votre établissement et votre fonction pour personnaliser le suivi.'
+          : 'Vos coordonnées connues seront reprises automatiquement lorsque votre compte est complété.';
   const registrationTitle = isSoireesSite ? 'Inscription à la conférence' : 'Inscription à la formation';
   const unavailableTitle = isSoireesSite ? 'Inscription à la conférence indisponible' : 'Inscription indisponible';
   const itemLabel = siteConfig.catalogLabel.toLowerCase();
@@ -435,16 +444,17 @@ export default function InscriptionModal({
         </div>
       )}
       {!selectedSession || !currentSeat ? (
-        <div className="w-full max-w-xl rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] shadow-2xl">
+        <div role="dialog" aria-modal="true" aria-labelledby="registration-unavailable-title" className="w-full max-w-xl rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] shadow-2xl">
           <div className="flex items-start justify-between gap-4 border-b border-[var(--bd)] px-6 py-4">
             <div>
-              <h3 className="text-xl font-bold text-[var(--tx-1)]">{unavailableTitle}</h3>
+              <h3 id="registration-unavailable-title" className="text-xl font-bold text-[var(--tx-1)]">{unavailableTitle}</h3>
               <p className="mt-1 text-sm text-[var(--tx-3)]">{program.title}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               className="rounded-full p-2 text-[var(--tx-3)] transition hover:bg-[var(--bg-raised)] hover:text-[var(--tx-2)]"
+              aria-label="Fermer la fenêtre d’inscription"
             >
               <X className="h-5 w-5" />
             </button>
@@ -467,16 +477,17 @@ export default function InscriptionModal({
           </div>
         </div>
       ) : (
-      <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="registration-title" className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] shadow-2xl">
         <div className="flex items-start justify-between border-b border-[var(--bd)] bg-[var(--bg-surface)] px-6 py-4">
           <div>
-            <h3 className="text-2xl font-bold text-[var(--tx-1)]">{registrationTitle}</h3>
+            <h3 id="registration-title" className="text-2xl font-bold text-[var(--tx-1)]">{registrationTitle}</h3>
             <p className="mt-1 text-sm text-[var(--tx-3)]">{program.title}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-full p-2 text-[var(--tx-3)] transition hover:bg-[var(--bg-raised)] hover:text-[var(--tx-2)]"
+            aria-label="Fermer la fenêtre d’inscription"
           >
             <X className="h-5 w-5" />
           </button>
@@ -515,6 +526,7 @@ export default function InscriptionModal({
               Circuit d&apos;inscription
             </div>
             <p className="mt-2">{workflowMessage}</p>
+            <p className="mt-3 border-t border-[var(--badge-info-bd)] pt-3 font-semibold">{preparationMessage}</p>
           </div>
 
           {hasProfileMismatch && (
@@ -525,6 +537,24 @@ export default function InscriptionModal({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            <section className="sticky top-0 z-10 rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] p-4 shadow-[0_12px_28px_rgba(2,6,23,0.18)]">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Votre parcours d’inscription</p>
+                  <ol className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                    <li className="rounded-full bg-[var(--badge-ok-bg)] px-3 py-1.5 text-[var(--badge-ok-tx)]">1. Session choisie</li>
+                    <li className="rounded-full bg-[var(--badge-info-bg)] px-3 py-1.5 text-[var(--badge-info-tx)]">2. Coordonnées</li>
+                    <li className="rounded-full bg-[var(--card-bg)] px-3 py-1.5 text-[var(--tx-2)]">3. Validation</li>
+                  </ol>
+                </div>
+                <div className="rounded-lg bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--tx-2)]">
+                  <p className="font-semibold text-[var(--tx-1)]">
+                    {new Date(selectedSession.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  </p>
+                  <p className="mt-1">{selectedSession.site} · {currentSeat.available}/{currentSeat.total} places disponibles</p>
+                </div>
+              </div>
+            </section>
             <section className="grid gap-4 md:grid-cols-2">
               <label className="text-sm font-medium text-[var(--tx-2)]">
                 Session choisie

@@ -1,5 +1,5 @@
 import { Dispatch, FormEvent, SetStateAction, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Copy, Download, FileText, Mail, Pencil, Plus, RefreshCw, Save, Trash2, Upload } from 'lucide-react';
+import { BarChart3, Copy, Download, FileText, Mail, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload } from 'lucide-react';
 import ProgramTags from '../../../components/ProgramTags';
 import { defaultAdminTemplates } from '../../../data/formations';
 import { ActivityActorInput, fetchGeneratedDocumentPreviewPdf } from '../../../lib/api';
@@ -299,6 +299,36 @@ export default function AdminDocumentsSection({
   const [activeTab, setActiveTab] = useState<
     'library' | 'program_questionnaires' | 'satisfaction' | 'follow_up' | 'planning' | 'generated' | 'exports'
   >('library');
+  const [documentSearchTerm, setDocumentSearchTerm] = useState('');
+  const matchingDocuments = useMemo(() => {
+    const query = documentSearchTerm.trim().toLocaleLowerCase('fr-FR');
+    if (!query) return [];
+    return templatesDraft.documents.filter((document) =>
+      [document.title, document.description, document.sourceFile?.fileName, DOCUMENT_FAMILY_LABELS[document.family], DOCUMENT_SUBCATEGORY_LABELS[document.subcategory]]
+        .filter((value): value is string => typeof value === 'string')
+        .some((value) => value.toLocaleLowerCase('fr-FR').includes(query))
+    ).slice(0, 8);
+  }, [documentSearchTerm, templatesDraft.documents]);
+  const documentTabGroup =
+    activeTab === 'library'
+      ? 'resources'
+      : ['program_questionnaires', 'satisfaction', 'follow_up', 'planning'].includes(activeTab)
+        ? 'journeys'
+        : 'outputs';
+  const documentTabItems =
+    documentTabGroup === 'resources'
+      ? [{ value: 'library' as const, label: 'Base documentaire' }]
+      : documentTabGroup === 'journeys'
+        ? [
+            { value: 'program_questionnaires' as const, label: isSoireesSite ? 'Questionnaires conférence' : 'Questionnaires formation' },
+            { value: 'satisfaction' as const, label: 'Satisfaction générique' },
+            { value: 'follow_up' as const, label: 'Suivi J+90' },
+            { value: 'planning' as const, label: 'Planning documentaire' },
+          ]
+        : [
+            { value: 'generated' as const, label: 'Documents générés' },
+            { value: 'exports' as const, label: 'Exports' },
+          ];
   const [selectedGeneratedDocumentKind, setSelectedGeneratedDocumentKind] =
     useState<GeneratedDocumentAppearanceKind>('attendance_certificate');
   const [generatedPreviewKind, setGeneratedPreviewKind] = useState<GeneratedDocumentAppearanceKind | null>(null);
@@ -719,6 +749,7 @@ export default function AdminDocumentsSection({
             title="Gestion documentaire"
             icon={<FileText className="h-5 w-5" />}
             tone="amber"
+            stickyActions
             stats={[
               { label: 'Documents', value: templatesDraft.documents.length },
               { label: 'Familles', value: groupedDocuments.length },
@@ -749,22 +780,42 @@ export default function AdminDocumentsSection({
               </div>
             }
           />
-              <AdminSectionTabs
+            <AdminSectionTabs
               items={[
-                { value: 'library', label: 'Base documentaire' },
-                { value: 'program_questionnaires', label: isSoireesSite ? 'Questionnaires conférence' : 'Questionnaires formation' },
-                { value: 'satisfaction', label: 'Satisfaction générique' },
-                { value: 'follow_up', label: 'Suivi J+90' },
-                { value: 'planning', label: 'Planning documentaire' },
-                { value: 'generated', label: 'Documents générés' },
-                { value: 'exports', label: 'Exports' },
+                { value: 'resources', label: 'Bibliothèque' },
+                { value: 'journeys', label: 'Parcours & envois' },
+                { value: 'outputs', label: 'Productions' },
               ]}
-              activeValue={activeTab}
-              onChange={setActiveTab}
+              activeValue={documentTabGroup}
+              onChange={(group) => {
+                setActiveTab(
+                  group === 'resources' ? 'library' : group === 'journeys' ? 'program_questionnaires' : 'generated'
+                );
+              }}
               className="mt-6"
             />
+            {documentTabItems.length > 1 ? (
+              <AdminSectionTabs items={documentTabItems} activeValue={activeTab} onChange={setActiveTab} className="mt-3" />
+            ) : null}
           {activeTab === 'library' && (
             <>
+            <div className="mt-5 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4">
+              <label className="flex items-center gap-3 text-sm font-semibold text-[var(--tx-1)]">
+                <Search className="h-4 w-4 text-[var(--accent)]" />
+                Rechercher dans toute la base documentaire
+                <input value={documentSearchTerm} onChange={(event) => setDocumentSearchTerm(event.target.value)} placeholder="Titre, fichier, famille, usage…" className="input ml-auto w-full max-w-xl" />
+              </label>
+              {documentSearchTerm && (
+                <div className="mt-3 grid gap-2">
+                  {matchingDocuments.map((document) => (
+                    <button key={document.id} type="button" onClick={() => { selectDocumentFamily(document.family); selectDocumentSubcategory(document.subcategory); beginEditDocument(document); setDocumentSearchTerm(''); }} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--bd)] bg-[var(--card-bg)] px-3 py-2 text-left hover:border-[var(--accent-border)]">
+                      <span><span className="font-semibold text-[var(--tx-1)]">{document.title}</span><span className="ml-2 text-xs text-[var(--tx-3)]">{DOCUMENT_FAMILY_LABELS[document.family]} · {DOCUMENT_SUBCATEGORY_LABELS[document.subcategory]}</span></span><span className="text-xs font-semibold text-[var(--accent)]">Ouvrir</span>
+                    </button>
+                  ))}
+                  {matchingDocuments.length === 0 && <p className="text-sm text-[var(--tx-3)]">Aucun document ne correspond à cette recherche.</p>}
+                </div>
+              )}
+            </div>
             {isSoireesSite && flyerCreationContext ? (
               <div className="mb-5 rounded-[1.35rem] border border-[var(--accent-border)] bg-[var(--accent-subtle)]/55 p-5 shadow-[0_14px_30px_rgba(36,22,10,0.18)]">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -968,7 +1019,7 @@ export default function AdminDocumentsSection({
 
                 <form
                   onSubmit={handleDocumentSubmit}
-                  className="admin-theme-shell grid gap-3 rounded-2xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4 shadow-[0_20px_48px_rgba(2,8,23,0.28)]"
+                  className="admin-theme-shell order-2 grid gap-3 rounded-2xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4 shadow-[0_20px_48px_rgba(2,8,23,0.28)]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -1421,7 +1472,7 @@ export default function AdminDocumentsSection({
                   </button>
                 </form>
 
-                <section className="inset-card p-4">
+                <section className="inset-card order-1 p-4">
                   <p className="font-semibold text-[var(--tx-1)]">Documents de la sous-categorie</p>
                   <div className="mt-4 grid gap-3">
                     {selectedDocumentSubcategoryGroup.documents.map((document) => {

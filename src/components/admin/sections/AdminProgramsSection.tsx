@@ -1,7 +1,7 @@
 import { ChangeEvent, Dispatch, FormEvent, ReactNode, SetStateAction, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Eye, Pencil, Plus, Save, Search, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, Pencil, Plus, Save, Search, Sparkles, Trash2, X } from 'lucide-react';
 import ProgramTags from '../../../components/ProgramTags';
 import { QUALIOPI_INDICATORS_BY_CRITERION, QUALIOPI_SCOPE_OPTIONS } from '../../../data/qualiopi';
 import { ActivityActorInput, generateServerProgramQuestionnaire, uploadServerAdminDocumentSource } from '../../../lib/api';
@@ -42,6 +42,7 @@ import {
   TrainingSubcategory,
   TRAINING_CATEGORY_LABELS,
   VisitorDiscipline,
+  UserAccountDetails,
 } from '../../../types';
 import {
   TRAINING_CATEGORY_OPTIONS,
@@ -53,6 +54,7 @@ const AI_BUTTON_GRADIENT =
 
 interface AdminProgramsSectionProps {
   canManagePrograms: boolean;
+  trainerAccounts: UserAccountDetails[];
   questionnaireGenerationActor?: ActivityActorInput;
   adminView: AdminView;
   feedback: FeedbackState | null;
@@ -111,7 +113,7 @@ interface AdminProgramsSectionProps {
   ) => void;
   addSessionForm: () => void;
   removeSessionForm: (sessionId: string) => void;
-  updateSessionForm: (sessionId: string, field: keyof SessionFormState, value: string) => void;
+  updateSessionForm: <Key extends keyof SessionFormState>(sessionId: string, field: Key, value: SessionFormState[Key]) => void;
   openConferenceFlyerCreator: () => void;
   openConferenceFlyerEditor: (document: DocumentTemplate) => void;
 }
@@ -2597,6 +2599,7 @@ export function ProgramQuestionnairesWorkspace({
 
 export default function AdminProgramsSection({
   canManagePrograms,
+  trainerAccounts,
   questionnaireGenerationActor,
   adminView,
   feedback,
@@ -2736,6 +2739,13 @@ export default function AdminProgramsSection({
   const currentProgramQualiopiCoverage = programForm.id
     ? qualiopiProgramCoverageByProgramId.get(programForm.id) ?? null
     : null;
+  const incompleteCoreFields = [
+    programForm.title,
+    programForm.shortDescription,
+    programForm.duration,
+    programForm.contactEmail || programForm.contactPhone,
+    programForm.objectives,
+  ].filter((value) => !value.trim()).length + (programForm.sessions.length === 0 ? 1 : 0);
   if (!canManagePrograms || !['browse', 'create'].includes(adminView)) {
     return null;
   }
@@ -2782,8 +2792,19 @@ export default function AdminProgramsSection({
                   value={programSearch}
                   onChange={(event) => setProgramSearch(event.target.value)}
                   placeholder="Rechercher..."
-                  className="input w-full pl-10 pr-4"
+                  className="input w-full pl-10 pr-10"
                 />
+                {programSearch ? (
+                  <button
+                    type="button"
+                    onClick={() => setProgramSearch('')}
+                    className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--tx-3)] transition hover:bg-[var(--card-bg-hi)] hover:text-[var(--tx-1)]"
+                    aria-label="Effacer la recherche"
+                    title="Effacer la recherche"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : null}
               </label>
               <button type="button" onClick={() => void onRefreshCatalog()} className="btn-secondary justify-center">
                 Actualiser
@@ -2801,6 +2822,21 @@ export default function AdminProgramsSection({
                 {isSoireesSite ? 'Nouvelle conférence' : 'Nouvelle formation'}
               </button>
             </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span className="rounded-full border border-[var(--bd)] bg-[var(--card-bg)] px-3 py-1.5 text-[var(--tx-2)]">
+              {filteredPrograms.length} fiche{filteredPrograms.length > 1 ? 's' : ''} affichée{filteredPrograms.length > 1 ? 's' : ''}
+            </span>
+            <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-emerald-300">
+              {filteredPrograms.filter((program) => program.isActive !== false).length} publiées
+            </span>
+            {filteredPrograms.some((program) => program.isActive === false) ? (
+              <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-amber-300">
+                {filteredPrograms.filter((program) => program.isActive === false).length} masquée{filteredPrograms.filter((program) => program.isActive === false).length > 1 ? 's' : ''}
+              </span>
+            ) : null}
+            {programSearch ? <span className="text-[var(--tx-3)]">Filtre actif</span> : null}
           </div>
 
           {feedback ? (
@@ -2865,21 +2901,32 @@ export default function AdminProgramsSection({
                       <td className="whitespace-nowrap text-xs text-[var(--tx-4)]">{program.sessions.length}</td>
                       <td>
                         <div className="flex flex-wrap justify-end gap-1">
-                          <Link
-                            to={isSoireesSite ? `/conference/${program.slug}` : `/formation/${program.slug}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="btn-ghost px-1.5 py-0 text-xs"
-                          >
-                            {isSoireesSite ? 'Voir la page' : 'Voir la fiche'}
-                          </Link>
+                          {program.isActive !== false ? (
+                            <Link
+                              to={isSoireesSite ? `/conference/${program.slug}` : `/formation/${program.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="btn-ghost px-1.5 py-0 text-xs"
+                            >
+                              {isSoireesSite ? 'Voir la page' : 'Voir la fiche'}
+                            </Link>
+                          ) : (
+                            <span
+                              className="px-1.5 py-0 text-xs text-[var(--tx-4)]"
+                              title="Cette fiche inactive n’est pas accessible sur le site public."
+                            >
+                              Masquée du public
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => beginEditProgram(program)}
-                            className="btn-ghost px-1.5 py-0 text-cyan-400 hover:bg-cyan-500/10"
+                            className="btn-ghost gap-1 px-2 py-1 text-cyan-400 hover:bg-cyan-500/10"
                             aria-label={`Modifier ${program.title}`}
+                            title={`Modifier ${program.title}`}
                           >
                             <Pencil className="h-3.5 w-3.5" />
+                            <span className="hidden xl:inline">Modifier</span>
                           </button>
                           <button
                             type="button"
@@ -2929,7 +2976,7 @@ export default function AdminProgramsSection({
       />
 
       <form noValidate onSubmit={handleProgramSubmit} className="zone-panel zone-panel-cyan">
-        <div className="card p-5">
+        <div className="program-editor-header card p-5 xl:sticky xl:top-4 xl:z-20">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-bold text-[var(--tx-1)]">
@@ -2949,6 +2996,9 @@ export default function AdminProgramsSection({
               </div>
               <div className="rounded-full border border-[var(--bd)] bg-[var(--card-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--tx-2)] shadow-sm">
                 Visibilité : <span className="text-[var(--tx-1)]">{programForm.isActive ? 'Publiée' : 'Masquée'}</span>
+              </div>
+              <div className={`rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm ${incompleteCoreFields === 0 ? 'border-emerald-500/20 bg-[var(--badge-ok-bg)] text-[var(--badge-ok-tx)]' : 'border-amber-500/25 bg-[var(--badge-warn-bg)] text-[var(--badge-warn-tx)]'}`}>
+                {incompleteCoreFields === 0 ? 'Informations essentielles complètes' : `${incompleteCoreFields} élément${incompleteCoreFields > 1 ? 's' : ''} essentiel${incompleteCoreFields > 1 ? 's' : ''} à compléter`}
               </div>
             </div>
             </div>
@@ -3021,7 +3071,7 @@ export default function AdminProgramsSection({
                 <p className="mt-3 text-sm text-[var(--tx-4)]">
                   {isSoireesSite
                     ? 'Une fiche inactive reste modifiable dans le back-office, mais disparaît du programme public, de la page conférences et des pages de détail.'
-                    : 'Une fiche inactive reste modifiable dans le back-office, mais disparaît du catalogue public, de l&apos;agenda et des pages de détail.'}
+                    : "Une fiche inactive reste modifiable dans le back-office, mais disparaît du catalogue public, de l'agenda et des pages de détail."}
                 </p>
               </div>
               <TextareaField
@@ -3272,7 +3322,7 @@ export default function AdminProgramsSection({
             </div>
           </AdminEditorSection>
 
-          <AdminEditorSection title="Scénarios source et questionnaires IA" defaultOpen>
+          <AdminEditorSection title="Scénarios source et questionnaires IA">
             <ProgramQuestionnairesWorkspace
               questionnaireGenerationActor={questionnaireGenerationActor}
               programForm={programForm}
@@ -3285,10 +3335,7 @@ export default function AdminProgramsSection({
             />
           </AdminEditorSection>
 
-          <AdminEditorSection
-            title="Organisation, contact et équipe"
-            defaultOpen
-          >
+          <AdminEditorSection title="Organisation, contact et équipe">
             <div className="grid gap-5">
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Tarif centre" value={programForm.price} onChange={(value) => updateProgramForm('price', value)} />
@@ -3375,7 +3422,6 @@ export default function AdminProgramsSection({
 
           <AdminEditorSection
             title={isSoireesSite ? 'Documents reliés à la conférence' : 'Documents reliés à la formation'}
-            defaultOpen
           >
             <section id="documents-relies-formation" className="scroll-mt-24 rounded-[1.4rem] border border-[var(--bd)] bg-white/[0.03] p-5 shadow-[0_16px_32px_rgba(2,6,23,0.16)]">
               <div className="flex items-center justify-between gap-3">
@@ -3802,7 +3848,7 @@ export default function AdminProgramsSection({
 
           <AdminEditorSection
             title={isSoireesSite ? 'Sessions de conférence' : 'Sessions de formation'}
-            defaultOpen
+            defaultOpen={!programForm.id}
           >
             <section className="rounded-[1.4rem] border border-[var(--bd)] bg-white/[0.03] p-5 shadow-[0_16px_32px_rgba(2,6,23,0.16)]">
               <div className="flex items-center justify-between gap-3">
@@ -3883,6 +3929,30 @@ export default function AdminProgramsSection({
                       />
                     </div>
 
+                    <div className="mt-4">
+                      <label className="block text-sm font-semibold text-[var(--tx-1)]" htmlFor={`session-trainers-${session.id}`}>
+                        Formateurs prévus
+                      </label>
+                      <select
+                        id={`session-trainers-${session.id}`}
+                        multiple
+                        value={session.trainerIds}
+                        onChange={(event) =>
+                          updateSessionForm(
+                            session.id,
+                            'trainerIds',
+                            Array.from(event.currentTarget.selectedOptions, (option) => option.value)
+                          )
+                        }
+                        className="mt-2 min-h-28 w-full rounded-lg border border-[var(--bd-hi)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--tx-1)]"
+                      >
+                        {trainerAccounts.map((trainer) => (
+                          <option key={trainer.id} value={trainer.id}>{trainer.fullName} · {trainer.email}</option>
+                        ))}
+                      </select>
+                      <p className="mt-2 text-xs text-[var(--tx-3)]">Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs formateurs. Seuls les comptes ayant le rôle Formateur apparaissent ici.</p>
+                    </div>
+
                     <div className="mt-4 grid gap-4 xl:grid-cols-2">
                       <SeatFields
                         title="Places GHEF medical"
@@ -3920,22 +3990,6 @@ export default function AdminProgramsSection({
           </AdminEditorSection>
         </div>
 
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            onClick={resetProgramEditor}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--bd)] bg-[var(--card-bg)] px-5 py-3 text-sm font-medium text-[var(--tx-1)] hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
-          >
-            Retour à la liste
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-[var(--tx-1)] hover:bg-cyan-400"
-          >
-            <Save className="h-4 w-4" />
-            {programForm.id ? 'Mettre à jour la fiche' : 'Créer la fiche'}
-          </button>
-        </div>
       </form>
     </section>
   );

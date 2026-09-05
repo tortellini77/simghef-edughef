@@ -39,12 +39,14 @@ import {
   SessionCandidateRosterEntry,
   TrainerSession,
   TrainingProgram,
+  UserSession,
   VisitorDiscipline,
 } from '../types';
 
 interface CheckInInstructorPageProps {
   programs: TrainingProgram[];
   registrations: RegistrationRecord[];
+  userSession: UserSession | null;
   adminSession: AdminSession | null;
   trainerSession: TrainerSession | null;
   onTrainerLogin: (login: string, password: string) => Promise<{ ok: true } | { ok: false; message: string }>;
@@ -268,6 +270,7 @@ function formatSessionLabel(program: TrainingProgram, session: TrainingProgram['
 export default function CheckInInstructorPage({
   programs,
   registrations,
+  userSession,
   adminSession,
   trainerSession,
   onTrainerLogin,
@@ -284,6 +287,7 @@ export default function CheckInInstructorPage({
   const hidePassword = () => setIsPasswordVisible(false);
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [trainerChoice, setTrainerChoice] = useState<'choose' | 'day_j'>('choose');
   const [selectedSessionId, setSelectedSessionId] = useState('');
   const [title, setTitle] = useState('');
   const [sourceMode, setSourceMode] = useState<BroadcastSourceMode>('file');
@@ -326,12 +330,19 @@ export default function CheckInInstructorPage({
       ),
     [programs]
   );
-  const sessionOptions = useMemo(
+  const assignedTrainerSessionOptions = useMemo(
     () =>
-      sessionScope === 'all'
-        ? allSessionOptions
-        : allSessionOptions.filter(({ session }) => session.date === today),
-    [allSessionOptions, sessionScope, today]
+      userSession
+        ? allSessionOptions.filter(({ session }) => session.trainerIds?.includes(userSession.userId))
+        : [],
+    [allSessionOptions, userSession]
+  );
+  const sessionOptions = useMemo(
+    () => {
+      const source = userSession ? assignedTrainerSessionOptions : allSessionOptions;
+      return sessionScope === 'all' ? source : source.filter(({ session }) => session.date === today);
+    },
+    [allSessionOptions, assignedTrainerSessionOptions, sessionScope, today, userSession]
   );
   const selectedSessionOption = useMemo(
     () => sessionOptions.find(({ session }) => session.id === selectedSessionId) ?? null,
@@ -381,8 +392,10 @@ export default function CheckInInstructorPage({
         ? { kind: 'admin' as const, username: adminSession.username, displayName: adminSession.username }
         : trainerSession
           ? { kind: 'trainer' as const, username: trainerSession.username, displayName: trainerSession.displayName }
+          : userSession?.accountRole === 'trainer' && trainerChoice === 'day_j' && assignedTrainerSessionOptions.some(({ session }) => session.date === today)
+            ? { kind: 'assigned_trainer' as const, username: userSession.login, displayName: userSession.fullName }
           : null,
-    [adminSession, trainerSession]
+    [adminSession, assignedTrainerSessionOptions, today, trainerChoice, trainerSession, userSession]
   );
 
   useEffect(() => {
@@ -574,7 +587,15 @@ export default function CheckInInstructorPage({
               lastName: record.lastName,
               signatureDataUrl: record.signatureDataUrl,
             }))
-          : [createTrainerAttendanceEntry()];
+          : activeConsoleSession?.kind === 'assigned_trainer'
+            ? [
+                {
+                  ...createTrainerAttendanceEntry(),
+                  firstName: activeConsoleSession.displayName.trim().split(/\s+/)[0] ?? '',
+                  lastName: activeConsoleSession.displayName.trim().split(/\s+/).slice(1).join(' '),
+                },
+              ]
+            : [createTrainerAttendanceEntry()];
 
       setTrainerAttendances(nextEntries);
       setIsTrainerAttendanceValidated(records.length > 0);
@@ -813,6 +834,10 @@ export default function CheckInInstructorPage({
   };
 
   const handleContinueToBroadcast = () => {
+    if (activeConsoleSession?.kind === 'assigned_trainer') {
+      setTrainerAttendanceError('Votre émargement est enregistré. La diffusion reste réservée au compte formateur de session ou au back-office.');
+      return;
+    }
     if (!selectedSessionId) {
       setTrainerAttendanceError('Choisissez une session avant de poursuivre.');
       return;
@@ -1026,6 +1051,44 @@ export default function CheckInInstructorPage({
     setSyncDetail('Support réaffiché depuis l’historique');
   };
 
+  if (userSession?.accountRole === 'trainer' && !adminSession && !trainerSession && trainerChoice === 'choose') {
+    const hasSessionToday = assignedTrainerSessionOptions.some(({ session }) => session.date === today);
+    return (
+      <main className="checkin-shell site-page-enter mx-auto flex min-h-screen max-w-4xl items-center justify-center px-4 py-10">
+        <section className="w-full rounded-[2rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-6 text-[var(--tx-1)] shadow-[0_16px_40px_rgba(15,23,42,0.12)] sm:p-8">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Tablette formateur</p>
+          <h1 className="mt-3 text-3xl font-bold">Bonjour {userSession.fullName}</h1>
+          <p className="mt-3 text-[var(--tx-3)]">Choisissez l’espace à ouvrir sur cette tablette.</p>
+          <div className="mt-7 grid gap-4 md:grid-cols-2">
+            <button type="button" onClick={() => setTrainerChoice('day_j')} className="rounded-2xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] p-5 text-left hover:border-[var(--accent)]">
+              <MonitorPlay className="h-6 w-6 text-[var(--accent)]" />
+              <span className="mt-4 block text-lg font-bold">Parcours Jour J formateur</span>
+              <span className="mt-2 block text-sm text-[var(--tx-3)]">{hasSessionToday ? 'Votre session du jour et votre émargement sont disponibles.' : 'Aucune formation n’est prévue pour vous aujourd’hui.'}</span>
+            </button>
+            <Link to="/compte" className="rounded-2xl border border-[var(--bd)] bg-[var(--card-bg)] p-5 hover:border-[var(--accent)]">
+              <UsersRound className="h-6 w-6 text-[var(--accent)]" />
+              <span className="mt-4 block text-lg font-bold">Mon compte formateur</span>
+              <span className="mt-2 block text-sm text-[var(--tx-3)]">Consultez votre profil et vos interventions à venir.</span>
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (userSession?.accountRole === 'trainer' && trainerChoice === 'day_j' && !activeConsoleSession) {
+    return (
+      <main className="checkin-shell site-page-enter mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4 py-10">
+        <section className="w-full rounded-[2rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-8 text-center text-[var(--tx-1)] shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
+          <MonitorPlay className="mx-auto h-8 w-8 text-[var(--accent)]" />
+          <h1 className="mt-4 text-2xl font-bold">Pas de formation prévue ce jour</h1>
+          <p className="mt-3 text-sm text-[var(--tx-3)]">Vous n’êtes affecté(e) à aucune session aujourd’hui. Votre compte formateur reste accessible.</p>
+          <div className="mt-6 flex justify-center gap-3"><button type="button" onClick={() => setTrainerChoice('choose')} className="btn-secondary rounded-xl px-4 py-2">Retour</button><Link to="/compte" className="btn-primary rounded-xl px-4 py-2">Mon compte formateur</Link></div>
+        </section>
+      </main>
+    );
+  }
+
   if (!activeConsoleSession) {
     return (
       <main className="checkin-shell site-page-enter mx-auto flex min-h-screen max-w-6xl items-center justify-center px-4 py-10">
@@ -1128,7 +1191,7 @@ export default function CheckInInstructorPage({
                 />
               </div>
               <p className="hero-body-text mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]/72">
-                Connecté en mode {activeConsoleSession.kind === 'admin' ? 'back-office' : 'formateur'} ·{' '}
+                Connecté en mode {activeConsoleSession.kind === 'admin' ? 'back-office' : activeConsoleSession.kind === 'assigned_trainer' ? 'formateur affecté' : 'formateur'} ·{' '}
                 {activeConsoleSession.displayName}
               </p>
             </div>

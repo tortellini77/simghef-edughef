@@ -47,7 +47,10 @@ cd "$REMOTE_DIR"
 compose_file="ops/docker/docker-compose.multisite.yml"
 compose_dir="ops/docker"
 api_env_path="$compose_dir/api.env"
-migration_rename_variant="server/db/migrations/033_rename_soirees_to_conferences.sql"
+migrations=(
+  "server/db/migrations/033_rename_soirees_to_conferences.sql"
+  "server/db/migrations/034_trainer_accounts_and_assignments.sql"
+)
 api_env_backup=""
 simghef_public_port=8083
 edughef_public_port=8081
@@ -121,10 +124,12 @@ docker network inspect simghef_default >/dev/null 2>&1 || {
   exit 1
 }
 
-if [ -f "$migration_rename_variant" ]; then
-  echo "== Apply DB migration: rename soirees -> conferences =="
-  docker exec -i simghef-postgres psql -U simghef -d simghef < "$migration_rename_variant"
-fi
+for migration in "${migrations[@]}"; do
+  if [ -f "$migration" ]; then
+    echo "== Apply DB migration: $(basename "$migration") =="
+    docker exec -i simghef-postgres psql -U simghef -d simghef < "$migration"
+  fi
+done
 
 echo "== Build multisite stack =="
 docker compose -f "$compose_file" build

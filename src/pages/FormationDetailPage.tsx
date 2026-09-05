@@ -81,6 +81,7 @@ export default function FormationDetailPage({
   const pedagogicalManagers = toStringList(program?.pedagogicalManagers);
   const trainers = toStringList(program?.trainers);
   const primarySessionCanRegister = Boolean((!requiresVisitorProfile || profile) && primarySession && seat && seat.available > 0);
+  const profileGuidance = getProfileGuidance(profile, requiresVisitorProfile, isSoireesSite);
   const quickLinks = [
     { href: '#objectifs-pedagogiques', label: 'Objectifs' },
     { href: '#programme-formation', label: 'Programme' },
@@ -139,7 +140,7 @@ export default function FormationDetailPage({
             Cette page n&apos;est plus disponible ou l&apos;adresse demandée est incorrecte.
           </p>
           <Link
-            to={catalogPath}
+            to={`${catalogPath}${location.search}`}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -154,7 +155,7 @@ export default function FormationDetailPage({
   return (
     <main className="public-site-shell public-site-shell--tinted-cards site-page-enter page-bg-gradient">
       <div className="container mx-auto max-w-7xl px-4 py-8">
-        <Link to={catalogPath} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:hero-chip-text">
+        <Link to={`${catalogPath}${location.search}`} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:hero-chip-text">
           <ArrowLeft className="h-4 w-4" />
           Retour au catalogue
         </Link>
@@ -177,6 +178,10 @@ export default function FormationDetailPage({
                   <p className="mt-4 max-w-3xl text-base leading-7 text-[var(--tx-2)] md:text-lg">
                     {program.shortDescription}
                   </p>
+                  <div className="mt-5 max-w-3xl rounded-2xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] px-4 py-3 text-sm leading-6 text-[var(--badge-info-tx)]">
+                    <p className="font-bold">{profileGuidance.title}</p>
+                    <p className="mt-1">{profileGuidance.message}</p>
+                  </div>
                 </div>
 
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -197,7 +202,7 @@ export default function FormationDetailPage({
                       to={buildProfileGateHref(primarySession?.id)}
                       className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] md:text-base"
                     >
-                      Choisir un profil pour vérifier l&apos;accès
+                      Voir mes places et conditions d&apos;inscription
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>
                   ) : (
@@ -474,7 +479,7 @@ export default function FormationDetailPage({
                                         canRegisterToSession ? 'badge-ok' : 'badge-warn'
                                       }`}
                                     >
-                                      {canRegisterToSession ? 'Inscription possible' : 'Accès à vérifier'}
+                                      {canRegisterToSession ? 'Places disponibles pour votre profil' : 'Aucune place pour votre profil'}
                                     </span>
                                   ) : null}
                                 </div>
@@ -506,7 +511,7 @@ export default function FormationDetailPage({
                                 to={buildProfileGateHref(session.id)}
                                 className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
                               >
-                                Choisir un profil pour vérifier l accès
+                                Voir mes places et conditions
                               </Link>
                             ) : (
                               <button
@@ -598,6 +603,54 @@ function HeroFact({
       <p className="mt-2 text-sm font-semibold leading-6 text-[var(--tx-1)]">{value}</p>
     </div>
   );
+}
+
+function getProfileGuidance(
+  profile: VisitorProfile | null,
+  requiresVisitorProfile: boolean,
+  isSoireesSite: boolean
+) {
+  if (isSoireesSite) {
+    return {
+      title: 'Inscription directe',
+      message: 'Choisissez une date puis renseignez vos coordonnées. Les informations pratiques vous seront adressées par e-mail.',
+    };
+  }
+
+  if (!requiresVisitorProfile || !profile) {
+    return {
+      title: 'Consultez librement, vérifiez au moment utile',
+      message: 'Votre profil professionnel est demandé uniquement pour afficher les places et le circuit d’inscription correspondant.',
+    };
+  }
+
+  if (profile.organization === 'ghef' && profile.discipline === 'paramedical' && profile.isManager) {
+    return {
+      title: 'Parcours cadre GHEF',
+      message: 'Vous pouvez inscrire une ou plusieurs personnes. Les places affichées correspondent à votre statut.',
+    };
+  }
+
+  if (profile.organization === 'ghef' && profile.discipline === 'paramedical') {
+    return {
+      title: 'Parcours soignant GHEF',
+      message: 'Votre demande est préparée ici puis transmise à votre cadre pour validation. Les places ne sont décomptées qu’après validation.',
+    };
+  }
+
+  if (profile.discipline === 'medical') {
+    return {
+      title: profile.organization === 'ghef' ? 'Parcours médical GHEF' : 'Parcours médical hors GHEF',
+      message: profile.organization === 'ghef'
+        ? 'L’inscription est directe après confirmation que votre chef de service ou pôle a été informé.'
+        : 'Renseignez votre établissement et votre spécialité afin que l’équipe adapte votre suivi.',
+    };
+  }
+
+  return {
+    title: 'Parcours professionnel hors GHEF',
+    message: 'L’inscription est adaptée à votre établissement. Seules les informations utiles à votre suivi vous seront demandées.',
+  };
 }
 
 function SidebarCard({ id, title, children }: { id?: string; title: string; children: ReactNode }) {

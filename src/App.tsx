@@ -6,7 +6,7 @@ import Header from './components/Header';
 import SiteFooter from './components/SiteFooter';
 import VisitorProfileGate from './components/VisitorProfileGate';
 import { useAdminPageBridge } from './hooks/useAdminPageBridge';
-import { defaultAdminTemplates } from './data/formations';
+import { defaultAdminTemplates, seedPrograms } from './data/formations';
 import { applyVariantCatalogTemplates, applyVariantPrograms } from './lib/siteVariantCatalog';
 import { getSiteVariantConfig, isEdughefPortalVariant } from './lib/siteVariant';
 import { applyVariantAdminTemplates } from './lib/siteVariantTemplates';
@@ -88,6 +88,7 @@ function ScrollToHash() {
 }
 
 const EMPTY_ADMIN_TEMPLATES: AdminTemplates = defaultAdminTemplates;
+const LOCAL_DEMO_PROGRAMS = import.meta.env.DEV ? seedPrograms : null;
 
 const SYSTEM_BACKOFFICE_ACCOUNT_FALLBACKS: Array<
   Pick<AdminAccountDetails, 'username' | 'email' | 'label' | 'description' | 'aliases' | 'role' | 'profileId'>
@@ -389,7 +390,7 @@ function App() {
         apiQualiopiEvidence,
         apiUserAccounts,
       ] = await Promise.all([
-        fetchTrainingPrograms(signal),
+        fetchTrainingPrograms(signal).then((programs) => programs ?? LOCAL_DEMO_PROGRAMS),
         fetchRegistrations(signal),
         fetchCheckIns(signal),
         fetchCheckInSessionStatuses(signal),

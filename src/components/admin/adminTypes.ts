@@ -33,6 +33,7 @@ export interface SessionFormState {
   externalMedicalAvailable: string;
   externalParamedicalTotal: string;
   externalParamedicalAvailable: string;
+  trainerIds: string[];
 }
 
 export interface ProgramFormState {

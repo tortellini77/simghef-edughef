@@ -265,6 +265,8 @@ export interface TrainingSession {
   site: string;
   room: string;
   seats: SeatMatrix;
+  trainerIds?: string[];
+  trainers?: Array<{ id: string; fullName: string; email: string }>;
 }
 
 export interface TrainingProgram {
@@ -1098,6 +1100,7 @@ export interface UserAccountDetails {
   site: string;
   service: string;
   professionalProfile: VisitorProfile | null;
+  accountRole: 'participant' | 'trainer';
   createdAt: string;
 }
 
@@ -1106,6 +1109,7 @@ export interface UserSession {
   login: string;
   email: string;
   fullName: string;
+  accountRole: 'participant' | 'trainer';
 }
 
 export const CATEGORY_LABELS: Record<VisitorCategory, string> = {

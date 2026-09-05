@@ -1,7 +1,7 @@
 import { format, isValid, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ArrowLeft, Download, FileText, Mail, Save, Trash2, UsersRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import FloatingToast from '../components/FloatingToast';
 import {
@@ -69,6 +69,7 @@ export default function AdminSessionDetailPage({
   onDocumentDeliveryLogUpdate,
 }: AdminSessionDetailPageProps) {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
+  const exportMenuRef = useRef<HTMLDetailsElement | null>(null);
   const { programId = '', sessionId = '' } = useParams<{ programId: string; sessionId: string }>();
   const [searchParams] = useSearchParams();
   const activeSection = searchParams.get('section') === 'jalons' ? 'jalons' : 'inscrits';
@@ -215,6 +216,24 @@ export default function AdminSessionDetailPage({
     return () => window.clearTimeout(timeoutId);
   }, [feedback]);
 
+  useEffect(() => {
+    const closeExportMenuOnOutsideClick = (event: PointerEvent) => {
+      const exportMenu = exportMenuRef.current;
+      if (exportMenu?.open && !exportMenu.contains(event.target as Node)) {
+        exportMenu.open = false;
+      }
+    };
+
+    document.addEventListener('pointerdown', closeExportMenuOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeExportMenuOnOutsideClick);
+  }, []);
+
+  const closeExportMenu = () => {
+    if (exportMenuRef.current) {
+      exportMenuRef.current.open = false;
+    }
+  };
+
   if (!adminSession) {
     return (
       <main className="container mx-auto px-4 py-8">
@@ -290,7 +309,7 @@ export default function AdminSessionDetailPage({
             <p className="font-semibold">Candidats en attente</p>
             <p className="mt-2 text-2xl font-bold">{pendingCandidates}</p>
           </div>
-          <div className="rounded-xl bg-violet-500/10 px-4 py-4 text-sm text-violet-200">
+          <div className="rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-4 text-sm text-[var(--tx-1)]">
             <p className="font-semibold">Destinataires e-mail</p>
             <p className="mt-2 text-2xl font-bold">{recipientInfo.allEmails.length}</p>
           </div>
@@ -301,52 +320,17 @@ export default function AdminSessionDetailPage({
         </div>
 
         <div className="mt-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={exportSessionRegistrations}
-            className="inline-flex items-center gap-2 rounded-md border border-emerald-300 px-4 py-2 text-sm font-semibold text-[var(--badge-ok-tx)] hover:bg-[var(--badge-ok-bg)]"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV session
-          </button>
-          <button
-            type="button"
-            onClick={exportProgramRegistrations}
-            className="inline-flex items-center gap-2 rounded-md border border-[var(--bd-hi)] px-4 py-2 text-sm font-semibold text-[var(--tx-2)] hover:bg-[var(--card-bg)]"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV formation
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              downloadTextFile(
-                `session-${program.id}-${session.id}-inscriptions.json`,
-                JSON.stringify(sessionRegistrations, null, 2),
-                'application/json'
-              )
-            }
-            className="inline-flex items-center gap-2 rounded-md border border-[var(--bd-hi)] px-4 py-2 text-sm font-semibold text-[var(--tx-2)] hover:border-blue-400 hover:text-[var(--accent)]"
-          >
-            <Download className="h-4 w-4" />
-            Export JSON session
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              downloadCsvFile(
-                `session-${program.id}-${session.id}-destinataires.csv`,
-                [
-                  ...recipientInfo.requesterEmails.map((email) => ({ type: 'demandeur', email })),
-                  ...recipientInfo.participantEmails.map((email) => ({ type: 'participant', email })),
-                ]
-              );
-            }}
-            className="inline-flex items-center gap-2 rounded-md border border-[var(--bd-hi)] px-4 py-2 text-sm font-semibold text-[var(--tx-2)] hover:border-blue-400 hover:text-[var(--accent)]"
-          >
-            <Mail className="h-4 w-4" />
-            Export destinataires
-          </button>
+          <details ref={exportMenuRef} className="relative">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-md border border-[var(--bd-hi)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--tx-2)] hover:border-[var(--accent)] hover:text-[var(--accent)]">
+              <Download className="h-4 w-4" /> Exporter
+            </summary>
+            <div className="absolute left-0 z-20 mt-2 w-60 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-2 shadow-xl">
+              <button type="button" onClick={() => { exportSessionRegistrations(); closeExportMenu(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-[var(--tx-2)] hover:bg-[var(--badge-info-bg)]">CSV de la session</button>
+              <button type="button" onClick={() => { exportProgramRegistrations(); closeExportMenu(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-[var(--tx-2)] hover:bg-[var(--badge-info-bg)]">CSV de la formation</button>
+              <button type="button" onClick={() => { downloadTextFile(`session-${program.id}-${session.id}-inscriptions.json`, JSON.stringify(sessionRegistrations, null, 2), 'application/json'); closeExportMenu(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-[var(--tx-2)] hover:bg-[var(--badge-info-bg)]">JSON de la session</button>
+              <button type="button" onClick={() => { downloadCsvFile(`session-${program.id}-${session.id}-destinataires.csv`, [...recipientInfo.requesterEmails.map((email) => ({ type: 'demandeur', email })), ...recipientInfo.participantEmails.map((email) => ({ type: 'participant', email }))]); closeExportMenu(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-[var(--tx-2)] hover:bg-[var(--badge-info-bg)]">Destinataires e-mail</button>
+            </div>
+          </details>
         </div>
 
         {duplicateParticipants.length > 0 && (

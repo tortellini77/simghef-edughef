@@ -533,17 +533,17 @@ export function AdminEditorSection({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <section className="card overflow-hidden">
+    <section className="admin-editor-section card overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition hover:bg-[var(--card-bg)]"
+        className="admin-editor-section__trigger flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition"
       >
         <div>
           <h3 className="text-lg font-bold text-[var(--tx-1)]">{title}</h3>
           {description && <p className="mt-2 text-sm leading-6 text-[var(--tx-3)]">{description}</p>}
         </div>
-        <span className="mt-1 rounded-full border border-[var(--bd)] bg-[var(--card-bg)] p-2 text-[var(--tx-3)]">
+        <span className="admin-editor-section__toggle mt-1 rounded-full border p-2">
           {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </span>
       </button>
@@ -783,6 +783,7 @@ export function WorkspaceHeader({
   stats,
   actions,
   tone,
+  stickyActions = false,
 }: {
   eyebrow: string;
   title: string;
@@ -791,6 +792,7 @@ export function WorkspaceHeader({
   stats?: Array<{ label: string; value: string | number }>;
   actions?: ReactNode;
   tone: 'blue' | 'emerald' | 'violet' | 'amber';
+  stickyActions?: boolean;
 }) {
   const toneClasses = {
     blue: {
@@ -801,7 +803,7 @@ export function WorkspaceHeader({
     emerald: {
       shell: 'border-emerald-500/12 bg-[var(--bg-surface)]',
       icon: 'bg-[var(--badge-ok-bg)] text-emerald-300 ring-1 ring-inset ring-emerald-500/20',
-      eyebrow: 'text-emerald-200/80',
+      eyebrow: 'text-[var(--badge-ok-tx)]',
     },
     violet: {
       shell: 'border-violet-500/12 bg-[var(--bg-surface)]',
@@ -842,7 +844,15 @@ export function WorkspaceHeader({
           )}
         </div>
 
-        {actions && <div className="flex flex-wrap gap-2 2xl:max-w-[32rem] 2xl:justify-end">{actions}</div>}
+        {actions && (
+          <div
+            className={`flex flex-wrap gap-2 2xl:max-w-[32rem] 2xl:justify-end ${
+              stickyActions ? 'xl:sticky xl:top-4 xl:z-20 xl:self-start' : ''
+            }`}
+          >
+            {actions}
+          </div>
+        )}
       </div>
     </div>
   );

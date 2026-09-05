@@ -54,7 +54,7 @@ import {
   UserSession,
   VisitorProfile,
 } from '../types';
-import { normalizeAdminPermissions } from './adminAccess';
+import { DEFAULT_ADMIN_PERMISSIONS, DEFAULT_SECRETARY_PERMISSIONS, normalizeAdminPermissions } from './adminAccess';
 import { getDefaultQualiopiIndicatorId } from '../data/qualiopi';
 import { getSiteVariant } from './siteVariant';
 import {
@@ -467,6 +467,37 @@ export type TrainerAuthResult =
   | { ok: true; session: TrainerSession }
   | { ok: false; message: string; serverUnavailable?: boolean };
 
+function authenticateLocalDemoAdmin(username: string, password: string): AdminAuthResult {
+  const normalizedUsername = username.trim().toLocaleLowerCase('fr');
+  const account =
+    (normalizedUsername === 'admin' || normalizedUsername === 'administrateur') && password === 'simuweb-demo'
+      ? {
+          role: 'admin' as const,
+          username: 'admin',
+          email: 'admin@simghef.local',
+          label: 'Administrateur local',
+          profileId: 'profile-admin-full',
+          profileLabel: 'Administrateur complet',
+          permissions: DEFAULT_ADMIN_PERMISSIONS,
+        }
+      : (normalizedUsername === 'secretaire' || normalizedUsername === 'secrétaire') &&
+          password === 'simuweb-secretaire'
+        ? {
+            role: 'secretary' as const,
+            username: 'secretaire',
+            email: 'secretaire@simghef.local',
+            label: 'Secrétaire locale',
+            profileId: 'profile-secretary-standard',
+            profileLabel: 'Secrétariat standard',
+            permissions: DEFAULT_SECRETARY_PERMISSIONS,
+          }
+        : null;
+
+  return account
+    ? { ok: true, session: account }
+    : { ok: false, message: 'Identifiants administrateur invalides.' };
+}
+
 export interface ClientContextResult {
   userSession: UserSession | null;
   userAccount: UserAccountDetails | null;
@@ -620,6 +651,7 @@ function normalizeUserSession(value: unknown): UserSession {
     login: typeof candidate.login === 'string' ? candidate.login : '',
     email: typeof candidate.email === 'string' ? candidate.email : '',
     fullName: typeof candidate.fullName === 'string' ? candidate.fullName : '',
+    accountRole: candidate.accountRole === 'trainer' ? 'trainer' : 'participant',
   };
 }
 
@@ -703,6 +735,7 @@ function normalizeUserAccount(value: unknown): UserAccountDetails {
     site: typeof candidate.site === 'string' ? candidate.site : '',
     service: typeof candidate.service === 'string' ? candidate.service : '',
     professionalProfile: candidate.professionalProfile ? normalizeProfile(candidate.professionalProfile) : null,
+    accountRole: candidate.accountRole === 'trainer' ? 'trainer' : 'participant',
     createdAt: typeof candidate.createdAt === 'string' ? candidate.createdAt : '',
   };
 }
@@ -735,6 +768,19 @@ function normalizeSession(value: unknown): TrainingSession {
       external_medical: normalizeSeat(seats.external_medical),
       external_paramedical: normalizeSeat(seats.external_paramedical),
     },
+    trainerIds: Array.isArray(candidate.trainerIds)
+      ? candidate.trainerIds.filter((item): item is string => typeof item === 'string')
+      : [],
+    trainers: Array.isArray(candidate.trainers)
+      ? candidate.trainers
+          .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+          .map((item) => ({
+            id: typeof item.id === 'string' ? item.id : '',
+            fullName: typeof item.fullName === 'string' ? item.fullName : '',
+            email: typeof item.email === 'string' ? item.email : '',
+          }))
+          .filter((item) => item.id)
+      : [],
   };
 }
 
@@ -5232,6 +5278,10 @@ export async function authenticateServerAdmin(username: string, password: string
     const payload = (await response.json().catch(() => null)) as AdminSessionApiResponse | null;
 
     if (!response.ok || !payload?.ok || !payload.session) {
+      if (import.meta.env.DEV && (response.status === 404 || response.status >= 500)) {
+        return authenticateLocalDemoAdmin(username, password);
+      }
+
       return {
         ok: false,
         message: payload?.message ?? 'Connexion administrateur impossible pour le moment.',
@@ -5243,6 +5293,10 @@ export async function authenticateServerAdmin(username: string, password: string
       session: normalizeAdminSession(payload.session),
     };
   } catch {
+    if (import.meta.env.DEV) {
+      return authenticateLocalDemoAdmin(username, password);
+    }
+
     return {
       ok: false,
       message: 'Serveur administrateur indisponible pour le moment.',
@@ -6161,6 +6215,18 @@ export async function fetchServerUserAccount(userId: string): Promise<UserAccoun
   } finally {
     request.clear();
   }
+}
+
+export async function setServerUserAccountRole(userId: string, accountRole: 'participant' | 'trainer') {
+  const response = await fetch(`/api/admin/user-accounts/${encodeURIComponent(userId)}/role`, {
+    method: 'PATCH',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accountRole }),
+  });
+  const payload = (await response.json().catch(() => null)) as UserAccountApiResponse | null;
+  return payload?.ok && payload.account
+    ? { ok: true as const, account: normalizeUserAccount(payload.account) }
+    : { ok: false as const, message: payload?.message ?? 'Mise à jour du rôle impossible.' };
 }
 
 export async function updateServerCurrentUserAccount(input: UserAccountUpdateInput): Promise<UserAccountUpdateResult> {

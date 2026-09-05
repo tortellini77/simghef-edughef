@@ -1,6 +1,6 @@
 import { Dispatch, FormEvent, SetStateAction } from 'react';
 import { AdminSession } from '../../types';
-import { AdminView, FeedbackState } from './adminTypes';
+import { FeedbackState } from './adminTypes';
 
 interface UseAdminAuthActionsInput {
   adminSession: AdminSession | null;
@@ -12,7 +12,6 @@ interface UseAdminAuthActionsInput {
   secretaryAdminPassword: string;
   nextSecretaryPassword: string;
   confirmSecretaryPassword: string;
-  setAdminView: Dispatch<SetStateAction<AdminView>>;
   setLoginError: Dispatch<SetStateAction<string>>;
   setPassword: Dispatch<SetStateAction<string>>;
   setOwnPasswordPending: Dispatch<SetStateAction<boolean>>;
@@ -46,7 +45,6 @@ export function useAdminAuthActions({
   secretaryAdminPassword,
   nextSecretaryPassword,
   confirmSecretaryPassword,
-  setAdminView,
   setLoginError,
   setPassword,
   setOwnPasswordPending,
@@ -68,7 +66,6 @@ export function useAdminAuthActions({
     const result = await onAdminLogin(username, password);
 
     if (result.ok) {
-      setAdminView('registrations');
       setLoginError('');
       setPassword('');
       return;

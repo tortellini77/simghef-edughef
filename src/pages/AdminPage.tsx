@@ -344,8 +344,8 @@ const ADMIN_SECTION_META: Record<
 > = {
   dashboard: {
     eyebrow: 'Back-office SIMGHEF',
-    title: 'Tableau de bord',
-    description: "Vue d'ensemble des inscriptions, sessions, check-ins, mails et indicateurs de suivi.",
+    title: 'Accueil opérationnel',
+    description: 'Priorités du jour, inscriptions à traiter, sessions proches et suivi des actions en cours.',
   },
   content: {
     eyebrow: 'Back-office SIMGHEF',
@@ -359,13 +359,13 @@ const ADMIN_SECTION_META: Record<
   },
   inscriptions: {
     eyebrow: 'Back-office SIMGHEF',
-    title: 'Inscriptions',
-    description: 'Suivez les demandes, les validations, les sessions programmées et les disponibilités.',
+    title: 'Inscriptions & sessions',
+    description: 'Traitez les demandes, validations, inscrits, capacités et sessions programmées depuis un même espace.',
   },
   presences: {
     eyebrow: 'Back-office SIMGHEF',
-    title: 'Parcours Jour J candidats',
-    description: "Supervisez l'émargement, les check-ins, la clôture documentaire et les relances manuelles.",
+    title: 'Jour J & présences',
+    description: "Supervisez l'émargement, les check-ins, le déroulé, le CNT et la clôture documentaire.",
   },
   documents: {
     eyebrow: 'Back-office SIMGHEF',
@@ -398,6 +398,54 @@ const EMPTY_PROGRAM_DOCUMENT_SELECTIONS: Record<DocumentLifecycleStage, string> 
   day_of_training: '',
   after_training: '',
 };
+
+const ADMIN_VIEW_VALUES: AdminView[] = [
+  'browse',
+  'create',
+  'documents',
+  'media',
+  'registrations',
+  'registration_requests',
+  'registration_pending',
+  'registration_complaints',
+  'registration_enrolled',
+  'registration_sessions',
+  'registration_journal',
+  'registration_checkins',
+  'registration_journey',
+  'registration_cnt',
+  'directory',
+  'accounts',
+  'qualiopi',
+];
+
+const ADMIN_VIEWS_BY_SECTION: Record<AdminSection, AdminView[]> = {
+  dashboard: ['registrations', 'registration_sessions', 'registration_journal', 'registration_checkins', 'registration_journey', 'registration_cnt'],
+  content: ['media'],
+  formations: ['browse', 'create'],
+  inscriptions: ['registrations', 'registration_requests', 'registration_pending', 'registration_complaints', 'registration_enrolled', 'registration_sessions'],
+  presences: ['registration_checkins', 'registration_journey', 'registration_cnt', 'registration_journal'],
+  documents: ['documents'],
+  users: ['directory', 'accounts'],
+  qualiopi: ['qualiopi'],
+  settings: [],
+};
+
+function isAdminView(value: string | null): value is AdminView {
+  return value !== null && ADMIN_VIEW_VALUES.includes(value as AdminView);
+}
+
+function withAdminView(path: string, view: AdminView | null) {
+  const target = new URL(path, 'https://simghef.local');
+
+  if (view) {
+    target.searchParams.set('vue', view);
+  } else {
+    target.searchParams.delete('vue');
+  }
+
+  return `${target.pathname}${target.search}${target.hash}`;
+}
 
 function AdminSectionLoading({ label = 'Chargement de la rubrique…' }: { label?: string }) {
   return (
@@ -478,8 +526,6 @@ export default function AdminPage({
     ? 'Chargement des fiches conférence…'
     : 'Chargement des fiches formation…';
   const adminEyebrow = isSoireesSite ? 'Back-office EduGHEF Conférences' : `Back-office ${siteConfig.shortBrandName}`;
-  const candidateJourneyNavLabel = isSoireesSite ? 'Parcours participants' : 'Parcours Jour J candidats';
-  const trainerJourneyNavLabel = isSoireesSite ? 'Parcours intervenant' : 'Parcours Jour J formateur';
   const documentsNavLabel = isSoireesSite ? 'Flyers & documents' : 'Documents';
   const usersNavLabel = isSoireesSite ? 'Participants' : 'Utilisateurs';
   const adminSectionMeta: Record<
@@ -655,6 +701,7 @@ export default function AdminPage({
     const searchParams = new URLSearchParams(location.search);
     const requestedMode = searchParams.get('mode');
     const requestedToken = searchParams.get('token');
+    const requestedView = searchParams.get('vue');
 
     if (requestedMode === 'reset') {
       setAdminAuthMode('reset');
@@ -664,7 +711,15 @@ export default function AdminPage({
       setResetToken(requestedToken);
       setAdminAuthMode('reset');
     }
-  }, [location.search]);
+
+    if (
+      isAdminView(requestedView) &&
+      ADMIN_VIEWS_BY_SECTION[section].includes(requestedView) &&
+      requestedView !== adminView
+    ) {
+      setAdminViewState(requestedView);
+    }
+  }, [adminView, location.search, section]);
 
   useEffect(() => {
     setTemplatesDraft(templates);
@@ -768,37 +823,46 @@ export default function AdminPage({
     isQualiopiDirty ||
     usersSectionDirty ||
     hasUnsavedSettingsChanges;
+  const pendingRegistrationCount = registrations.filter((registration) => registration.workflowStatus !== 'confirmed').length;
+  const incompleteCheckInCount = checkIns.filter((checkIn) => !checkIn.completionConfirmed).length;
   const adminNavItems: Array<{
     section: AdminSection | 'formateur';
     label: string;
     to: string;
+    group: string;
+    badge?: number;
     icon: typeof BarChart3;
   }> = [
-    { section: 'dashboard', label: 'Tableau de bord', to: '/admin', icon: BarChart3 },
-    { section: 'content', label: 'Contenu du site', to: '/admin/contenu', icon: Palette },
-    { section: 'formations', label: formationsNavLabel, to: '/admin/formations', icon: BookOpen },
+    { section: 'dashboard', label: 'Accueil', to: '/admin', group: 'Aujourd’hui', icon: BarChart3 },
     {
       section: 'inscriptions',
-      label: 'Inscriptions',
+      label: 'Inscriptions & sessions',
       to: '/admin/inscriptions',
+      group: 'Opérations',
+      badge: pendingRegistrationCount,
       icon: ClipboardList,
     },
     {
       section: 'presences',
-      label: candidateJourneyNavLabel,
+      label: 'Jour J & présences',
       to: '/admin/presences',
+      group: 'Opérations',
+      badge: incompleteCheckInCount,
       icon: CalendarDays,
     },
     {
       section: 'formateur',
-      label: trainerJourneyNavLabel,
+      label: 'Espace formateur',
       to: '/jour-j-formateur',
+      group: 'Opérations',
       icon: MonitorPlay,
     },
-    { section: 'documents', label: documentsNavLabel, to: '/admin/documents', icon: FileText },
-    { section: 'users', label: usersNavLabel, to: '/admin/utilisateurs', icon: UsersRound },
-    { section: 'qualiopi', label: 'Qualiopi', to: '/admin/qualiopi', icon: ShieldEllipsis },
-    { section: 'settings', label: 'Paramètres', to: '/admin/parametres', icon: Settings },
+    { section: 'documents', label: documentsNavLabel, to: '/admin/documents', group: 'Opérations', icon: FileText },
+    { section: 'formations', label: formationsNavLabel, to: '/admin/formations', group: 'Pilotage', icon: BookOpen },
+    { section: 'content', label: 'Contenu du site', to: '/admin/contenu', group: 'Pilotage', icon: Palette },
+    { section: 'users', label: usersNavLabel, to: '/admin/utilisateurs', group: 'Pilotage', icon: UsersRound },
+    { section: 'qualiopi', label: 'Qualité & Qualiopi', to: '/admin/qualiopi', group: 'Pilotage', icon: ShieldEllipsis },
+    { section: 'settings', label: 'Paramètres', to: '/admin/parametres', group: 'Pilotage', icon: Settings },
   ];
   const visibleAdminNavItems = adminNavItems.filter((item) => canAccessAdminSection(item.section));
   const currentAdminSection = section ?? 'dashboard';
@@ -900,7 +964,9 @@ export default function AdminPage({
         case 'formations':
           return pickAllowedView(['browse', 'create']) as AdminView | null;
         case 'inscriptions':
-          return pickAllowedView(['registrations', 'registration_sessions']) as AdminView | null;
+          return canAccessRegistrationsLandingView
+            ? 'registration_pending'
+            : (pickAllowedView(['registration_sessions']) as AdminView | null);
         case 'presences':
           return pickAllowedView([
             'registration_checkins',
@@ -920,7 +986,7 @@ export default function AdminPage({
           return null;
       }
     },
-    [canAccessAdminView]
+    [canAccessAdminView, canAccessRegistrationsLandingView]
   );
   const setAdminView = useCallback<Dispatch<SetStateAction<AdminView>>>(
     (value) => {
@@ -932,9 +998,13 @@ export default function AdminPage({
 
       runWithUnsavedChangesGuard(() => {
         setAdminViewState(nextView);
+        const nextPath = withAdminView(`${location.pathname}${location.search}${location.hash}`, nextView);
+        if (`${location.pathname}${location.search}${location.hash}` !== nextPath) {
+          navigate(nextPath);
+        }
       });
     },
-    [adminView, runWithUnsavedChangesGuard]
+    [adminView, location.hash, location.pathname, location.search, navigate, runWithUnsavedChangesGuard]
   );
   const navigateWithinAdmin = useCallback(
     ({
@@ -950,7 +1020,9 @@ export default function AdminPage({
         targetSection !== 'formateur' ? view ?? resolveDefaultAdminViewForSection(targetSection) : null;
       const isSameSection = targetSection !== 'formateur' && targetSection === currentAdminSection;
 
-      if (isSameSection && nextView === adminView && location.pathname === to) {
+      const targetPath = withAdminView(to, nextView);
+
+      if (isSameSection && nextView === adminView && `${location.pathname}${location.search}${location.hash}` === targetPath) {
         return;
       }
 
@@ -959,15 +1031,17 @@ export default function AdminPage({
           setAdminViewState(nextView);
         }
 
-        if (location.pathname !== to) {
-          navigate(to);
+        if (`${location.pathname}${location.search}${location.hash}` !== targetPath) {
+          navigate(targetPath);
         }
       });
     },
     [
       adminView,
       currentAdminSection,
+      location.hash,
       location.pathname,
+      location.search,
       navigate,
       resolveDefaultAdminViewForSection,
       runWithUnsavedChangesGuard,
@@ -1447,7 +1521,6 @@ export default function AdminPage({
     secretaryAdminPassword,
     nextSecretaryPassword,
     confirmSecretaryPassword,
-    setAdminView,
     setLoginError,
     setPassword,
     setOwnPasswordPending,
@@ -2156,6 +2229,7 @@ export default function AdminPage({
       () => {
         loadProgramIntoForm(program);
         setAdminViewState('create');
+        navigate(withAdminView('/admin/formations', 'create'));
         setFeedback(null);
       },
       'Des modifications non enregistrées sont en cours. Voulez-vous les abandonner pour ouvrir une autre fiche ?'
@@ -2180,7 +2254,8 @@ export default function AdminPage({
     setFlyerCreationContext(null);
     setFeedback(null);
     setAdminViewState('browse');
-  }, [setFeedback]);
+    navigate(withAdminView('/admin/formations', 'browse'));
+  }, [navigate, setFeedback]);
 
   const resetProgramEditor = () => {
     runWithUnsavedChangesGuard(
@@ -2920,13 +2995,21 @@ export default function AdminPage({
         onLogout={handleAdminLogout}
         onNavItemSelect={handleAdminNavItemSelect}
         dashboardOverview={
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label={isSoireesSite ? 'Conférences' : 'Fiches'}
-            value={stats.programs}
-            tone="sky"
-            onClick={() => navigateWithinAdmin({ to: '/admin/formations', section: 'formations', view: 'browse' })}
-          />
+          <div className="mt-6">
+            <p className="mb-4 text-sm text-[var(--tx-3)]">
+              {adminSession.role === 'secretary'
+                ? 'Accédez directement aux actions de suivi : inscriptions, sessions, présences et documents.'
+                : 'Suivez les opérations quotidiennes, puis pilotez le catalogue, les contenus et la qualité.'}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {adminSession.role === 'admin' ? (
+            <StatCard
+              label={isSoireesSite ? 'Conférences' : 'Fiches'}
+              value={stats.programs}
+              tone="sky"
+              onClick={() => navigateWithinAdmin({ to: '/admin/formations', section: 'formations', view: 'browse' })}
+            />
+          ) : null}
           <StatCard
             label="Sessions"
             value={stats.sessions}
@@ -2958,6 +3041,7 @@ export default function AdminPage({
               })
             }
           />
+            </div>
         </div>
         }
       >
@@ -2965,6 +3049,7 @@ export default function AdminPage({
         <Suspense fallback={<AdminSectionLoading label={formationsLoadingLabel} />}>
           <AdminProgramsSection
             canManagePrograms={canManagePrograms}
+            trainerAccounts={userAccounts.filter((account) => account.accountRole === 'trainer')}
             questionnaireGenerationActor={
               adminSession
                 ? {
@@ -3057,6 +3142,28 @@ export default function AdminPage({
             exportQualiopiEvidence={exportQualiopiEvidence}
             persistQualiopiDraftItems={persistQualiopiDraftItems}
             beginEditProgram={beginEditProgram}
+            openDocumentSource={(documentId) => {
+              const document = documentMap.get(documentId);
+
+              if (!document) {
+                setFeedback({ tone: 'error', message: 'Le document source n’est plus disponible dans la base documentaire.' });
+                return;
+              }
+
+              runWithUnsavedChangesGuard(
+                () => {
+                  setSelectedDocumentFamily(document.family);
+                  setSelectedDocumentSubcategory(document.subcategory);
+                  const nextForm = buildDocumentForm(document);
+                  setDocumentForm(nextForm);
+                  setDocumentFormBaseline(deepCloneSerializable(nextForm));
+                  setAdminViewState('documents');
+                  setFeedback(null);
+                  navigate(withAdminView('/admin/documents', 'documents'));
+                },
+                'Des modifications non enregistrées sont en cours. Voulez-vous les abandonner pour ouvrir le document source ?'
+              );
+            }}
             openSiteResultsContent={() =>
               navigateWithinAdmin({
                 to: '/admin/content#testimonials',

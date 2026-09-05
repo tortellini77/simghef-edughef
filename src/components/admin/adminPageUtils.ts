@@ -451,6 +451,7 @@ export function createInitialSessionForm(): SessionFormState {
     externalMedicalAvailable: isSoireesSite ? '6' : '1',
     externalParamedicalTotal: isSoireesSite ? '6' : '1',
     externalParamedicalAvailable: isSoireesSite ? '6' : '1',
+    trainerIds: [],
   };
 }
 
@@ -569,6 +570,7 @@ export function buildSessionForm(session: TrainingSession): SessionFormState {
     externalMedicalAvailable: String(session.seats.external_medical.available),
     externalParamedicalTotal: String(session.seats.external_paramedical.total),
     externalParamedicalAvailable: String(session.seats.external_paramedical.available),
+    trainerIds: session.trainerIds ?? [],
   };
 }
 

@@ -261,6 +261,7 @@ export default function AppRoutes({
             <CheckInInstructorPage
               programs={programs}
               registrations={registrations}
+              userSession={userSession}
               adminSession={adminSession}
               trainerSession={trainerSession}
               onAdminSessionChange={onAdminSessionChange}

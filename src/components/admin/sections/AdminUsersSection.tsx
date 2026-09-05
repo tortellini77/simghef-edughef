@@ -2,6 +2,7 @@ import { Dispatch, FormEvent, SetStateAction, useEffect, useMemo, useRef, useSta
 import { Download, PencilLine, Plus, ShieldEllipsis, Trash2, UserCog, UsersRound } from 'lucide-react';
 import { AdminAccessPermissions, AdminAccessProfile, AdminAccountDetails, AdminSession, UserAccountDetails, VisitorProfile } from '../../../types';
 import { ADMIN_PERMISSION_GROUPS, DEFAULT_ADMIN_PERMISSIONS, DEFAULT_SECRETARY_PERMISSIONS } from '../../../lib/adminAccess';
+import { setServerUserAccountRole } from '../../../lib/api';
 import { AdminSectionTabs, Field, TextareaField } from '../AdminShared';
 import { AdminView, FeedbackState } from '../adminTypes';
 
@@ -211,6 +212,9 @@ export default function AdminUsersSection({
   const [accountForm, setAccountForm] = useState(() => createEmptyAccountForm());
   const [accountBaseline, setAccountBaseline] = useState(() => createEmptyAccountForm());
   const [accountPending, setAccountPending] = useState(false);
+  const [userAccountQuery, setUserAccountQuery] = useState('');
+  const [userAccountRoleFilter, setUserAccountRoleFilter] = useState<'all' | 'trainer' | 'participant'>('all');
+  const [selectedUserAccountId, setSelectedUserAccountId] = useState<string | null>(null);
   const previousDiscardNonceRef = useRef<number | undefined>(discardNonce);
 
   const activeTab = showAccountsView && canAccessAccountsView ? 'accounts' : 'directory';
@@ -255,6 +259,16 @@ export default function AdminUsersSection({
     [accountBaseline, accountForm]
   );
   const hasUnsavedChanges = canManageBackOffice && (isProfileDirty || isAccountDirty);
+  const filteredUserAccounts = useMemo(() => {
+    const query = userAccountQuery.trim().toLocaleLowerCase('fr-FR');
+    return userAccounts.filter((account) => {
+      const matchesRole = userAccountRoleFilter === 'all' || account.accountRole === userAccountRoleFilter;
+      const matchesQuery = !query || [account.fullName, account.login, account.email, account.site, account.service]
+        .some((value) => value.toLocaleLowerCase('fr-FR').includes(query));
+      return matchesRole && matchesQuery;
+    });
+  }, [userAccountQuery, userAccountRoleFilter, userAccounts]);
+  const selectedUserAccount = filteredUserAccounts.find((account) => account.id === selectedUserAccountId) ?? null;
 
   useEffect(() => {
     onDirtyChange?.(hasUnsavedChanges);
@@ -584,8 +598,14 @@ export default function AdminUsersSection({
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-[var(--accent-subtle)] bg-[var(--badge-info-bg)] px-4 py-3 text-sm text-[var(--badge-info-tx)]">
-              {userAccounts.length} compte(s) utilisateur listé(s)
+            <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_12rem]">
+              <input value={userAccountQuery} onChange={(event) => setUserAccountQuery(event.target.value)} placeholder="Rechercher un nom, e-mail, site…" className="input w-full" />
+              <select value={userAccountRoleFilter} onChange={(event) => setUserAccountRoleFilter(event.target.value as 'all' | 'trainer' | 'participant')} className="select w-full">
+                <option value="all">Tous les rôles</option><option value="trainer">Formateurs</option><option value="participant">Participants</option>
+              </select>
+            </div>
+            <div className="mt-3 rounded-xl border border-[var(--accent-subtle)] bg-[var(--badge-info-bg)] px-4 py-3 text-sm text-[var(--badge-info-tx)]">
+              {filteredUserAccounts.length} compte(s) utilisateur listé(s)
             </div>
 
             <div className="mt-5 overflow-x-auto rounded-xl border border-[var(--bd)]">
@@ -597,13 +617,14 @@ export default function AdminUsersSection({
                     <th className="px-3 py-3">E-mail</th>
                     <th className="px-3 py-3">Site</th>
                     <th className="px-3 py-3">Service</th>
+                    <th className="px-3 py-3">Rôle</th>
                     <th className="px-3 py-3">Demandes</th>
                     <th className="px-3 py-3">Créé le</th>
                     <th className="px-3 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--bd)] bg-[var(--card-bg)]">
-                  {userAccounts.map((account) => {
+                  {filteredUserAccounts.map((account) => {
                     const accountRegistrations = registrations.filter(
                       (registration) =>
                         registration.requesterUserId === account.id ||
@@ -611,18 +632,40 @@ export default function AdminUsersSection({
                     );
 
                     return (
-                      <tr key={account.id}>
+                      <tr key={account.id} className="cursor-pointer hover:bg-[var(--badge-info-bg)]/40" onClick={() => setSelectedUserAccountId(account.id)}>
                         <td className="px-3 py-3 font-semibold text-[var(--tx-1)]">{account.fullName}</td>
                         <td className="px-3 py-3 text-[var(--tx-2)]">{account.login}</td>
                         <td className="px-3 py-3 text-[var(--tx-2)]">{account.email}</td>
                         <td className="px-3 py-3 text-[var(--tx-2)]">{account.site || 'Non renseigné'}</td>
                         <td className="px-3 py-3 text-[var(--tx-2)]">{account.service || 'Non renseigné'}</td>
+                        <td className="px-3 py-3">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const result = await setServerUserAccountRole(
+                                account.id,
+                                account.accountRole === 'trainer' ? 'participant' : 'trainer'
+                              );
+                              setFeedback({
+                                tone: result.ok ? 'success' : 'error',
+                                message: result.ok
+                                  ? `${account.fullName} est désormais ${result.account.accountRole === 'trainer' ? 'formateur' : 'participant'}.`
+                                  : result.message,
+                              });
+                              if (result.ok) await onRefreshCatalog();
+                            }}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${account.accountRole === 'trainer' ? 'bg-[var(--badge-ok-bg)] text-[var(--badge-ok-tx)] ring-[var(--badge-ok-bd)]' : 'bg-[var(--badge-info-bg)] text-[var(--badge-info-tx)] ring-[var(--badge-info-bd)]'}`}
+                          >
+                            {account.accountRole === 'trainer' ? 'Formateur' : 'Participant'}
+                          </button>
+                        </td>
                         <td className="px-3 py-3 text-[var(--tx-2)]">{accountRegistrations.length}</td>
                         <td className="px-3 py-3 text-[var(--tx-2)]">{formatDateTimeLabel(account.createdAt)}</td>
                         <td className="px-3 py-3 text-right">
                           <button
                             type="button"
-                            onClick={async () => {
+                            onClick={async (event) => {
+                              event.stopPropagation();
                               const confirmed = window.confirm(
                                 `Supprimer définitivement le compte utilisateur de ${account.fullName} ? Les inscriptions archivées resteront visibles, mais le compte ne pourra plus se connecter.`
                               );
@@ -649,12 +692,18 @@ export default function AdminUsersSection({
                 </tbody>
               </table>
 
-              {userAccounts.length === 0 && (
+              {filteredUserAccounts.length === 0 && (
                 <div className="border-t border-dashed border-[var(--bd)] px-4 py-8 text-center text-sm text-[var(--tx-3)]">
                   Aucun compte utilisateur créé pour le moment.
                 </div>
               )}
             </div>
+            {selectedUserAccount && (
+              <aside className="mt-4 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4">
+                <div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-[var(--tx-1)]">{selectedUserAccount.fullName}</p><p className="mt-1 text-sm text-[var(--tx-3)]">{selectedUserAccount.email} · {selectedUserAccount.site || 'Site non renseigné'}</p></div><button type="button" onClick={() => setSelectedUserAccountId(null)} className="text-sm text-[var(--accent)]">Fermer</button></div>
+                <p className="mt-3 text-sm text-[var(--tx-2)]">Rôle : <strong>{selectedUserAccount.accountRole === 'trainer' ? 'Formateur' : 'Participant'}</strong> · {registrations.filter((registration) => registration.requesterUserId === selectedUserAccount.id || registration.requesterEmail.toLowerCase() === selectedUserAccount.email.toLowerCase()).length} demande(s).</p>
+              </aside>
+            )}
           </section>
 
           <section className="zone-panel zone-panel-violet">

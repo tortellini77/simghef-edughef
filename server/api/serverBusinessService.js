@@ -677,7 +677,7 @@ export function createServerBusinessHelpers(deps) {
             reset_token = case when $9 = '' then reset_token else null end,
             reset_token_expires_at = case when $9 = '' then reset_token_expires_at else null end
           where id = $1
-          returning id, login, email, full_name, phone, site, service, professional_profile, created_at
+          returning id, login, email, full_name, phone, site, service, professional_profile, account_role, created_at
         `,
         [
           accountId,
@@ -2349,17 +2349,19 @@ export function createServerBusinessHelpers(deps) {
     const sessionsResult = await client.query(
       `
         select
-          id,
-          program_id,
-          to_char(date, 'YYYY-MM-DD') as date_as_text,
-          to_char(start_time, 'HH24:MI') as start_time_as_text,
-          to_char(end_time, 'HH24:MI') as end_time_as_text,
-          site,
-          room,
-          seats
-        from training_sessions
-        where program_id = $1
-        order by date asc, start_time asc
+          sessions.id, sessions.program_id,
+          to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
+          to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
+          sessions.site, sessions.room, sessions.seats,
+          coalesce(array_agg(assignments.user_id) filter (where assignments.user_id is not null), '{}') as trainer_ids,
+          coalesce(jsonb_agg(jsonb_build_object('id', accounts.id, 'fullName', accounts.full_name, 'email', accounts.email)) filter (where accounts.id is not null), '[]'::jsonb) as trainers
+        from training_sessions sessions
+        left join training_session_trainers assignments on assignments.session_id = sessions.id
+        left join user_accounts accounts on accounts.id = assignments.user_id
+        where sessions.program_id = $1
+        group by sessions.id
+        order by sessions.date asc, sessions.start_time asc
       `,
       [programResult.rows[0].id]
     );
@@ -2570,6 +2572,39 @@ export function createServerBusinessHelpers(deps) {
           JSON.stringify(session.seats),
         ]
       );
+
+      await client.query('delete from training_session_trainers where session_id = $1', [session.id]);
+      if (Array.isArray(session.trainerIds) && session.trainerIds.length > 0) {
+        const trainers = await client.query(
+          `select id, full_name, email from user_accounts where id = any($1::text[]) and account_role = 'trainer'`,
+          [session.trainerIds]
+        );
+        for (const trainer of trainers.rows) {
+          await client.query(
+            `insert into training_session_trainers (session_id, user_id) values ($1, $2) on conflict do nothing`,
+            [session.id, trainer.id]
+          );
+          for (const reminder of [30, 7]) {
+            await client.query(
+              `delete from outbound_mail_jobs
+               where job_kind = 'trainer_session_reminder' and related_session_id = $1 and related_user_id = $2
+                 and coalesce(metadata->>'reminderDays', '') = $3 and status in ('queued', 'previewed')`,
+              [session.id, trainer.id, String(reminder)]
+            );
+            await queueOutboundMailJob(client, {
+              jobKind: 'trainer_session_reminder',
+              recipientEmail: trainer.email,
+              recipientName: trainer.full_name,
+              subject: `Rappel formateur - ${payload.title}`,
+              bodyText: `Bonjour ${trainer.full_name},\n\nVous etes attendu(e) pour la formation « ${payload.title} » le ${session.date} de ${session.startTime} a ${session.endTime}.\nLieu : ${session.site}${session.room ? `, ${session.room}` : ''}.\n\nCe rappel est programme ${reminder === 30 ? 'un mois' : 'une semaine'} avant la session.`,
+              relatedUserId: trainer.id,
+              relatedProgramId: payload.id,
+              relatedSessionId: session.id,
+              metadata: { targetDate: (() => { const target = new Date(`${session.date}T12:00:00`); target.setDate(target.getDate() - reminder); return target.toISOString().slice(0, 10); })(), reminderDays: reminder },
+            });
+          }
+        }
+      }
     }
 
     return fetchProgramWithSessions(client, payload.id);

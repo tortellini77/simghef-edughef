@@ -1,8 +1,8 @@
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '../lib/useTheme';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, ArrowUpRight, Calendar, LayoutGrid, LogIn, Menu, ShieldCheck, Trophy, Users, X } from 'lucide-react';
+import { Activity, ArrowUpRight, Calendar, ChevronDown, LayoutGrid, LogIn, Menu, ShieldCheck, Trophy, Users, X } from 'lucide-react';
 import { getProfileLabel } from '../lib/storage';
 import { getPublicCatalogPath, getSiteVariantConfig, isEdughefPortalVariant, isSoireesVariant } from '../lib/siteVariant';
 import { getDefaultSiteEventForVariant, getDefaultSiteMediaForVariant } from '../lib/siteVariantTemplates';
@@ -26,7 +26,7 @@ const NAV_ITEMS = [
   },
   {
     href: '/formations',
-    label: 'Formation',
+    label: 'Formations',
     icon: LayoutGrid,
     isActive: (pathname: string) => pathname.startsWith('/formations') || pathname.startsWith('/formation/'),
   },
@@ -55,6 +55,8 @@ export default function Header({ adminSession, userSession, templates, profile, 
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
+  const discoverMenuRef = useRef<HTMLDivElement | null>(null);
   const siteConfig = getSiteVariantConfig();
   const isPortalVariant = isEdughefPortalVariant();
 
@@ -81,6 +83,8 @@ export default function Header({ adminSession, userSession, templates, profile, 
         : item
     );
   const profileLabel = profile ? getProfileLabel(profile) : 'Visiteur simple';
+  const primaryNavItems = visibleNavItems.filter((item) => item.href !== '/resultats' && item.href !== '/evenements');
+  const discoveryNavItems = visibleNavItems.filter((item) => item.href === '/resultats' || item.href === '/evenements');
   const currentLocation = `${location.pathname}${location.search}${location.hash}`;
   const loginRouteTarget = {
     pathname: '/compte',
@@ -88,8 +92,19 @@ export default function Header({ adminSession, userSession, templates, profile, 
   };
   const edughefPortalUrl = siteConfig.portalLinks.edughefUrl;
 
+  useEffect(() => {
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (discoverMenuRef.current && !discoverMenuRef.current.contains(event.target as Node)) {
+        setDiscoverOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--bd)] bg-[var(--bg-root)]/90 backdrop-blur-xl">
+    <header className="site-header sticky top-0 z-40 border-b border-[var(--header-bd)] bg-[var(--header-bg)]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center gap-4">
           <Link to="/" className="flex shrink-0 items-center gap-2.5">
@@ -105,7 +120,7 @@ export default function Header({ adminSession, userSession, templates, profile, 
 
           {!isPortalVariant ? (
             <nav className="hidden flex-1 items-center gap-1 md:flex">
-            {visibleNavItems.map(({ href, label, icon: Icon, isActive }) => {
+            {primaryNavItems.map(({ href, label, icon: Icon, isActive }) => {
               const active = isActive(location.pathname);
 
               return (
@@ -123,6 +138,38 @@ export default function Header({ adminSession, userSession, templates, profile, 
                 </Link>
               );
             })}
+            {discoveryNavItems.length > 0 ? (
+              <div
+                ref={discoverMenuRef}
+                className="relative ml-1"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setDiscoverOpen(false);
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setDiscoverOpen((current) => !current)}
+                  aria-expanded={discoverOpen}
+                  aria-haspopup="menu"
+                  className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--tx-3)] transition hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
+                >
+                  Découvrir
+                  <ChevronDown className={`h-4 w-4 transition ${discoverOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {discoverOpen ? (
+                  <div role="menu" className="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-2 shadow-[0_18px_42px_rgba(2,6,23,0.22)]">
+                  {discoveryNavItems.map(({ href, label, icon: Icon }) => (
+                    <Link key={href} to={href} role="menuitem" onClick={() => setDiscoverOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--tx-2)] hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]">
+                      <Icon className="h-4 w-4" />
+                      {label}
+                    </Link>
+                  ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <a
               href={edughefPortalUrl}
               className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-sm font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-hover)]"
@@ -142,7 +189,7 @@ export default function Header({ adminSession, userSession, templates, profile, 
                 className="flex items-center gap-1.5 rounded-lg border border-[var(--bd)] px-3 py-1.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
               >
                 <ShieldCheck className="h-4 w-4" />
-                {profileLabel}
+                <span className="max-w-[10rem] truncate">{profileLabel}</span>
               </button>
             ) : null}
             {userSession ? (
@@ -212,6 +259,10 @@ export default function Header({ adminSession, userSession, templates, profile, 
             Vers EduGHEF
           </a>
           <div className="border-t border-[var(--bd)] pt-2">
+            <div className="flex items-center justify-between px-3 py-2.5 text-sm font-medium text-[var(--tx-2)]">
+              Apparence
+              <ThemeToggle theme={theme} onToggle={toggleTheme} size="sm" />
+            </div>
             {showProfileTools ? (
               <button
                 type="button"

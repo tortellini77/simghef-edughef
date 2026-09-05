@@ -541,6 +541,7 @@ export function createPayloadNormalizationHelpers(deps) {
       site: asTrimmedString(value.site) || 'Centre de simulation SIMGHEF',
       room: asTrimmedString(value.room),
       seats: normalizeSeatMatrix(value.seats),
+      trainerIds: normalizeStringList(value.trainerIds),
     };
   }
 

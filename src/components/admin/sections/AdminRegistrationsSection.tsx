@@ -890,73 +890,58 @@ export default function AdminRegistrationsSection({
     ...(canAccessRegistrationJournalView ? [{ value: 'journal' as const, label: 'Journal documentaire' }] : []),
   ];
 
-  const sharedTabItems: Array<{ value: 'overview' | 'sessions' | 'checkins' | 'journey' | 'cnt' | 'journal'; label: string }> = [
-    ...(canAccessRegistrationsLandingView ? [{ value: 'overview' as const, label: 'Vue d’ensemble' }] : []),
-    ...(canAccessRegistrationSessionsView ? [{ value: 'sessions' as const, label: 'Sessions' }] : []),
-    ...(canAccessRegistrationJournalView ? [{ value: 'journal' as const, label: 'Journal documentaire' }] : []),
-    ...(canAccessRegistrationCheckInsView ? [{ value: 'checkins' as const, label: 'Check-in' }] : []),
-    ...(canAccessRegistrationJourneyView
-      ? [{ value: 'journey' as const, label: isConferencesSite ? 'Parcours participant' : 'Déroulé du Jour J' }]
-      : []),
-    ...(canAccessRegistrationCntView ? [{ value: 'cnt' as const, label: 'CNT' }] : []),
-  ];
-
   const registrationShellClassName = isPresencesSection
     ? 'registration-checkin-admin-shell'
     : 'registration-operations-admin-shell';
 
   return (
     <section className={`mt-8 space-y-8 ${registrationShellClassName}`}>
-      <AdminSectionTabs
-        items={
-          isRegistrationsSection
-            ? registrationTabItems
-            : isPresencesSection
-              ? presenceTabItems
-              : sharedTabItems
-        }
-        activeValue={
-          showRegistrationJournalView
-            ? 'journal'
-            : showRegistrationCheckInsView
+      {!isDashboardSection ? (
+        <AdminSectionTabs
+          items={isRegistrationsSection ? registrationTabItems : presenceTabItems}
+          activeValue={
+            showRegistrationJournalView
+              ? 'journal'
+              : showRegistrationCheckInsView
                 ? 'checkins'
                 : showRegistrationCntView
                   ? 'cnt'
-                : showRegistrationJourneyView
-                  ? 'journey'
-                  : showRegistrationSessionsView
-                    ? 'sessions'
-                  : 'overview'
-        }
-        onChange={(value) => {
-          if (value === 'sessions') {
-            setAdminView('registration_sessions');
-            return;
+                  : showRegistrationJourneyView
+                    ? 'journey'
+                    : showRegistrationSessionsView
+                      ? 'sessions'
+                      : 'overview'
           }
+          onChange={(value) => {
+            if (value === 'sessions') {
+              setAdminView('registration_sessions');
+              return;
+            }
 
-          if (value === 'journal') {
-            setAdminView('registration_journal');
-            return;
-          }
+            if (value === 'journal') {
+              setAdminView('registration_journal');
+              return;
+            }
 
-          if (value === 'checkins') {
-            setAdminView('registration_checkins');
-            return;
-          }
+            if (value === 'checkins') {
+              setAdminView('registration_checkins');
+              return;
+            }
 
-          if (value === 'cnt') {
-            setAdminView('registration_cnt');
-            return;
-          }
+            if (value === 'cnt') {
+              setAdminView('registration_cnt');
+              return;
+            }
 
-          if (value === 'journey') {
-            setAdminView('registration_journey');
-            return;
-          }
+            if (value === 'journey') {
+              setAdminView('registration_journey');
+              return;
+            }
 
-          setAdminView('registrations');
-        }}
-      />
+            setAdminView('registrations');
+          }}
+        />
+      ) : null}
 
       <section className="zone-panel zone-panel-emerald">
         {!(isRegistrationsSection && showRegistrationSessionsView) && (
@@ -966,6 +951,7 @@ export default function AdminRegistrationsSection({
               title={workspaceTitle}
               icon={<UsersRound className="h-5 w-5" />}
               tone="emerald"
+              stickyActions
               actions={!showRegistrationCheckInsView && !showRegistrationJourneyView && !showRegistrationCntView ? (
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -2892,7 +2878,7 @@ export default function AdminRegistrationsSection({
 
         {showRegistrationSessionsView && (
           <section className="grid gap-8 xl:grid-cols-[1.2fr_0.8fr]">
-            <div className="zone-panel zone-panel-cyan">
+            <div className="zone-panel zone-panel-cyan xl:sticky xl:top-4 xl:self-start">
               <h3 className="text-xl font-bold text-[var(--tx-1)]">Details de la session selectionnee</h3>
               {selectedRegistrationSession ? (
                 <div className="mt-4 space-y-4">

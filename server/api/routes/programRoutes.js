@@ -20,15 +20,17 @@ export default function registerProgramRoutes(app, deps) {
 
       const sessionsResult = await pool.query(`
         select
-          id,
-          program_id,
-          to_char(date, 'YYYY-MM-DD') as date_as_text,
-          to_char(start_time, 'HH24:MI') as start_time_as_text,
-          to_char(end_time, 'HH24:MI') as end_time_as_text,
-          site,
-          room,
-          seats
-        from training_sessions
+          sessions.id, sessions.program_id,
+          to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
+          to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
+          sessions.site, sessions.room, sessions.seats,
+          coalesce(array_agg(assignments.user_id) filter (where assignments.user_id is not null), '{}') as trainer_ids,
+          coalesce(jsonb_agg(jsonb_build_object('id', accounts.id, 'fullName', accounts.full_name, 'email', accounts.email)) filter (where accounts.id is not null), '[]'::jsonb) as trainers
+        from training_sessions sessions
+        left join training_session_trainers assignments on assignments.session_id = sessions.id
+        left join user_accounts accounts on accounts.id = assignments.user_id
+        group by sessions.id
         order by date asc, start_time asc
       `);
 
@@ -70,17 +72,19 @@ export default function registerProgramRoutes(app, deps) {
       const sessionsResult = await pool.query(
         `
           select
-            id,
-            program_id,
-            to_char(date, 'YYYY-MM-DD') as date_as_text,
-            to_char(start_time, 'HH24:MI') as start_time_as_text,
-            to_char(end_time, 'HH24:MI') as end_time_as_text,
-            site,
-            room,
-            seats
-          from training_sessions
-          where program_id = $1
-          order by date asc, start_time asc
+            sessions.id, sessions.program_id,
+            to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+            to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
+            to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
+            sessions.site, sessions.room, sessions.seats,
+            coalesce(array_agg(assignments.user_id) filter (where assignments.user_id is not null), '{}') as trainer_ids,
+            coalesce(jsonb_agg(jsonb_build_object('id', accounts.id, 'fullName', accounts.full_name, 'email', accounts.email)) filter (where accounts.id is not null), '[]'::jsonb) as trainers
+          from training_sessions sessions
+          left join training_session_trainers assignments on assignments.session_id = sessions.id
+          left join user_accounts accounts on accounts.id = assignments.user_id
+          where sessions.program_id = $1
+          group by sessions.id
+          order by sessions.date asc, sessions.start_time asc
         `,
         [program.id]
       );

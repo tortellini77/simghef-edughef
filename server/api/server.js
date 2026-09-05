@@ -265,6 +265,8 @@ function normalizeSessionRow(row) {
     site: row.site,
     room: row.room,
     seats: row.seats,
+    trainerIds: Array.isArray(row.trainer_ids) ? row.trainer_ids : [],
+    trainers: Array.isArray(row.trainers) ? row.trainers : [],
   };
 }
 
@@ -278,6 +280,7 @@ function normalizeUserSessionRow(row) {
     login: row.login,
     email: row.email,
     fullName: row.full_name,
+    accountRole: row.account_role === 'trainer' ? 'trainer' : 'participant',
   };
 }
 
@@ -331,6 +334,7 @@ function normalizeUserAccountRow(row) {
     site: row.site ?? '',
     service: row.service ?? '',
     professionalProfile: normalizeProfessionalProfile(row.professional_profile),
+    accountRole: row.account_role === 'trainer' ? 'trainer' : 'participant',
     createdAt: row.created_at?.toISOString?.() ?? row.created_at,
   };
 }
@@ -807,6 +811,7 @@ registerCheckInRoutes(app, {
   loadSessionGeneratedDocuments,
   requireAdminSessionContext,
   requireTrainerOrAdminSessionContext,
+  resolveUserSessionFromRequest,
   formatCheckInMissingItemLabel,
   getCheckInClosureState,
   persistUploadedAsset,

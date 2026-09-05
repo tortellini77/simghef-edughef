@@ -207,6 +207,7 @@ export default function UserAccountPage({
   const [isLoadingAccount, setIsLoadingAccount] = useState(false);
   const [accountForm, setAccountForm] = useState<AccountFormState | null>(null);
   const [savedProfessionalProfile, setSavedProfessionalProfile] = useState<VisitorProfile | null>(null);
+  const [accountRole, setAccountRole] = useState<'participant' | 'trainer'>('participant');
   const [complaintForm, setComplaintForm] = useState<ComplaintFormState>({
     relatedRegistrationId: '',
     category: 'organisation',
@@ -261,6 +262,7 @@ export default function UserAccountPage({
     if (!userSession) {
       setAccountForm(null);
       setSavedProfessionalProfile(null);
+      setAccountRole('participant');
       return;
     }
 
@@ -278,6 +280,7 @@ export default function UserAccountPage({
         const login = account?.login ?? userSession.login;
         const email = account?.email ?? userSession.email;
         setSavedProfessionalProfile(account?.professionalProfile ?? null);
+        setAccountRole(account?.accountRole === 'trainer' ? 'trainer' : 'participant');
         setAccountForm({
           login,
           email,
@@ -647,6 +650,7 @@ export default function UserAccountPage({
           confirmPassword: '',
         });
         setSavedProfessionalProfile(result.account.professionalProfile ?? null);
+        setAccountRole(result.account.accountRole);
         setToast({
           tone: 'success',
           title: 'Action validée',
@@ -735,6 +739,15 @@ export default function UserAccountPage({
   };
 
   if (userSession) {
+    const trainerSessions = programs.flatMap((program) =>
+      program.sessions
+        .filter((session) => session.trainerIds?.includes(userSession.userId))
+        .map((session) => ({ program, session }))
+    ).sort((left, right) => left.session.date.localeCompare(right.session.date));
+    const trainerCategoryCounts = trainerSessions.reduce<Record<string, number>>((counts, item) => {
+      counts[item.program.category] = (counts[item.program.category] ?? 0) + 1;
+      return counts;
+    }, {});
     const isGhefAccount = accountForm?.organization === 'ghef';
     const profileSummary =
       accountForm === null
@@ -766,8 +779,35 @@ export default function UserAccountPage({
             </button>
           </div>
 
+          {accountRole === 'trainer' && (
+            <section className="mt-6 rounded-xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] p-5">
+              <div className="flex items-start gap-3">
+                <CalendarDays className="mt-1 h-5 w-5 text-[var(--accent)]" />
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Espace formateur</p>
+                  <h2 className="mt-1 text-xl font-bold text-[var(--tx-1)]">Vos prochaines interventions</h2>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                {trainerSessions.filter((item) => item.session.date >= new Date().toISOString().slice(0, 10)).slice(0, 6).map(({ program, session }) => (
+                  <article key={session.id} className="rounded-lg border border-[var(--bd)] bg-[var(--card-bg)] p-4">
+                    <p className="font-semibold text-[var(--tx-1)]">{program.title}</p>
+                    <p className="mt-1 text-sm text-[var(--tx-3)]">{formatDateLabel(session.date)} · {session.startTime} - {session.endTime}</p>
+                    <p className="mt-1 text-sm text-[var(--tx-3)]">{session.site}{session.room ? ` · ${session.room}` : ''}</p>
+                  </article>
+                ))}
+                {trainerSessions.length === 0 && <p className="text-sm text-[var(--tx-3)]">Aucune session formateur n’est actuellement planifiée.</p>}
+              </div>
+              {Object.keys(trainerCategoryCounts).length > 0 && (
+                <p className="mt-4 text-sm text-[var(--tx-2)]">
+                  Répartition : {Object.entries(trainerCategoryCounts).map(([category, count]) => `${count} ${category}`).join(' · ')}
+                </p>
+              )}
+            </section>
+          )}
+
           <section className="mt-8 rounded-xl border border-[var(--bd)] bg-[var(--card-bg)] p-5">
-            <div className="mb-5 flex flex-wrap gap-2">
+            <div className="mb-5 flex flex-wrap gap-2 xl:sticky xl:top-16 xl:z-20 xl:rounded-xl xl:border xl:border-[var(--bd)] xl:bg-[var(--bg-surface)] xl:p-3 xl:shadow-lg">
               <a href="#compte-profil" className="rounded-full bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--accent)] ring-1 ring-inset ring-[var(--badge-info-bd)] hover:bg-[var(--badge-info-bg)]">
                 Profil
               </a>

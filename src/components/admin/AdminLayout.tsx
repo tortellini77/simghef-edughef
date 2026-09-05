@@ -1,6 +1,6 @@
 import ThemeToggle from '../ThemeToggle';
 import { useTheme } from '../../lib/useTheme';
-import { MouseEvent, ReactNode } from 'react';
+import { MouseEvent, ReactNode, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, RefreshCcw } from 'lucide-react';
 import { AdminSession } from '../../types';
@@ -11,6 +11,8 @@ interface AdminLayoutNavItem {
   section: string;
   label: string;
   to: string;
+  group?: string;
+  badge?: number;
   icon: React.ComponentType<{ className?: string }>;
   isActive: boolean;
 }
@@ -47,6 +49,7 @@ export default function AdminLayout({
   children,
 }: AdminLayoutProps) {
   const { theme, toggleTheme } = useTheme();
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
   const siteConfig = getSiteVariantConfig();
   const isSoireesSite = siteConfig.variant === 'conferences';
   const brandTitle = isSoireesSite ? 'EduGHEF Conférences Admin' : `${siteConfig.shortBrandName} Admin`;
@@ -60,6 +63,17 @@ export default function AdminLayout({
 
     event.preventDefault();
     onNavItemSelect(item);
+    contentScrollRef.current?.scrollTo({ top: 0 });
+  };
+  const handleMobileNavigation = (to: string) => {
+    const item = navItems.find((candidate) => candidate.to === to);
+
+    if (!item || !onNavItemSelect) {
+      return;
+    }
+
+    onNavItemSelect(item);
+    contentScrollRef.current?.scrollTo({ top: 0 });
   };
 
   return (
@@ -73,18 +87,31 @@ export default function AdminLayout({
         </div>
 
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const Icon = item.icon;
+            const previousGroup = navItems[index - 1]?.group;
+            const showGroupLabel = item.group && item.group !== previousGroup;
             return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={(event) => handleNavItemClick(event, item)}
-                className={`nav-item ${item.isActive ? 'active' : ''}`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="text-xs">{item.label}</span>
-              </Link>
+              <div key={item.to}>
+                {showGroupLabel ? (
+                  <p className="px-2 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--tx-4)]">
+                    {item.group}
+                  </p>
+                ) : null}
+                <Link
+                  to={item.to}
+                  onClick={(event) => handleNavItemClick(event, item)}
+                  className={`nav-item ${item.isActive ? 'active' : ''}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="text-xs">{item.label}</span>
+                  {item.badge && item.badge > 0 ? (
+                    <span className="ml-auto rounded-full bg-[var(--badge-warn-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--badge-warn-tx)] ring-1 ring-inset ring-[var(--badge-warn-bd)]">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  ) : null}
+                </Link>
+              </div>
             );
           })}
         </nav>
@@ -111,26 +138,28 @@ export default function AdminLayout({
         </div>
       </aside>
 
-      <div className="flex-1 overflow-auto overscroll-y-contain bg-[var(--bg-root)]">
-        <div className="mb-4 flex gap-2 overflow-x-auto px-3 pb-1 pt-3 lg:hidden">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={(event) => handleNavItemClick(event, item)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition ${
-                  item.isActive
-                    ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent)]'
-                    : 'border-[var(--bd)] bg-[var(--card-bg)] text-[var(--tx-2)]'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+      <div ref={contentScrollRef} className="flex-1 overflow-auto overscroll-y-contain bg-[var(--bg-root)]">
+        <div className="mb-4 px-3 pt-3 lg:hidden">
+          <label className="block text-xs font-bold uppercase tracking-[0.16em] text-[var(--tx-3)]">
+            Rubrique du back-office
+            <select
+              value={navItems.find((item) => item.isActive)?.to ?? ''}
+              onChange={(event) => handleMobileNavigation(event.target.value)}
+              className="select mt-2 w-full"
+            >
+              {Array.from(new Set(navItems.map((item) => item.group ?? 'Navigation'))).map((group) => (
+                <optgroup key={group} label={group}>
+                  {navItems
+                    .filter((item) => (item.group ?? 'Navigation') === group)
+                    .map((item) => (
+                      <option key={item.to} value={item.to}>
+                        {item.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
         </div>
 
         <main className="min-h-full bg-[var(--bg-root)] p-6">
@@ -144,6 +173,7 @@ export default function AdminLayout({
                   {currentMeta.eyebrow}
                 </p>
                 <h1 className="mt-2 text-2xl font-bold text-[var(--tx-1)] sm:text-[2rem]">{currentMeta.title}</h1>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--tx-3)]">{currentMeta.description}</p>
               </div>
             </div>
 

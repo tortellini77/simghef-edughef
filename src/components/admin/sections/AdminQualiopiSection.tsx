@@ -36,6 +36,7 @@ import { buildQualiopiSuggestionsAiReportInput, mergeQualiopiAiReport } from '..
 import { filterApplicableQualiopiIndicators, getActiveQualiopiScopes } from '../../../lib/qualiopiScope';
 import { getSiteVariantConfig } from '../../../lib/siteVariant';
 import { downloadCsvFile, downloadTextFile } from '../../../lib/storage';
+import { applyCertainRnqMigration, buildRnqMigrationProposals, parseRnqReferenceImport, RnqMigrationProposal, RnqReferenceImport } from '../../../lib/rnqReferenceUpdate';
 import {
   AiInsightsReport,
   ACTIVITY_LOG_ACTION_LABELS,
@@ -517,6 +518,7 @@ interface AdminQualiopiSectionProps {
   exportQualiopiEvidence: () => void;
   persistQualiopiDraftItems: () => void;
   beginEditProgram: (program: TrainingProgram) => void;
+  openDocumentSource: (documentId: string) => void;
   openSiteResultsContent: () => void;
   openQualiopiSuggestionAuditPack: () => void;
   validateAllQualiopiSuggestions: () => void;
@@ -569,6 +571,7 @@ export default function AdminQualiopiSection({
   exportQualiopiEvidence,
   persistQualiopiDraftItems,
   beginEditProgram,
+  openDocumentSource,
   openSiteResultsContent,
   openQualiopiSuggestionAuditPack,
   validateAllQualiopiSuggestions,
@@ -604,7 +607,11 @@ export default function AdminQualiopiSection({
     | 'library'
     | 'preaudit'
     | 'audit'
+    | 'reference_update'
   >('overview');
+  const [rnqReference, setRnqReference] = useState<RnqReferenceImport | null>(null);
+  const [rnqProposals, setRnqProposals] = useState<RnqMigrationProposal[]>([]);
+  const [rnqImportError, setRnqImportError] = useState('');
   const [evidenceSearchTerm, setEvidenceSearchTerm] = useState('');
   const [evidenceIndicatorFilter, setEvidenceIndicatorFilter] = useState('');
   const [evidenceStatusFilter, setEvidenceStatusFilter] = useState<'all' | QualiopiEvidenceStatus>('all');
@@ -639,6 +646,27 @@ export default function AdminQualiopiSection({
   const [isLoadingCandidateActions, setIsLoadingCandidateActions] = useState(true);
   const [isSavingCandidateActions, setIsSavingCandidateActions] = useState(false);
   const [isGeneratingCandidateActions, setIsGeneratingCandidateActions] = useState(false);
+
+  const findRelatedSourceDocument = (item: QualiopiEvidenceItem) => {
+    const normalizedTitle = (item.relatedDocumentTitle ?? '').trim().toLocaleLowerCase('fr');
+    const attachmentUrls = new Set(getQualiopiAttachmentItems(item).map((attachment) => attachment.url));
+    const attachmentAssetIds = new Set(
+      getQualiopiAttachmentItems(item)
+        .map((attachment) => attachment.assetId)
+        .filter((assetId): assetId is string => Boolean(assetId))
+    );
+
+    return templatesDraft.documents.find((document) => {
+      const sourceFile = document.sourceFile;
+
+      return (
+        (normalizedTitle.length > 0 && document.title.trim().toLocaleLowerCase('fr') === normalizedTitle) ||
+        Boolean(sourceFile?.url && attachmentUrls.has(sourceFile.url)) ||
+        Boolean(sourceFile?.assetId && attachmentAssetIds.has(sourceFile.assetId)) ||
+        Boolean(document.externalUrl && attachmentUrls.has(document.externalUrl))
+      );
+    });
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -2182,6 +2210,61 @@ export default function AdminQualiopiSection({
     });
   };
 
+  const qualiopiTabGroup =
+    activeTab === 'programs' || activeTab === 'preaudit' || activeTab === 'audit' || activeTab === 'reference_update'
+      ? 'audit'
+      : activeTab === 'suggestions' || activeTab === 'candidateSuggestions'
+        ? 'improvements'
+        : activeTab === 'evidence' || activeTab === 'institutional' || activeTab === 'library'
+          ? 'evidence'
+          : 'pilotage';
+  const qualiopiTabItems =
+    qualiopiTabGroup === 'pilotage'
+      ? [
+          { value: 'overview' as const, label: 'Vue d’ensemble' },
+          {
+            value: 'actions' as const,
+            label: 'Plan d’actions',
+            badge: visibleQualityActionSuggestions.length > 0 ? visibleQualityActionSuggestions.length : undefined,
+            badgeTone: 'err' as const,
+          },
+        ]
+      : qualiopiTabGroup === 'improvements'
+        ? [
+            { value: 'suggestions' as const, label: 'Suggestions' },
+            {
+              value: 'candidateSuggestions' as const,
+              label: isConferencesSite ? 'Suggestions participants' : 'Suggestions candidats',
+              badge: candidateActionPendingCount > 0 ? candidateActionPendingCount : undefined,
+              badgeTone: 'warn' as const,
+            },
+          ]
+        : qualiopiTabGroup === 'evidence'
+          ? [
+              { value: 'evidence' as const, label: 'Justificatifs' },
+              {
+                value: 'institutional' as const,
+                label: 'Hors session / institutionnel',
+                badge: missingInstitutionalTemplateRows.length + todoInstitutionalTemplateRows.length,
+                badgeTone:
+                  missingInstitutionalTemplateRows.length + todoInstitutionalTemplateRows.length > 0
+                    ? ('warn' as const)
+                    : undefined,
+              },
+              { value: 'library' as const, label: 'Bibliothèque transverse' },
+            ]
+          : [
+              { value: 'programs' as const, label: 'Périmètre des fiches' },
+              {
+                value: 'preaudit' as const,
+                label: 'Pré-audit',
+                badge: preAuditBlockerCount > 0 ? preAuditBlockerCount : undefined,
+                badgeTone: 'warn' as const,
+              },
+              { value: 'audit' as const, label: 'Mode audit' },
+              { value: 'reference_update' as const, label: 'Mise à jour référentiel' },
+            ];
+
   if (!canManagePrograms || adminView !== 'qualiopi') {
     return null;
   }
@@ -2194,6 +2277,7 @@ export default function AdminQualiopiSection({
           title="Suivi Qualiopi"
           icon={<BarChart3 className="h-5 w-5" />}
           tone="violet"
+          stickyActions
           stats={[
             { label: 'Fiches', value: existingPrograms.length },
             { label: 'Justificatifs', value: qualiopiDraftItems.length },
@@ -2229,42 +2313,26 @@ export default function AdminQualiopiSection({
 
         <AdminSectionTabs
           items={[
-            { value: 'overview', label: 'Vue d’ensemble' },
-            { value: 'programs', label: 'Périmètre des fiches' },
-            { value: 'suggestions', label: 'Suggestions' },
-            {
-              value: 'candidateSuggestions',
-              label: isConferencesSite ? 'Suggestions participants' : 'Suggestions candidats',
-              badge: candidateActionPendingCount > 0 ? candidateActionPendingCount : undefined,
-              badgeTone: 'warn',
-            },
-            {
-              value: 'actions',
-              label: 'Plan d’actions',
-              badge: visibleQualityActionSuggestions.length > 0 ? visibleQualityActionSuggestions.length : undefined,
-              badgeTone: 'err',
-            },
-            { value: 'evidence', label: 'Justificatifs' },
-            {
-              value: 'institutional',
-              label: 'Hors session / institutionnel',
-              badge: missingInstitutionalTemplateRows.length + todoInstitutionalTemplateRows.length,
-              badgeTone:
-                missingInstitutionalTemplateRows.length + todoInstitutionalTemplateRows.length > 0 ? 'warn' : undefined,
-            },
-            { value: 'library', label: 'Bibliothèque transverse' },
-            {
-              value: 'preaudit',
-              label: 'Pré-audit',
-              badge: preAuditBlockerCount > 0 ? preAuditBlockerCount : undefined,
-              badgeTone: 'warn',
-            },
-            { value: 'audit', label: 'Mode audit' },
+            { value: 'pilotage', label: 'Suivi quotidien' },
+            { value: 'evidence', label: 'Preuves RNQ' },
+            { value: 'improvements', label: 'Amélioration continue' },
+            { value: 'audit', label: 'Préparer l’audit' },
           ]}
-          activeValue={activeTab}
-          onChange={setActiveTab}
+          activeValue={qualiopiTabGroup}
+          onChange={(group) => {
+            setActiveTab(
+              group === 'pilotage'
+                ? 'overview'
+                : group === 'evidence'
+                  ? 'evidence'
+                  : group === 'improvements'
+                    ? 'suggestions'
+                    : 'preaudit'
+            );
+          }}
           className="mt-6"
         />
+        <AdminSectionTabs items={qualiopiTabItems} activeValue={activeTab} onChange={setActiveTab} className="mt-3" />
 
         {activeTab === 'overview' && (
           <div className="mt-6 space-y-5">
@@ -3267,6 +3335,50 @@ export default function AdminQualiopiSection({
       </section>
       )}
 
+      {activeTab === 'reference_update' && (
+        <section className="zone-panel zone-panel-violet">
+          <div className="max-w-4xl">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Assistant RNQ</p>
+            <h3 className="mt-2 text-2xl font-bold text-[var(--tx-1)]">Mise à jour référentiel Qualiopi</h3>
+            <p className="mt-2 text-sm leading-6 text-[var(--tx-3)]">Importez un fichier JSON structuré. Les correspondances explicites sont proposées automatiquement ; les autres restent à vérifier avant toute activation.</p>
+          </div>
+          <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <label className="block text-sm font-semibold text-[var(--tx-1)]">Fichier référentiel JSON
+              <input type="file" accept="application/json,.json" className="mt-2 block w-full text-sm text-[var(--tx-2)]" onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  try {
+                    const reference = parseRnqReferenceImport(JSON.parse(String(reader.result ?? '')));
+                    if (!reference) throw new Error('format');
+                    setRnqReference(reference);
+                    setRnqProposals(buildRnqMigrationProposals(qualiopiDraftItems, reference));
+                    setRnqImportError('');
+                  } catch { setRnqReference(null); setRnqProposals([]); setRnqImportError('Format invalide. Le fichier doit contenir version et indicators (id, number, criterionId, title, replaces optionnel).'); }
+                };
+                reader.readAsText(file);
+              }} />
+            </label>
+            {rnqReference && <span className="rounded-xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] px-4 py-3 text-sm font-semibold text-[var(--badge-info-tx)]">Version importée : {rnqReference.version}</span>}
+          </div>
+          {rnqImportError && <p className="mt-4 rounded-xl border border-[var(--badge-err-bd)] bg-[var(--badge-err-bg)] px-4 py-3 text-sm text-[var(--badge-err-tx)]">{rnqImportError}</p>}
+          {rnqReference && (
+            <div className="mt-6">
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="inset-card"><p className="text-xs uppercase tracking-wide text-[var(--tx-3)]">Indicateurs importés</p><p className="mt-2 text-2xl font-bold text-[var(--tx-1)]">{rnqReference.indicators.length}</p></div>
+                <div className="inset-card"><p className="text-xs uppercase tracking-wide text-[var(--tx-3)]">Migrations certaines</p><p className="mt-2 text-2xl font-bold text-[var(--badge-ok-tx)]">{rnqProposals.filter((item) => item.confidence === 'certain').length}</p></div>
+                <div className="inset-card"><p className="text-xs uppercase tracking-wide text-[var(--tx-3)]">À valider</p><p className="mt-2 text-2xl font-bold text-[var(--badge-warn-tx)]">{rnqProposals.filter((item) => item.confidence === 'review').length}</p></div>
+              </div>
+              <div className="mt-5 rounded-xl border border-[var(--bd)] bg-[var(--card-bg)]">
+                {rnqProposals.map((proposal) => <div key={proposal.evidenceId} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bd)] px-4 py-3 text-sm last:border-0"><span className="font-medium text-[var(--tx-1)]">{proposal.title}</span><span className={proposal.confidence === 'certain' ? 'badge-ok rounded-full px-3 py-1 text-xs' : 'badge-warn rounded-full px-3 py-1 text-xs'}>{proposal.confidence === 'certain' ? 'Migration certaine' : 'Validation requise'}</span></div>)}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => { setQualiopiDraftItems(applyCertainRnqMigration(qualiopiDraftItems, rnqProposals)); setFeedback({ tone: 'success', message: 'Correspondances certaines appliquées au brouillon. Vérifiez les cas restants puis enregistrez.' }); }} className="btn-primary">Appliquer les correspondances certaines</button><button type="button" onClick={() => downloadTextFile(`rnq-migration-${rnqReference.version}.json`, JSON.stringify({ reference: rnqReference, proposals: rnqProposals }, null, 2), 'application/json') } className="btn-secondary">Télécharger le rapport</button></div>
+            </div>
+          )}
+        </section>
+      )}
+
       {activeTab === 'evidence' && (
       <section className="zone-panel zone-panel-cyan">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -3286,7 +3398,7 @@ export default function AdminQualiopiSection({
           </button>
         </div>
 
-        <div className="mt-6 grid gap-4 xl:grid-cols-3 2xl:grid-cols-[1.35fr_1fr_0.95fr_1fr_1fr_1fr_1fr]">
+        <div className="mt-6 grid gap-4 lg:grid-cols-2 2xl:grid-cols-4">
           <div className="rounded-xl border border-[var(--bd)] bg-[var(--bg-input)] px-4 py-3">
             <div className="flex items-center gap-2 text-[var(--tx-3)]">
               <Search className="h-4 w-4" />
@@ -3575,6 +3687,27 @@ export default function AdminQualiopiSection({
                             onChange={(value) => updateQualiopiDraftItem(item.id, 'relatedDocumentTitle', value)}
                           />
                         </div>
+
+                        {(() => {
+                          const sourceDocument = findRelatedSourceDocument(item);
+
+                          return sourceDocument ? (
+                            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] px-4 py-3">
+                              <div>
+                                <p className="text-sm font-semibold text-[var(--badge-info-tx)]">Document source identifié</p>
+                                <p className="mt-1 text-xs text-[var(--tx-2)]">{sourceDocument.title}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => openDocumentSource(sourceDocument.id)}
+                                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--badge-info-bd)] bg-[var(--card-bg)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-subtle)]"
+                              >
+                                <BookOpen className="h-4 w-4" />
+                                Ouvrir dans Documents
+                              </button>
+                            </div>
+                          ) : null;
+                        })()}
 
                         {(item.validatedForAuditAt || item.validatedForAuditBy) ? (
                           <div className="mt-3 rounded-lg border border-[var(--badge-ok-bd)] bg-[var(--badge-ok-bg)] px-4 py-3 text-sm text-[var(--badge-ok-tx)]">

@@ -565,7 +565,7 @@ export function createSessionAccessHelpers(deps) {
 
     const result = await pool.query(
       `
-        select id, login, email, full_name, phone, site, service, professional_profile, created_at
+        select id, login, email, full_name, phone, site, service, professional_profile, account_role, created_at
         from user_accounts
         where id = $1
         limit 1

@@ -1480,7 +1480,7 @@ export default function registerAccountRoutes(app, deps) {
               professional_profile,
               password_hash
             ) values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
-            returning id, login, email, full_name, phone, site, service, professional_profile, created_at
+            returning id, login, email, full_name, phone, site, service, professional_profile, account_role, created_at
           `,
           [
             crypto.randomUUID(),
@@ -1587,7 +1587,7 @@ export default function registerAccountRoutes(app, deps) {
 
       const result = await pool.query(
         `
-          select id, login, email, full_name, phone, site, service, professional_profile, created_at
+          select id, login, email, full_name, phone, site, service, professional_profile, account_role, created_at
           from user_accounts
           order by created_at desc
         `
@@ -2102,6 +2102,26 @@ export default function registerAccountRoutes(app, deps) {
         return;
       }
       await deleteUserAccountById(req, res, req.params.id, adminContext);
+    })
+  );
+
+  app.patch(
+    '/admin/user-accounts/:id/role',
+    asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
+      const accountRole = req.body?.accountRole === 'trainer' ? 'trainer' : 'participant';
+      const result = await pool.query(
+        `update user_accounts set account_role = $2 where id = $1
+         returning id, login, email, full_name, phone, site, service, professional_profile, account_role, created_at`,
+        [req.params.id, accountRole]
+      );
+      if (result.rowCount === 0) {
+        res.status(404).json({ ok: false, message: 'Compte introuvable.' });
+        return;
+      }
+      res.json({ ok: true, account: normalizeUserAccountRow(result.rows[0]) });
     })
   );
 

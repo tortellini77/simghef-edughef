@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Clock, MapPin, Users } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -40,14 +40,17 @@ interface PublicProgramCardProps {
 }
 
 export default function PublicProgramCard({ program }: PublicProgramCardProps) {
+  const location = useLocation();
   const nextSession = getNextSession(program);
   const config = CATEGORY_CONFIG[program.category];
   const targetPreview = normalizePublicTargets(program.publicTarget).slice(0, 2).join(' · ');
   const showClassification = !isSoireesVariant();
 
+  const detailTarget = `${getPublicCatalogDetailPath(program.slug)}${location.search}`;
+
   return (
     <Link
-      to={getPublicCatalogDetailPath(program.slug)}
+      to={detailTarget}
       className="site-lift-card group flex h-full flex-col rounded-[1.7rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-5 shadow-[0_18px_42px_rgba(2,6,23,0.3)] transition-all duration-200 hover:border-cyan-300/25 hover:bg-[var(--bg-surface)]"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -70,7 +73,7 @@ export default function PublicProgramCard({ program }: PublicProgramCardProps) {
         <h2 className="mb-3 line-clamp-3 text-lg font-bold leading-snug text-[var(--tx-1)]">{program.title}</h2>
         <p className="mb-5 line-clamp-3 text-sm leading-6 text-[var(--tx-3)]">{program.shortDescription}</p>
 
-        <div className="space-y-2.5 text-sm text-[var(--tx-3)]">
+        <div className="space-y-3 text-sm text-[var(--tx-3)]">
           {program.duration ? (
             <div className="flex items-center gap-2">
               <Clock className="h-3.5 w-3.5 text-[var(--tx-4)]" />
@@ -78,21 +81,23 @@ export default function PublicProgramCard({ program }: PublicProgramCardProps) {
             </div>
           ) : null}
 
-          {nextSession ? (
-            <div className={`flex items-center gap-2 font-semibold ${config.color}`}>
-              <Calendar className="h-3.5 w-3.5" />
-              {format(parseISO(nextSession.date), 'd MMMM yyyy', { locale: fr })}
-            </div>
-          ) : (
-            <div className="text-[var(--tx-4)]">Aucune session à venir</div>
-          )}
+          <div className="rounded-xl border border-[var(--bd)] bg-[var(--card-bg)] px-3 py-3">
+            {nextSession ? (
+              <div className={`flex items-center gap-2 font-semibold ${config.color}`}>
+                <Calendar className="h-3.5 w-3.5" />
+                {format(parseISO(nextSession.date), 'd MMMM yyyy', { locale: fr })}
+              </div>
+            ) : (
+              <div className="font-medium text-[var(--tx-3)]">Aucune session à venir</div>
+            )}
 
-          {program.location ? (
-            <div className="flex items-center gap-2">
-              <MapPin className="h-3.5 w-3.5 text-[var(--tx-4)]" />
-              {program.location}
-            </div>
-          ) : null}
+            {program.location ? (
+              <div className="mt-2 flex items-center gap-2 text-[var(--tx-3)]">
+                <MapPin className="h-3.5 w-3.5 text-[var(--tx-4)]" />
+                {program.location}
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
