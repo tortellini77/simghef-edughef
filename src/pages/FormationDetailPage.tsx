@@ -19,7 +19,6 @@ import ProgramTags from '../components/ProgramTags';
 import RevealOnScroll from '../components/RevealOnScroll';
 import { getPublicCatalogPath, getSiteVariantConfig, isSoireesVariant } from '../lib/siteVariant';
 import {
-  getAccessibleSessionsForSite,
   getDisplaySeatAvailability,
   getNextSessionForSite,
   getRegistrationProfileForSite,
@@ -60,8 +59,8 @@ export default function FormationDetailPage({
     [program, profile]
   );
   const sortedSessions = useMemo(
-    () => (program ? getAccessibleSessionsForSite(program, profile) : []),
-    [program, profile]
+    () => (program ? [...program.sessions].sort((left, right) => left.date.localeCompare(right.date)) : []),
+    [program]
   );
   const relatedPrograms = useMemo(
     () => programs.filter((item) => item.id !== program?.id).slice(0, 3),
@@ -194,10 +193,10 @@ export default function FormationDetailPage({
                       }}
                       className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] md:text-base"
                     >
-                      {isSoireesVariant() ? 'S’inscrire à cette conférence' : 'Déposer une demande d&apos;inscription'}
+                      {isSoireesVariant() ? 'S’inscrire à cette conférence' : 'Demander mon inscription'}
                       <ArrowUpRight className="h-4 w-4" />
                     </button>
-                  ) : hasProgrammableSessions && requiresVisitorProfile ? (
+                  ) : hasProgrammableSessions && requiresVisitorProfile && !profile ? (
                     <Link
                       to={buildProfileGateHref(primarySession?.id)}
                       className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] md:text-base"
@@ -205,6 +204,10 @@ export default function FormationDetailPage({
                       Voir mes places et conditions d&apos;inscription
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>
+                  ) : hasProgrammableSessions ? (
+                    <div className="inline-flex items-center justify-center rounded-2xl border border-[var(--badge-warn-bd)] bg-[var(--badge-warn-bg)] px-5 py-3 text-sm font-semibold text-[var(--badge-warn-tx)] md:text-base">
+                      Inscription indisponible pour ce profil
+                    </div>
                   ) : (
                     <div className="inline-flex items-center justify-center rounded-2xl border border-[var(--bd-hi)] bg-[var(--card-bg-hi)] px-5 py-3 text-sm font-semibold text-[var(--tx-2)] md:text-base">
                       Aucune session n&apos;est programmée pour le moment
@@ -528,7 +531,7 @@ export default function FormationDetailPage({
                                 {sessionSeat && sessionSeat.available > 0
                                   ? isSoireesVariant()
                                     ? 'S’inscrire à cette conférence'
-                                    : "Déposer une demande d'inscription"
+                                    : 'Demander mon inscription'
                                   : requiresVisitorProfile
                                     ? 'Accès à l inscription indisponible pour ce profil'
                                     : 'Inscriptions momentanément indisponibles'}

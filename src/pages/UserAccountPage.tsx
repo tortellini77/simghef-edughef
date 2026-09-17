@@ -530,6 +530,9 @@ export default function UserAccountPage({
           title: 'Action validée',
           message: result.message ?? 'Compte utilisateur créé avec succès.',
         });
+        if (returnToPath) {
+          navigate(returnToPath, { replace: true });
+        }
       }
     } finally {
       setIsSubmitting(false);

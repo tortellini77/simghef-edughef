@@ -70,7 +70,8 @@ export default function InscriptionModal({
   const siteConfig = getSiteVariantConfig();
   const isSoireesSite = isSoireesVariant();
   const isAdminMode = Boolean(adminSession?.role === 'admin' || adminSession?.role === 'secretary');
-  const allowsGuestRegistration = isSoireesSite && !isAdminMode;
+  // The professional profile already determines seats and validation rules; an account remains optional for public requests.
+  const allowsGuestRegistration = !isAdminMode;
   const effectiveProfile = useMemo(
     () =>
       isAdminMode && (!profile || !profile.organization)
@@ -87,14 +88,6 @@ export default function InscriptionModal({
   const accessibleSessions = useMemo(() => {
     return getAccessibleSessionsForSite(program, effectiveProfile);
   }, [effectiveProfile, program]);
-  const loginRouteTarget = useMemo(
-    () => ({
-      pathname: '/compte',
-      search: `?returnTo=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`,
-    }),
-    [location.hash, location.pathname, location.search]
-  );
-
   const defaultSession =
     accessibleSessions.find((session) => session.id === initialSessionId) ??
     getNextSessionForSite(program, effectiveProfile) ??
@@ -123,6 +116,18 @@ export default function InscriptionModal({
 
   const selectedSession = accessibleSessions.find((session) => session.id === sessionId) ?? defaultSession;
   const currentSeat = selectedSession ? getDisplaySeatAvailability(selectedSession, effectiveProfile) : null;
+  const accountRouteTarget = useMemo(() => {
+    const returnParams = new URLSearchParams(location.search);
+    returnParams.set('register', '1');
+    if (sessionId) {
+      returnParams.set('session', sessionId);
+    }
+
+    return {
+      pathname: '/compte',
+      search: `?returnTo=${encodeURIComponent(`${location.pathname}?${returnParams.toString()}${location.hash}`)}`,
+    };
+  }, [location.hash, location.pathname, location.search, sessionId]);
 
   const isGhefParamedical = isGhef && isParamedical;
   const needsManagerApproval = isGhefParamedical && !effectiveProfile.isManager;
@@ -502,7 +507,7 @@ export default function InscriptionModal({
                 avant de poursuivre.
               </p>
               <Link
-                to={loginRouteTarget}
+                to={accountRouteTarget}
                 className="mt-4 inline-flex rounded-md bg-amber-600 px-4 py-2 font-semibold text-[var(--tx-1)] hover:bg-amber-700"
               >
                 Aller a mon compte
@@ -512,11 +517,17 @@ export default function InscriptionModal({
 
           {!userSession && allowsGuestRegistration && (
             <div className="mb-6 rounded-lg border border-sky-200 bg-[var(--badge-info-bg)] p-5 text-sm text-[var(--accent)]">
-              <p className="font-semibold">Inscription sans compte</p>
+              <p className="font-semibold">Demande possible sans compte</p>
               <p className="mt-2">
-                Vous pouvez demander votre inscription à cette conférence directement depuis ce formulaire.
-                Les informations pratiques vous seront envoyées par e-mail.
+                Vous pouvez déposer votre demande directement depuis ce formulaire. Les informations pratiques et le suivi
+                vous seront envoyés par e-mail. Un compte reste optionnel et permet de centraliser votre historique.
               </p>
+              <Link
+                to={accountRouteTarget}
+                className="mt-4 inline-flex rounded-md border border-[var(--badge-info-bd)] bg-[var(--card-bg)] px-4 py-2 font-semibold text-[var(--accent)] hover:bg-[var(--bg-surface)]"
+              >
+                Créer un compte et préremplir
+              </Link>
             </div>
           )}
 
@@ -587,10 +598,11 @@ export default function InscriptionModal({
 
             <section className="rounded-lg border border-[var(--bd)] p-5">
               <h4 className="text-lg font-semibold text-[var(--tx-1)]">Demandeur</h4>
-              {accountDetails && !allowsGuestRegistration && (
+              {accountDetails && (
                 <p className="mt-2 rounded-md bg-[var(--badge-ok-bg)] px-4 py-3 text-sm text-[var(--badge-ok-tx)]">
-                  Les coordonnées connues dans votre compte ont été reprises automatiquement. Vous pouvez les ajuster
-                  ici si nécessaire pour cette inscription.
+                  {canRegisterSeveral
+                    ? 'Les coordonnées de votre compte ont été reprises pour le demandeur. Ajoutez ensuite les professionnels à inscrire.'
+                    : 'Les coordonnées connues dans votre compte ont été reprises automatiquement. Vous pouvez les ajuster ici si nécessaire.'}
                 </p>
               )}
               {allowsGuestRegistration && (
@@ -777,25 +789,14 @@ export default function InscriptionModal({
                   </>
                 ) : (
                   <p className="rounded-md bg-[var(--badge-info-bg)] px-4 py-3 text-sm text-[var(--accent)]">
-                    {isSoireesSite
-                      ? 'Vous effectuez une inscription individuelle. Les coordonnées du demandeur seront reprises pour le participant.'
-                      : 'Vous effectuez une inscription pour vous-même. Les coordonnées du demandeur seront reprises pour le participant.'}
+                    Vous êtes automatiquement la personne inscrite. Les coordonnées renseignées ci-dessus seront reprises pour votre inscription.
                   </p>
                 )}
                 {isSelfRegistration && (
                   <div className="rounded-lg border border-[var(--bd)] bg-[var(--bg-raised)] p-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <Input label="Nom et prénom repris" value={requesterName} onChange={setRequesterName} required />
-                      <Input
-                        label="E-mail repris"
-                        type="email"
-                        value={requesterEmail}
-                        onChange={setRequesterEmail}
-                        readOnly={Boolean(userSession)}
-                        required
-                      />
+                    <div className="max-w-md">
                       <SelectInput
-                        label={participantRoleLabel}
+                        label={`Votre ${participantRoleLabel.toLowerCase()}`}
                         value={selfParticipantRole}
                         onChange={setSelfParticipantRole}
                         options={roleOptions}
