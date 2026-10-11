@@ -22,6 +22,8 @@ COPY mailQueueService.js ./
 COPY runtimeUtils.js ./
 COPY securityUtils.js ./
 COPY sessionAccessService.js ./
+COPY trainerMissionService.js ./
+COPY userAccountNormalization.js ./
 COPY activityDocumentService.js ./
 COPY serverBusinessService.js ./
 COPY routes ./routes

@@ -1,0 +1,22 @@
+name: simghef-trainer-portal-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trainer_portal_dev
+      POSTGRES_USER: trainer_portal_dev
+      POSTGRES_PASSWORD: trainer_portal_dev_local_only
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - trainer_portal_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trainer_portal_dev -d trainer_portal_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  trainer_portal_postgres_data:
+    name: simghef_trainer_portal_local_postgres_data
