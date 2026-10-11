@@ -768,6 +768,7 @@ function normalizeSession(value: unknown): TrainingSession {
       external_medical: normalizeSeat(seats.external_medical),
       external_paramedical: normalizeSeat(seats.external_paramedical),
     },
+    mealIncluded: candidate.mealIncluded === true ? true : candidate.mealIncluded === false ? false : null,
     trainerIds: Array.isArray(candidate.trainerIds)
       ? candidate.trainerIds.filter((item): item is string => typeof item === 'string')
       : [],

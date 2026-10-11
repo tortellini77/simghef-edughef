@@ -25,6 +25,7 @@ export interface SessionFormState {
   endTime: string;
   site: string;
   room: string;
+  mealIncluded: boolean | null;
   ghefMedicalTotal: string;
   ghefMedicalAvailable: string;
   ghefParamedicalTotal: string;

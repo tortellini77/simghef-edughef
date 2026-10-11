@@ -264,6 +264,7 @@ function normalizeSessionRow(row) {
     endTime: row.end_time_as_text,
     site: row.site,
     room: row.room,
+    mealIncluded: typeof row.meal_included === 'boolean' ? row.meal_included : null,
     seats: row.seats,
     trainerIds: Array.isArray(row.trainer_ids) ? row.trainer_ids : [],
     trainers: Array.isArray(row.trainers) ? row.trainers : [],
@@ -364,6 +365,7 @@ const {
   requireUserSessionContext,
   requireAdminSessionContext,
   requireTrainerOrAdminSessionContext,
+  requireAssignedTrainerSessionContext,
   authorizeUserAccountAccess,
   readVisitorContextFromRequest,
 } = createSessionAccessHelpers({
@@ -811,6 +813,7 @@ registerCheckInRoutes(app, {
   loadSessionGeneratedDocuments,
   requireAdminSessionContext,
   requireTrainerOrAdminSessionContext,
+  requireAssignedTrainerSessionContext,
   resolveUserSessionFromRequest,
   formatCheckInMissingItemLabel,
   getCheckInClosureState,

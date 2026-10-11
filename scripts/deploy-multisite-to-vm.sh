@@ -49,7 +49,9 @@ compose_dir="ops/docker"
 api_env_path="$compose_dir/api.env"
 migrations=(
   "server/db/migrations/033_rename_soirees_to_conferences.sql"
-  "server/db/migrations/034_trainer_accounts_and_assignments.sql"
+  "server/db/migrations/035_training_sessions_meal_included.sql"
+  "server/db/migrations/036_outbound_mail_jobs_idempotency_and_retry.sql"
+  "server/db/migrations/037_repair_trainer_accounts_and_assignments.sql"
 )
 api_env_backup=""
 simghef_public_port=8083
@@ -124,11 +126,59 @@ docker network inspect simghef_default >/dev/null 2>&1 || {
   exit 1
 }
 
-for migration in "${migrations[@]}"; do
-  if [ -f "$migration" ]; then
-    echo "== Apply DB migration: $(basename "$migration") =="
-    docker exec -i simghef-postgres psql -U simghef -d simghef < "$migration"
+echo "== Initialize DB migration tracking =="
+docker exec -i simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef <<'SQL'
+create table if not exists schema_migrations (
+  filename text primary key,
+  applied_at timestamptz not null default now()
+);
+SQL
+
+mark_legacy_migration_if_present() {
+  local migration_name="$1"
+  local probe_sql="$2"
+  local present
+  present="$(docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -At -U simghef -d simghef -c "$probe_sql")"
+  if [ "$present" = "1" ]; then
+    docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef \
+      -c "insert into schema_migrations (filename) values ('$migration_name') on conflict (filename) do nothing" \
+      >/dev/null
+    echo "Baseline $migration_name (already present)"
   fi
+}
+
+# 033 could have been applied before schema_migrations existed. Baseline only
+# when its resulting schema is already observable.
+mark_legacy_migration_if_present \
+  "033_rename_soirees_to_conferences.sql" \
+  "select case when exists (select 1 from pg_constraint where conname = 'training_programs_site_variant_check' and pg_get_constraintdef(oid) like '%conferences%') then 1 else 0 end"
+# 034 also recreated an obsolete job_kind constraint that rejects correction
+# jobs introduced by 028. Do not replay it on any production state. It is
+# superseded by 037, which creates/repairs every structural object from 034
+# without touching outbound_mail_jobs; 036 owns that corrected constraint.
+docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef \
+  -c "insert into schema_migrations (filename) values ('034_trainer_accounts_and_assignments.sql') on conflict (filename) do nothing" \
+  >/dev/null
+echo "Baseline 034_trainer_accounts_and_assignments.sql (superseded by 037)"
+
+for migration in "${migrations[@]}"; do
+  test -f "$migration"
+  migration_name="$(basename "$migration")"
+  migration_applied="$(
+    docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -At -U simghef -d simghef \
+      -c "select 1 from schema_migrations where filename = '$migration_name' limit 1"
+  )"
+
+  if [ "$migration_applied" = "1" ]; then
+    echo "Skip $migration_name (already applied)"
+    continue
+  fi
+
+  echo "Apply $migration_name"
+  docker exec -i simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef < "$migration"
+  docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef \
+    -c "insert into schema_migrations (filename) values ('$migration_name') on conflict (filename) do nothing" \
+    >/dev/null
 done
 
 echo "== Build multisite stack =="

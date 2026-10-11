@@ -264,6 +264,7 @@ export interface TrainingSession {
   endTime: string;
   site: string;
   room: string;
+  mealIncluded?: boolean | null;
   seats: SeatMatrix;
   trainerIds?: string[];
   trainers?: Array<{ id: string; fullName: string; email: string }>;

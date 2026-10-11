@@ -845,6 +845,7 @@ export function createServerBusinessHelpers(deps) {
       relatedProgramId: registration.programId,
       relatedSessionId: registration.sessionId,
       status: 'queued',
+      idempotencyKey: `registration_status:${registration.id}:${eventKind}:${recipientEmail}`,
       metadata: {
         kind: eventKind === 'confirmed' ? 'registration_confirmed' : 'registration_submitted',
         registrationId: registration.id,
@@ -938,6 +939,7 @@ export function createServerBusinessHelpers(deps) {
             relatedProgramId: registration.programId,
             relatedSessionId: registration.sessionId,
             status: 'queued',
+            idempotencyKey: `document_delivery:${registration.id}:${document.id}:${assignment.stage}:${timing || 'immediate'}:${recipient.email}`,
             metadata: {
               registrationId: registration.id,
               documentId: document.id,
@@ -2353,7 +2355,7 @@ export function createServerBusinessHelpers(deps) {
           to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
           to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
           to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
-          sessions.site, sessions.room, sessions.seats,
+          sessions.site, sessions.room, sessions.meal_included, sessions.seats,
           coalesce(array_agg(assignments.user_id) filter (where assignments.user_id is not null), '{}') as trainer_ids,
           coalesce(jsonb_agg(jsonb_build_object('id', accounts.id, 'fullName', accounts.full_name, 'email', accounts.email)) filter (where accounts.id is not null), '[]'::jsonb) as trainers
         from training_sessions sessions
@@ -2540,6 +2542,7 @@ export function createServerBusinessHelpers(deps) {
             end_time,
             site,
             room,
+            meal_included,
             seats
           ) values (
             $1,
@@ -2549,7 +2552,8 @@ export function createServerBusinessHelpers(deps) {
             $5::time,
             $6,
             $7,
-            $8::jsonb
+            $8,
+            $9::jsonb
           )
           on conflict (id) do update
           set
@@ -2559,6 +2563,7 @@ export function createServerBusinessHelpers(deps) {
             end_time = excluded.end_time,
             site = excluded.site,
             room = excluded.room,
+            meal_included = excluded.meal_included,
             seats = excluded.seats
         `,
         [
@@ -2569,6 +2574,7 @@ export function createServerBusinessHelpers(deps) {
           session.endTime,
           session.site,
           session.room,
+          session.mealIncluded,
           JSON.stringify(session.seats),
         ]
       );
@@ -2600,6 +2606,7 @@ export function createServerBusinessHelpers(deps) {
               relatedUserId: trainer.id,
               relatedProgramId: payload.id,
               relatedSessionId: session.id,
+              idempotencyKey: `trainer_session_reminder:${session.id}:${trainer.id}:${reminder}`,
               metadata: { targetDate: (() => { const target = new Date(`${session.date}T12:00:00`); target.setDate(target.getDate() - reminder); return target.toISOString().slice(0, 10); })(), reminderDays: reminder },
             });
           }

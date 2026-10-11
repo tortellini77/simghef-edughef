@@ -195,6 +195,10 @@ export function createPayloadNormalizationHelpers(deps) {
       relatedSessionId: row.related_session_id ?? undefined,
       status: row.status,
       errorMessage: row.error_message ?? undefined,
+      idempotencyKey: row.idempotency_key ?? undefined,
+      attemptCount: Number.isInteger(row.attempt_count) ? row.attempt_count : 0,
+      lastAttemptAt: row.last_attempt_at?.toISOString?.() ?? row.last_attempt_at ?? undefined,
+      nextAttemptAt: row.next_attempt_at?.toISOString?.() ?? row.next_attempt_at ?? undefined,
       metadata: row.metadata && typeof row.metadata === 'object' ? row.metadata : {},
       createdAt: row.created_at?.toISOString?.() ?? row.created_at,
       updatedAt: row.updated_at?.toISOString?.() ?? row.updated_at,
@@ -540,6 +544,7 @@ export function createPayloadNormalizationHelpers(deps) {
       endTime,
       site: asTrimmedString(value.site) || 'Centre de simulation SIMGHEF',
       room: asTrimmedString(value.room),
+      mealIncluded: typeof value.mealIncluded === 'boolean' ? value.mealIncluded : null,
       seats: normalizeSeatMatrix(value.seats),
       trainerIds: normalizeStringList(value.trainerIds),
     };

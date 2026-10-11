@@ -89,9 +89,17 @@ Variables à renseigner sur le miniPC pour le conteneur `api` :
 - `SMTP_TLS_REJECT_UNAUTHORIZED`
 - `MAIL_JOB_PROCESS_INTERVAL_MS`
 - `MAIL_JOB_BATCH_SIZE`
+- `MAIL_JOB_MAX_ATTEMPTS` (défaut : `3`)
+- `MAIL_JOB_RETRY_DELAYS_MS` (défaut : `60000,300000,1800000`)
 - `APP_TIMEZONE`
 - `APP_PUBLIC_BASE_URL`
 - `CORS_ALLOWED_ORIGINS`
+
+## File SMTP et exécution
+
+Le stack multisite définit actuellement un unique service `api`; son scheduler SMTP est donc exécuté par une seule instance Node. La protection en mémoire de la file ne coordonne pas plusieurs processus API : avant tout passage à plusieurs réplicas, il faudra ajouter une réservation SQL des jobs (worker lease ou mécanisme équivalent).
+
+Les tests du dépôt couvrent la logique d'idempotence avec un pool mémoire. Une vérification des migrations `035` à `037` et de l'index partiel doit être effectuée sur une base PostgreSQL de test avant production.
 
 Pour un déploiement multi-sites, il faut autoriser explicitement toutes les origines publiques qui appellent l’API. Exemple :
 

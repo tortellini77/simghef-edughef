@@ -443,6 +443,7 @@ export function createInitialSessionForm(): SessionFormState {
     endTime: isSoireesSite ? '21:30' : '17:00',
     site: isSoireesSite ? 'EduGHEF · Grand Hôpital de l’Est Francilien' : 'Centre de simulation SIMGHEF',
     room: '',
+    mealIncluded: null,
     ghefMedicalTotal: isSoireesSite ? '18' : '4',
     ghefMedicalAvailable: isSoireesSite ? '18' : '4',
     ghefParamedicalTotal: isSoireesSite ? '18' : '7',
@@ -562,6 +563,7 @@ export function buildSessionForm(session: TrainingSession): SessionFormState {
     endTime: session.endTime,
     site: session.site,
     room: session.room,
+    mealIncluded: session.mealIncluded ?? null,
     ghefMedicalTotal: String(session.seats.ghef_medical.total),
     ghefMedicalAvailable: String(session.seats.ghef_medical.available),
     ghefParamedicalTotal: String(session.seats.ghef_paramedical.total),
@@ -938,6 +940,7 @@ export function buildProgramFromForm(programForm: ProgramFormState): TrainingPro
       endTime: session.endTime,
       site: session.site,
       room: session.room,
+      mealIncluded: session.mealIncluded,
       seats: {
         ghef_medical: buildSeat(session.ghefMedicalTotal, session.ghefMedicalAvailable),
         ghef_paramedical: buildSeat(session.ghefParamedicalTotal, session.ghefParamedicalAvailable),

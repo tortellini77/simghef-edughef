@@ -24,7 +24,7 @@ export default function registerProgramRoutes(app, deps) {
           to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
           to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
           to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
-          sessions.site, sessions.room, sessions.seats,
+          sessions.site, sessions.room, sessions.meal_included, sessions.seats,
           coalesce(array_agg(assignments.user_id) filter (where assignments.user_id is not null), '{}') as trainer_ids,
           coalesce(jsonb_agg(jsonb_build_object('id', accounts.id, 'fullName', accounts.full_name, 'email', accounts.email)) filter (where accounts.id is not null), '[]'::jsonb) as trainers
         from training_sessions sessions
@@ -76,7 +76,7 @@ export default function registerProgramRoutes(app, deps) {
             to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
             to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
             to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
-            sessions.site, sessions.room, sessions.seats,
+            sessions.site, sessions.room, sessions.meal_included, sessions.seats,
             coalesce(array_agg(assignments.user_id) filter (where assignments.user_id is not null), '{}') as trainer_ids,
             coalesce(jsonb_agg(jsonb_build_object('id', accounts.id, 'fullName', accounts.full_name, 'email', accounts.email)) filter (where accounts.id is not null), '[]'::jsonb) as trainers
           from training_sessions sessions

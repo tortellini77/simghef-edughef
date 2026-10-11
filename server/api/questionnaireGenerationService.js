@@ -3705,6 +3705,7 @@ ${audienceSpecificInstructions}
       relatedProgramId: program.id,
       relatedSessionId: checkIn.sessionId,
       status: 'queued',
+      idempotencyKey: `pre_test_correction:${checkIn.id}:${recipientEmail}`,
       metadata: {
         checkInId: checkIn.id,
         questionnaireStage: 'pre_test',
@@ -3808,6 +3809,7 @@ ${audienceSpecificInstructions}
       relatedProgramId: program.id,
       relatedSessionId: checkIn.sessionId,
       status: 'queued',
+      idempotencyKey: `post_test_correction:${checkIn.id}:${recipientEmail}`,
       metadata: {
         checkInId: checkIn.id,
         questionnaireStage: 'post_test',

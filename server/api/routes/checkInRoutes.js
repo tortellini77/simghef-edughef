@@ -237,6 +237,7 @@ export default function registerCheckInRoutes(app, deps) {
     loadSessionGeneratedDocuments,
     requireAdminSessionContext,
     requireTrainerOrAdminSessionContext,
+    requireAssignedTrainerSessionContext,
     resolveUserSessionFromRequest,
     formatCheckInMissingItemLabel,
     getCheckInClosureState,
@@ -253,16 +254,11 @@ export default function registerCheckInRoutes(app, deps) {
   async function requireTrainerAttendanceAccess(req, res, sessionId) {
     const userContext = await resolveUserSessionFromRequest(req);
     if (userContext) {
-      const assignment = await pool.query(
-        `select 1 from training_session_trainers where session_id = $1 and user_id = $2 limit 1`,
-        [sessionId, userContext.session.userId]
-      );
-      if (assignment.rowCount === 0) {
-        res.status(403).json({ ok: false, message: 'Vous n’êtes pas affecté(e) à cette session.' });
-        return null;
-      }
-      return { accessKind: 'assigned_trainer', session: userContext.session };
+      return requireAssignedTrainerSessionContext(req, res, sessionId, userContext);
     }
+
+    // Le compte Jour J partagé est préservé dans ce lot : il ne représente pas
+    // une identité individuelle et ne peut donc pas être rapproché d'une affectation.
     return requireTrainerOrAdminSessionContext(req, res);
   }
 
