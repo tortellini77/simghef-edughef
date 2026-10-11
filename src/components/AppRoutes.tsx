@@ -51,6 +51,7 @@ const PublicFollowUpQuestionnairePage = lazyWithRetry(
 );
 const ResultsPage = lazyWithRetry(() => import('../pages/ResultsPage'), 'ResultsPage');
 const UserAccountPage = lazyWithRetry(() => import('../pages/UserAccountPage'), 'UserAccountPage');
+const TrainerPortalPage = lazyWithRetry(() => import('../pages/TrainerPortalPage'), 'TrainerPortalPage');
 
 function RouteLoadingFallback() {
   const siteConfig = getSiteVariantConfig();
@@ -253,6 +254,18 @@ export default function AppRoutes({
               onCancellationRequest={onCancellationRequest}
             />
           }
+        />
+        <Route
+          path="/formateur"
+          element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />}
+        />
+        <Route
+          path="/formateur/missions"
+          element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />}
+        />
+        <Route
+          path="/formateur/missions/:sessionId"
+          element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />}
         />
         <Route path="/jour-j" element={<CheckInPage programs={programs} templates={templates} />} />
         <Route

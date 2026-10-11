@@ -697,6 +697,27 @@ export function createSessionAccessHelpers(deps) {
     return null;
   }
 
+  async function requireTrainerUserSessionContext(req, res) {
+    const userContext = await resolveUserSessionFromRequest(req);
+
+    if (!userContext) {
+      if (await resolveAdminSessionFromRequest(req)) {
+        sendForbiddenJson(res, 'Le portail formateur est réservé aux comptes formateur individuels.');
+        return null;
+      }
+
+      sendUnauthorizedJson(res, 'Merci de vous connecter avec votre compte formateur individuel.');
+      return null;
+    }
+
+    if (userContext.session.accountRole !== 'trainer') {
+      sendForbiddenJson(res, 'Ce compte n’est pas un compte formateur.');
+      return null;
+    }
+
+    return userContext;
+  }
+
   async function requireAssignedTrainerSessionContext(req, res, sessionId, existingUserContext = null) {
     const normalizedSessionId = asTrimmedString(sessionId);
     const userContext = existingUserContext || (await resolveUserSessionFromRequest(req));
@@ -810,6 +831,7 @@ export function createSessionAccessHelpers(deps) {
     requireUserSessionContext,
     requireAdminSessionContext,
     requireTrainerOrAdminSessionContext,
+    requireTrainerUserSessionContext,
     requireAssignedTrainerSessionContext,
     authorizeUserAccountAccess,
     readVisitorContextFromRequest,

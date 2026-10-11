@@ -2155,7 +2155,7 @@ export default function registerAccountRoutes(app, deps) {
 
       const result = await pool.query(
         `
-          select id, login, email, full_name, phone, site, service, professional_profile, created_at, password_hash
+          select id, login, email, full_name, phone, site, service, professional_profile, account_role, created_at, password_hash
           from user_accounts
           where login = $1 or email = $1
           limit 1

@@ -311,6 +311,21 @@ export interface TrainingProgram {
   sessions: TrainingSession[];
 }
 
+export type TrainerMissionState = 'upcoming' | 'ongoing' | 'past' | 'unknown';
+
+export interface TrainerMission {
+  sessionId: string;
+  program: { id: string; title: string } | null;
+  date: string;
+  startTime: string;
+  endTime: string;
+  site: string;
+  room: string;
+  location: string;
+  mealIncluded: boolean | null;
+  state: TrainerMissionState;
+}
+
 export interface QualiopiCriterion {
   id: QualiopiCriterionId;
   number: number;

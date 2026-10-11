@@ -12,16 +12,19 @@ import registerOperationsRoutes from './routes/operationsRoutes.js';
 import registerProgramRoutes from './routes/programRoutes.js';
 import registerRegistrationRoutes from './routes/registrationRoutes.js';
 import registerTemplateRoutes from './routes/templateRoutes.js';
+import registerTrainerPortalRoutes from './routes/trainerPortalRoutes.js';
 import { normalizeAdminPermissions } from './adminAccess.js';
 import { createPayloadNormalizationHelpers } from './payloadNormalization.js';
 import { createPdfGenerationHelpers } from './pdfGeneration.js';
 import { createQuestionnaireGenerationService } from './questionnaireGenerationService.js';
 import { createAiInsightsService } from './aiInsightsService.js';
 import { createCandidateImprovementActionsService } from './candidateImprovementActionsService.js';
+import { getTrainerMissionState } from './trainerMissionService.js';
 import { createCheckInClosureService } from './checkInClosureService.js';
 import { createFollowUpCampaignService } from './followUpCampaignService.js';
 import { createMailQueueService } from './mailQueueService.js';
 import { createSessionAccessHelpers } from './sessionAccessService.js';
+import { normalizeUserSessionRow } from './userAccountNormalization.js';
 import { createActivityDocumentHelpers } from './activityDocumentService.js';
 import { createServerBusinessHelpers } from './serverBusinessService.js';
 import { defaultAdminTemplates } from './defaultAdminTemplates.js';
@@ -275,16 +278,6 @@ function normalizeLogin(value) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
 
-function normalizeUserSessionRow(row) {
-  return {
-    userId: row.id,
-    login: row.login,
-    email: row.email,
-    fullName: row.full_name,
-    accountRole: row.account_role === 'trainer' ? 'trainer' : 'participant',
-  };
-}
-
 function normalizeAdminSessionRow(row) {
   const role = row.role === 'secretary' ? 'secretary' : 'admin';
   return {
@@ -365,6 +358,7 @@ const {
   requireUserSessionContext,
   requireAdminSessionContext,
   requireTrainerOrAdminSessionContext,
+  requireTrainerUserSessionContext,
   requireAssignedTrainerSessionContext,
   authorizeUserAccountAccess,
   readVisitorContextFromRequest,
@@ -717,6 +711,14 @@ registerProgramRoutes(app, {
   upsertProgramWithSessions,
   normalizeActivityActor,
   appendActivityLog,
+});
+
+registerTrainerPortalRoutes(app, {
+  asyncRoute,
+  pool,
+  requireTrainerUserSessionContext,
+  requireAssignedTrainerSessionContext,
+  getTrainerMissionState: (session) => getTrainerMissionState(session, { timeZone: serverTimeZone }),
 });
 
 registerAccountRoutes(app, {

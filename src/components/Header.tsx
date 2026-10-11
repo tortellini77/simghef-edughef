@@ -91,6 +91,8 @@ export default function Header({ adminSession, userSession, templates, profile, 
     search: `?returnTo=${encodeURIComponent(currentLocation)}`,
   };
   const edughefPortalUrl = siteConfig.portalLinks.edughefUrl;
+  const accountSpacePath = userSession?.accountRole === 'trainer' ? '/formateur' : '/compte';
+  const accountSpaceLabel = userSession?.accountRole === 'trainer' ? 'Portail formateur' : 'Mon espace';
 
   useEffect(() => {
     const closeOnOutsideClick = (event: MouseEvent) => {
@@ -194,11 +196,11 @@ export default function Header({ adminSession, userSession, templates, profile, 
             ) : null}
             {userSession ? (
               <Link
-                to="/compte"
+                to={accountSpacePath}
                 className="flex items-center gap-1.5 rounded-lg border border-[var(--bd)] px-3 py-1.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
               >
                 <Users className="h-4 w-4" />
-                Mon espace
+                {accountSpaceLabel}
               </Link>
             ) : adminSession?.role === 'admin' || adminSession?.role === 'secretary' ? (
               <Link
@@ -278,12 +280,12 @@ export default function Header({ adminSession, userSession, templates, profile, 
             ) : null}
             {userSession ? (
               <Link
-                to="/compte"
+                to={accountSpacePath}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)]"
               >
                 <Users className="h-4 w-4" />
-                Mon espace
+                {accountSpaceLabel}
               </Link>
             ) : adminSession?.role === 'admin' || adminSession?.role === 'secretary' ? (
               <Link

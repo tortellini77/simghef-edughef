@@ -214,7 +214,8 @@ function App() {
     location.pathname.startsWith('/admin') ||
     location.pathname.startsWith('/jour-j') ||
     location.pathname.startsWith('/jour-j-formateur') ||
-    location.pathname.startsWith('/compte');
+    location.pathname.startsWith('/compte') ||
+    location.pathname.startsWith('/formateur');
   const isCheckInRoute =
     location.pathname.startsWith('/jour-j') || location.pathname.startsWith('/jour-j-formateur');
   const showAccessBootstrapScreen =
@@ -222,12 +223,14 @@ function App() {
     authBootstrapPending &&
     (location.pathname.startsWith('/admin') ||
       location.pathname.startsWith('/compte') ||
+      location.pathname.startsWith('/formateur') ||
       location.pathname.startsWith('/jour-j-formateur'));
   const showSiteFooter =
     !isPortalVariant &&
     !showAccessBootstrapScreen &&
     !isCheckInRoute &&
     !location.pathname.startsWith('/admin') &&
+    !location.pathname.startsWith('/formateur') &&
     !location.pathname.startsWith('/questionnaire-distance');
 
   useEffect(() => {

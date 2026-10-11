@@ -49,6 +49,7 @@ import {
   TrainingProgram,
   TrainingProgramJourneyStep,
   TrainerSession,
+  TrainerMission,
   TrainingSession,
   UserAccountDetails,
   UserSession,
@@ -5367,6 +5368,45 @@ export async function logoutTrainerSession(): Promise<boolean> {
     return payload?.ok === true;
   } catch {
     return false;
+  } finally {
+    request.clear();
+  }
+}
+
+export async function fetchTrainerMissions(signal?: AbortSignal): Promise<TrainerMission[] | null> {
+  const request = createTimedRequestSignal(signal);
+
+  try {
+    const response = await fetch('/api/trainer/missions', {
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin',
+      signal: request.signal,
+    });
+    const payload = (await response.json().catch(() => null)) as { ok?: boolean; missions?: TrainerMission[] } | null;
+    return response.ok && payload?.ok && Array.isArray(payload.missions) ? payload.missions : null;
+  } catch {
+    return null;
+  } finally {
+    request.clear();
+  }
+}
+
+export async function fetchTrainerMission(sessionId: string, signal?: AbortSignal): Promise<TrainerMission | null> {
+  if (!sessionId.trim()) {
+    return null;
+  }
+
+  const request = createTimedRequestSignal(signal);
+  try {
+    const response = await fetch(`/api/trainer/missions/${encodeURIComponent(sessionId)}`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin',
+      signal: request.signal,
+    });
+    const payload = (await response.json().catch(() => null)) as { ok?: boolean; mission?: TrainerMission } | null;
+    return response.ok && payload?.ok && payload.mission ? payload.mission : null;
+  } catch {
+    return null;
   } finally {
     request.clear();
   }

@@ -61,7 +61,7 @@ const sessionHelpers = createSessionAccessHelpers({
         };
   },
   normalizeUserSessionRow(row) {
-    return row;
+    return { ...row, userId: row.id, accountRole: row.account_role };
   },
   normalizeUserAccountRow(row) {
     return row;
@@ -161,6 +161,105 @@ test('requireAssignedTrainerSessionContext only authorizes an assigned trainer',
     const unassigned = await sessionHelpers.requireAssignedTrainerSessionContext({}, unassignedResponse, 'session-c', trainerContext);
     assert.equal(unassigned, null);
     assert.equal(unassignedResponse.statusCode, 403);
+  } finally {
+    sessionPoolQuery = async () => ({ rowCount: 0, rows: [] });
+  }
+});
+
+test('requireTrainerUserSessionContext accepts only an individually authenticated trainer', async () => {
+  const makeRequest = (kind, userId) => {
+    const response = createResponseRecorder();
+    const payload = kind === 'admin'
+      ? sessionHelpers.buildAdminSessionCookiePayload({ username: 'admin' })
+      : kind === 'trainer'
+        ? sessionHelpers.buildTrainerSessionCookiePayload('formateur')
+        : sessionHelpers.buildUserSessionCookiePayload({ id: userId });
+    if (kind === 'trainer') {
+      sessionHelpers.setTrainerSessionCookie(response, { secure: false }, payload);
+    } else {
+      sessionHelpers.setSessionCookie(response, { secure: false }, payload);
+    }
+    const cookie = response.getHeader('Set-Cookie');
+    return { headers: { cookie: String(cookie).split(';')[0] }, response: createResponseRecorder() };
+  };
+
+  try {
+    sessionPoolQuery = async (sql, params) => {
+      if (String(sql).includes('from user_accounts')) {
+        const accountRole = params[0] === 'trainer-user' ? 'trainer' : 'participant';
+        return {
+          rowCount: 1,
+          rows: [{ id: params[0], login: 'user', account_role: accountRole }],
+        };
+      }
+      if (String(sql).includes('from admin_accounts')) {
+        return { rowCount: 1, rows: [{ username: 'admin', role: 'admin', permissions: {} }] };
+      }
+      return { rowCount: 0, rows: [] };
+    };
+
+    const unauthenticatedResponse = createResponseRecorder();
+    assert.equal(await sessionHelpers.requireTrainerUserSessionContext({}, unauthenticatedResponse), null);
+    assert.equal(unauthenticatedResponse.statusCode, 401);
+
+    const participantRequest = makeRequest('user', 'participant-user');
+    assert.equal(await sessionHelpers.requireTrainerUserSessionContext(participantRequest, participantRequest.response), null);
+    assert.equal(participantRequest.response.statusCode, 403);
+
+    const adminRequest = makeRequest('admin');
+    assert.equal(await sessionHelpers.requireTrainerUserSessionContext(adminRequest, adminRequest.response), null);
+    assert.equal(adminRequest.response.statusCode, 403);
+
+    const sharedTrainerRequest = makeRequest('trainer');
+    assert.equal(await sessionHelpers.requireTrainerUserSessionContext(sharedTrainerRequest, sharedTrainerRequest.response), null);
+    assert.equal(sharedTrainerRequest.response.statusCode, 401);
+
+    const trainerRequest = makeRequest('user', 'trainer-user');
+    const trainer = await sessionHelpers.requireTrainerUserSessionContext(trainerRequest, trainerRequest.response);
+    assert.equal(trainer?.session.accountRole, 'trainer');
+    assert.equal(trainer?.session.userId, 'trainer-user');
+  } finally {
+    sessionPoolQuery = async () => ({ rowCount: 0, rows: [] });
+  }
+});
+
+test('individual trainer authorization is unaffected by a simultaneous shared Jour J cookie', async () => {
+  const userCookieResponse = createResponseRecorder();
+  sessionHelpers.setSessionCookie(
+    userCookieResponse,
+    { secure: false },
+    sessionHelpers.buildUserSessionCookiePayload({ id: 'individual-trainer' })
+  );
+  const sharedCookieResponse = createResponseRecorder();
+  sessionHelpers.setTrainerSessionCookie(
+    sharedCookieResponse,
+    { secure: false },
+    sessionHelpers.buildTrainerSessionCookiePayload('formateur')
+  );
+  const userCookie = String(userCookieResponse.getHeader('Set-Cookie')).split(';')[0];
+  const sharedCookie = String(sharedCookieResponse.getHeader('Set-Cookie')).split(';')[0];
+  const request = { headers: { cookie: `${userCookie}; ${sharedCookie}` } };
+  const response = createResponseRecorder();
+  const queries = [];
+
+  try {
+    sessionPoolQuery = async (sql, params) => {
+      queries.push(String(sql));
+      if (String(sql).includes('from user_accounts')) {
+        assert.deepEqual(params, ['individual-trainer']);
+        return {
+          rowCount: 1,
+          rows: [{ id: 'individual-trainer', login: 'trainer', account_role: 'trainer' }],
+        };
+      }
+      return { rowCount: 0, rows: [] };
+    };
+
+    const context = await sessionHelpers.requireTrainerUserSessionContext(request, response);
+    assert.equal(context?.session.userId, 'individual-trainer');
+    assert.equal(context?.session.accountRole, 'trainer');
+    assert.equal(queries.length, 1);
+    assert.match(queries[0], /from user_accounts/i);
   } finally {
     sessionPoolQuery = async () => ({ rowCount: 0, rows: [] });
   }
