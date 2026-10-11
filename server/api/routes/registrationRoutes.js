@@ -215,6 +215,7 @@ export default function registerRegistrationRoutes(app, deps) {
       relatedProgramId: registration.programId,
       relatedSessionId: registration.sessionId,
       status: 'queued',
+      idempotencyKey: `registration_manager_approval:${registration.id}:${registration.managerEmail}`,
       metadata: {
         kind: 'registration_manager_approval_request',
         registrationId: registration.id,
@@ -291,6 +292,7 @@ export default function registerRegistrationRoutes(app, deps) {
           bodyText: mail.bodyText,
           relatedProgramId: registration.programId,
           relatedSessionId: registration.sessionId,
+          idempotencyKey: `registration_admin_notification:${registration.id}:${eventKind}:${recipient.email}`,
           metadata: {
             kind:
               eventKind === 'confirmed'

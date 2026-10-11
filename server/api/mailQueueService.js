@@ -18,6 +18,10 @@ export function createMailQueueService(deps) {
     normalizeSessionGeneratedDocumentRow,
     prepareFollowUpCampaignMailJobForDelivery,
     syncFollowUpCampaignMailJobStatus,
+    syncDocumentDeliveryLogFromMailJobOverride = null,
+    syncSessionGeneratedDocumentFromMailJobOverride = null,
+    smtpTransportFactory = nodemailer.createTransport,
+    getNow = () => new Date(),
   } = deps;
 
   let smtpTransporter = null;
@@ -57,6 +61,17 @@ export function createMailQueueService(deps) {
     };
   }
 
+  function getMailRetrySettings() {
+    const maxAttempts = Math.max(1, parseIntegerEnv(process.env.MAIL_JOB_MAX_ATTEMPTS, 3));
+    const defaultDelaysMs = [60_000, 300_000, 1_800_000];
+    const configuredDelays = String(process.env.MAIL_JOB_RETRY_DELAYS_MS ?? '')
+      .split(',')
+      .map((value) => Number.parseInt(value.trim(), 10))
+      .filter((value) => Number.isFinite(value) && value >= 0);
+
+    return { maxAttempts, delaysMs: configuredDelays.length > 0 ? configuredDelays : defaultDelaysMs };
+  }
+
   function isSmtpConfigured() {
     return getSmtpConfig().configured;
   }
@@ -88,7 +103,7 @@ export function createMailQueueService(deps) {
       return smtpTransporter;
     }
 
-    smtpTransporter = nodemailer.createTransport({
+    smtpTransporter = smtpTransportFactory({
       host: config.host,
       port: config.port,
       secure: config.secure,
@@ -104,8 +119,23 @@ export function createMailQueueService(deps) {
   }
 
   async function queueOutboundMailJob(queryable, input) {
+    const idempotencyKey = asTrimmedString(input.idempotencyKey) || null;
+    const values = [
+      crypto.randomUUID(), input.jobKind, input.recipientEmail, input.recipientName || null,
+      input.subject, input.bodyText, input.relatedUserId || null, input.relatedProgramId || null,
+      input.relatedSessionId || null, input.status || 'queued', input.errorMessage || null,
+      JSON.stringify(input.metadata && typeof input.metadata === 'object' ? input.metadata : {}), idempotencyKey,
+    ];
     const result = await queryable.query(
-      `
+      idempotencyKey ? `
+        insert into outbound_mail_jobs (
+          id, job_kind, recipient_email, recipient_name, subject, body_text,
+          related_user_id, related_program_id, related_session_id, status,
+          error_message, metadata, idempotency_key
+        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13)
+        on conflict (idempotency_key) where idempotency_key is not null do nothing
+        returning *
+      ` : `
         insert into outbound_mail_jobs (
           id,
           job_kind,
@@ -118,28 +148,25 @@ export function createMailQueueService(deps) {
           related_session_id,
           status,
           error_message,
-          metadata
+          metadata, idempotency_key
         )
-        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13)
         returning *
       `,
-      [
-        crypto.randomUUID(),
-        input.jobKind,
-        input.recipientEmail,
-        input.recipientName || null,
-        input.subject,
-        input.bodyText,
-        input.relatedUserId || null,
-        input.relatedProgramId || null,
-        input.relatedSessionId || null,
-        input.status || 'queued',
-        input.errorMessage || null,
-        JSON.stringify(input.metadata && typeof input.metadata === 'object' ? input.metadata : {}),
-      ]
+      values
     );
 
-    return normalizeMailJobRow(result.rows[0]);
+    if (result.rowCount > 0) {
+      return normalizeMailJobRow(result.rows[0]);
+    }
+
+    // A second statement also covers a concurrent conflict: PostgreSQL's INSERT
+    // may wait for the other transaction after this statement snapshot was taken.
+    const existing = await queryable.query(
+      'select * from outbound_mail_jobs where idempotency_key = $1 limit 1',
+      [idempotencyKey]
+    );
+    return existing.rowCount > 0 ? normalizeMailJobRow(existing.rows[0]) : null;
   }
 
   async function updateOutboundMailJobStatus(queryable, jobId, status, errorMessage = null) {
@@ -155,6 +182,28 @@ export function createMailQueueService(deps) {
       [jobId, status, errorMessage]
     );
 
+    return result.rowCount > 0 ? normalizeMailJobRow(result.rows[0]) : null;
+  }
+
+  async function recordMailJobAttempt(queryable, job, outcome) {
+    const attemptedAt = getNow();
+    const attemptCount = (Number.isInteger(job.attemptCount) ? job.attemptCount : 0) + 1;
+    const { maxAttempts, delaysMs } = getMailRetrySettings();
+    const isSent = outcome.status === 'sent';
+    const exhausted = !isSent && attemptCount >= maxAttempts;
+    const delayMs = delaysMs[Math.min(attemptCount - 1, delaysMs.length - 1)] ?? 0;
+    const nextAttemptAt = !isSent && !exhausted ? new Date(attemptedAt.getTime() + delayMs) : null;
+    const status = isSent ? 'sent' : exhausted ? 'failed' : 'queued';
+    const result = await queryable.query(
+      `
+        update outbound_mail_jobs
+        set status = $2, error_message = $3, attempt_count = $4,
+            last_attempt_at = $5, next_attempt_at = $6
+        where id = $1
+        returning *
+      `,
+      [job.id, status, outcome.errorMessage || null, attemptCount, attemptedAt, nextAttemptAt]
+    );
     return result.rowCount > 0 ? normalizeMailJobRow(result.rows[0]) : null;
   }
 
@@ -366,6 +415,7 @@ export function createMailQueueService(deps) {
           select *
           from outbound_mail_jobs
           where status = 'queued'
+            and (next_attempt_at is null or next_attempt_at <= now())
           order by created_at asc
           limit $1
         `,
@@ -410,15 +460,15 @@ export function createMailQueueService(deps) {
             attachments,
           });
 
-          const sentJob = await updateOutboundMailJobStatus(pool, job.id, 'sent', null);
+          const sentJob = await recordMailJobAttempt(pool, job, { status: 'sent' });
           if (!sentJob) {
             continue;
           }
 
-          void syncDocumentDeliveryLogFromMailJob(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch((syncError) =>
+          void (syncDocumentDeliveryLogFromMailJobOverride || syncDocumentDeliveryLogFromMailJob)(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch((syncError) =>
             console.error('document_delivery_mail_sync_error', syncError)
           );
-          void syncSessionGeneratedDocumentFromMailJob(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch(
+          void (syncSessionGeneratedDocumentFromMailJobOverride || syncSessionGeneratedDocumentFromMailJob)(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch(
             (syncError) => console.error('generated_document_mail_sync_error', syncError)
           );
           void syncFollowUpCampaignMailJobStatus(pool, sentJob, 'sent', 'Mail SMTP envoye automatiquement.').catch(
@@ -441,24 +491,26 @@ export function createMailQueueService(deps) {
             typeof error?.message === 'string' && error.message.trim().length > 0
               ? error.message.trim()
               : 'smtp_send_failed';
-          const failedJob = await updateOutboundMailJobStatus(pool, job.id, 'failed', errorMessage);
+          const failedJob = await recordMailJobAttempt(pool, job, { status: 'failed', errorMessage });
           if (!failedJob) {
             continue;
           }
 
-          void syncDocumentDeliveryLogFromMailJob(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
-            (syncError) => console.error('document_delivery_mail_sync_error', syncError)
-          );
-          void syncSessionGeneratedDocumentFromMailJob(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
-            (syncError) => console.error('generated_document_mail_sync_error', syncError)
-          );
-          void syncFollowUpCampaignMailJobStatus(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
-            (syncError) => console.error('follow_up_campaign_mail_sync_error', syncError)
-          );
+          if (failedJob.status === 'failed') {
+            void (syncDocumentDeliveryLogFromMailJobOverride || syncDocumentDeliveryLogFromMailJob)(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
+              (syncError) => console.error('document_delivery_mail_sync_error', syncError)
+            );
+            void (syncSessionGeneratedDocumentFromMailJobOverride || syncSessionGeneratedDocumentFromMailJob)(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
+              (syncError) => console.error('generated_document_mail_sync_error', syncError)
+            );
+            void syncFollowUpCampaignMailJobStatus(pool, failedJob, 'failed', `Echec SMTP : ${errorMessage}`).catch(
+              (syncError) => console.error('follow_up_campaign_mail_sync_error', syncError)
+            );
+          }
           void appendActivityLog(pool, {
             actorRole: 'system',
             actorLabel: 'SMTP',
-            actionKey: 'mail_job_failed',
+            actionKey: failedJob.status === 'failed' ? 'mail_job_failed' : 'mail_job_retry_scheduled',
             targetType: 'outbound_mail_job',
             targetId: failedJob.id,
             targetLabel: failedJob.subject,
@@ -506,10 +558,12 @@ export function createMailQueueService(deps) {
   return {
     getSmtpConfig,
     getMailProcessingSettings,
+    getMailRetrySettings,
     isSmtpConfigured,
     buildMailFromHeader,
     getSmtpTransporter,
     queueOutboundMailJob,
+    processOutboundMailQueue,
     triggerOutboundMailProcessing,
     startOutboundMailProcessingScheduler,
   };

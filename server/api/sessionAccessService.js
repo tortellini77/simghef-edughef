@@ -697,6 +697,46 @@ export function createSessionAccessHelpers(deps) {
     return null;
   }
 
+  async function requireAssignedTrainerSessionContext(req, res, sessionId, existingUserContext = null) {
+    const normalizedSessionId = asTrimmedString(sessionId);
+    const userContext = existingUserContext || (await resolveUserSessionFromRequest(req));
+
+    if (!userContext) {
+      sendUnauthorizedJson(res, 'Merci de vous connecter avec votre compte formateur.');
+      return null;
+    }
+
+    if (userContext.session.accountRole !== 'trainer') {
+      sendForbiddenJson(res, 'Ce compte n’est pas un compte formateur.');
+      return null;
+    }
+
+    if (!normalizedSessionId) {
+      res.status(400).json({ ok: false, error: 'session_id_missing', message: 'La session est obligatoire.' });
+      return null;
+    }
+
+    const assignment = await pool.query(
+      `
+        select 1
+        from training_session_trainers assignments
+        inner join user_accounts accounts on accounts.id = assignments.user_id
+        where assignments.session_id = $1
+          and assignments.user_id = $2
+          and accounts.account_role = 'trainer'
+        limit 1
+      `,
+      [normalizedSessionId, userContext.session.userId]
+    );
+
+    if (assignment.rowCount === 0) {
+      sendForbiddenJson(res, 'Vous n’êtes pas affecté(e) à cette session.');
+      return null;
+    }
+
+    return { accessKind: 'assigned_trainer', session: userContext.session, account: userContext.account };
+  }
+
   async function authorizeUserAccountAccess(req, res, accountId) {
     const adminContext = await resolveAdminSessionFromRequest(req);
 
@@ -770,6 +810,7 @@ export function createSessionAccessHelpers(deps) {
     requireUserSessionContext,
     requireAdminSessionContext,
     requireTrainerOrAdminSessionContext,
+    requireAssignedTrainerSessionContext,
     authorizeUserAccountAccess,
     readVisitorContextFromRequest,
   };

@@ -3927,6 +3927,22 @@ export default function AdminProgramsSection({
                         value={session.endTime}
                         onChange={(value) => updateSessionForm(session.id, 'endTime', value)}
                       />
+                      <SelectField
+                        label="Repas"
+                        value={session.mealIncluded === true ? 'included' : session.mealIncluded === false ? 'not_included' : 'unknown'}
+                        onChange={(value) =>
+                          updateSessionForm(
+                            session.id,
+                            'mealIncluded',
+                            value === 'included' ? true : value === 'not_included' ? false : null
+                          )
+                        }
+                        options={[
+                          { value: 'unknown', label: 'Information non renseignée' },
+                          { value: 'included', label: 'Repas compris' },
+                          { value: 'not_included', label: 'Repas non compris' },
+                        ]}
+                      />
                     </div>
 
                     <div className="mt-4">
