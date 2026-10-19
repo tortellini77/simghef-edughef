@@ -1,0 +1,16 @@
+# Validation TypeScript
+
+Le projet contient deux périmètres TypeScript distincts :
+
+- `tsconfig.app.json` contrôle le frontend sous `src/` ;
+- `tsconfig.node.json` contrôle `vite.config.ts`.
+
+Utiliser `npm run typecheck:full` pour vérifier les deux projets référencés. La commande échoue dès qu'un diagnostic existe.
+
+Utiliser `npm run typecheck:report` pour afficher le nombre de diagnostics par périmètre et le total. Cette commande échoue elle aussi tant que la dette existe : elle sert à la mesurer, pas à transformer un échec en réussite.
+
+`npm run typecheck` est conservé comme alias de `typecheck:full`.
+
+À l'issue du Lot TS-0, l'échec du contrôle complet est attendu car la dette frontend existante n'est pas corrigée dans ce lot. Ce résultat connu ne doit pas être interprété comme une nouvelle régression, mais il ne doit pas être rendu obligatoire dans la CI avant la réduction de cette dette.
+
+Le backend `server/` est actuellement en JavaScript et n'est pas couvert par TypeScript. Il continue d'être vérifié par ESLint et `npm run test:server`.

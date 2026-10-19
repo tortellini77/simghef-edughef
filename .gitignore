@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 server/api/node_modules
+*.tsbuildinfo
 dist
 dist-ssr
 .vite

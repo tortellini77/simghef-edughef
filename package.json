@@ -12,7 +12,9 @@
     "build:soirees": "VITE_SITE_VARIANT=conferences vite build",
     "lint": "eslint .",
     "test:server": "node --test server/api/*.test.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run typecheck:full",
+    "typecheck:full": "tsc -b --pretty false",
+    "typecheck:report": "node scripts/typecheck-report.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",
+    "@types/node": "^26.6.5",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
