@@ -18,8 +18,8 @@ export function isDynamicImportFailure(error: unknown) {
   );
 }
 
-export function lazyWithRetry<T extends ComponentType<object>>(
-  importer: () => Promise<{ default: T }>,
+export function lazyWithRetry<Props>(
+  importer: () => Promise<{ default: ComponentType<Props> }>,
   key: string
 ) {
   return lazy(async () => {

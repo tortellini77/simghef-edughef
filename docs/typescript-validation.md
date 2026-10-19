@@ -15,4 +15,6 @@ Utiliser `npm run typecheck:report` pour afficher le nombre de diagnostics par p
 
 Les scripts de déploiement exécutent `scripts/run-deploy-typecheck.sh`. Cette dérogation temporaire affiche le rapport TypeScript complet et ne laisse poursuivre le déploiement que si le nombre **et l'empreinte** des diagnostics correspondent exactement à la dette approuvée. Toute erreur ajoutée, supprimée ou modifiée bloque le déploiement. La dérogation doit être supprimée dès le retour à zéro diagnostic TypeScript ; les scripts de déploiement devront alors revenir à `npm run typecheck`.
 
+La baseline approuvée après le lot TS-1 est de **204 diagnostics**, avec l'empreinte `9bbbca323b3f4c35776d9924195b34b0934671a0d572c4ce3cd132a220166aad`. Elle est volontairement écrite dans `scripts/run-deploy-typecheck.sh` et n'est jamais recalculée au déploiement. La restauration des props des composants lazy a révélé 13 incompatibilités existantes dans `AdminPage.tsx` (signatures de callbacks, valeurs `unknown[]` et retour `void` au lieu de `Promise<void>`). Elles restent à traiter dans un lot distinct et font partie de cette baseline.
+
 Le backend `server/` est actuellement en JavaScript et n'est pas couvert par TypeScript. Il continue d'être vérifié par ESLint et `npm run test:server`.

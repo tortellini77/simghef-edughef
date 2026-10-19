@@ -25,16 +25,16 @@ import {
   getRegistrationProfileForSite,
   isVisitorProfileRequiredForSite,
 } from '../lib/siteVariantTraining';
-import { RegistrationRecord, TrainingProgram, UserSession, VisitorProfile } from '../types';
+import { AdminSession, RegistrationRecord, TrainingProgram, UserSession, VisitorProfile } from '../types';
 
 interface FormationDetailPageProps {
   programs: TrainingProgram[];
   profile: VisitorProfile | null;
   userSession: UserSession | null;
+  adminSession: AdminSession | null;
   onRegistrationSubmit: (
     record: RegistrationRecord
-  ) => Promise<{ ok: true; message: string 
-  adminSession?: import('../types').AdminSession | null;} | { ok: false; message: string }>;
+  ) => Promise<{ ok: true; message: string } | { ok: false; message: string }>;
 }
 
 export default function FormationDetailPage({

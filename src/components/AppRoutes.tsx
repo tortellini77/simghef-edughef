@@ -96,7 +96,7 @@ interface AppRoutesProps {
   trainerSession: TrainerSession | null;
   renderAdminPage: (section: AdminSection) => ReactNode;
   onProfileReset: () => void;
-  onRegistrationSubmit: (record: RegistrationRecord) => Promise<{ ok: true } | { ok: false; message: string }>;
+  onRegistrationSubmit: (record: RegistrationRecord) => Promise<{ ok: true; message: string } | { ok: false; message: string }>;
   onDocumentDeliveryLogUpdate: (
     input: Omit<DocumentDeliveryLog, 'id' | 'updatedAt'> & { updatedAt?: string }
   ) => Promise<{ ok: true; message: string } | { ok: false; message: string }>;
@@ -112,7 +112,7 @@ interface AppRoutesProps {
     registrationId: string,
     reason: string,
     participantIndex?: number
-  ) => Promise<{ ok: true } | { ok: false; message: string }>;
+  ) => Promise<{ ok: true; message: string } | { ok: false; message: string }>;
   onCancellationDecision: (
     registrationId: string,
     participantIndex: number,
@@ -121,7 +121,7 @@ interface AppRoutesProps {
   onTrainerLogin: (login: string, password: string) => Promise<{ ok: true } | { ok: false; message: string }>;
   onAdminSessionChange: (session: AdminSession | null) => void;
   onTrainerSessionChange: (session: TrainerSession | null) => void;
-  onCheckInSubmit: (record: CheckInRecord) => Promise<{ ok: true } | { ok: false; message: string }>;
+  onCheckInSubmit: (record: CheckInRecord) => Promise<{ ok: true; message: string } | { ok: false; message: string }>;
   onRegistrationConfirm: (
     registrationId: string
   ) => Promise<{ ok: true; message: string } | { ok: false; message: string; error?: string }>;
