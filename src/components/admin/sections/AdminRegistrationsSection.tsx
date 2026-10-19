@@ -164,16 +164,16 @@ interface AdminRegistrationsSectionProps {
   selectedCheckInSessionGeneratedSummary: GeneratedSummary;
   selectedCheckInSessionGeneratedDocumentMap: Map<string, SessionGeneratedDocument>;
   handleSessionDocumentGeneration: (
-    mode?: 'all' | 'missing' | 'attendance_only' | 'candidate_only' | 'certificate_only'
-  ) => void;
+    mode: 'all' | 'missing' | 'attendance_only' | 'candidate_only' | 'certificate_only'
+  ) => Promise<void>;
   handleSessionDocumentArchive: () => void;
   handleSessionDocumentArchivePurge: () => void;
   handleSessionDocumentZipDownload: () => void;
   handleCheckInSessionStatus: (completed: boolean) => void;
   handleCheckInDocumentGeneration: (
     checkInId: string,
-    mode?: 'all' | 'bundle_only' | 'certificate_only'
-  ) => void;
+    mode: 'all' | 'bundle_only' | 'certificate_only'
+  ) => Promise<void>;
   handleCheckInParticipantCheckOut: (record: CheckInRecord, checkedOut: boolean) => void;
   hasRequiredCheckInAnswers: (answers: Record<string, unknown>, requiredKeys: string[]) => boolean;
   isNonTechnicalCompetencyGridComplete: (record: CheckInRecord) => boolean;

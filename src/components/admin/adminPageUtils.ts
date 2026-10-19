@@ -1111,12 +1111,12 @@ export function formatDateLabel(date: string | Date) {
   return format(parsedDate, 'd MMMM yyyy', { locale: fr });
 }
 
-export function formatDateTimeLabel(date: string) {
-  if (!date) {
+export function formatDateTimeLabel(date: string | Date) {
+  if (typeof date === 'string' && !date) {
     return 'Date inconnue';
   }
 
-  const parsedDate = parseISO(date);
+  const parsedDate = typeof date === 'string' ? parseISO(date) : date;
   if (!isValid(parsedDate)) {
     return 'Date inconnue';
   }

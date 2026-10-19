@@ -410,7 +410,7 @@ export function buildDocumentTimelineEntries(
   registrations: RegistrationRecord[],
   templates: AdminTemplates,
   deliveryLogs: DocumentDeliveryLog[] = []
-) {
+): DocumentTimelineEntry[] {
   const documentMap = new Map(templates.documents.map((document) => [document.id, document]));
   const deliveryLogMap = new Map(
     deliveryLogs.map((log) => [
@@ -427,8 +427,8 @@ export function buildDocumentTimelineEntries(
   );
 
   return programs
-    .flatMap((program) =>
-      program.sessions.flatMap((session) => {
+    .flatMap<DocumentTimelineEntry>((program) =>
+      program.sessions.flatMap<DocumentTimelineEntry>((session) => {
         const sessionRegistrations = registrations.filter(
           (registration) => registration.programId === program.id && registration.sessionId === session.id
         );
@@ -438,7 +438,7 @@ export function buildDocumentTimelineEntries(
           0
         );
 
-        return program.documentAssignments.flatMap((assignment) => {
+        return program.documentAssignments.flatMap<DocumentTimelineEntry>((assignment) => {
           const document = documentMap.get(assignment.documentId);
           if (!document) {
             return [];
@@ -505,7 +505,6 @@ export function buildDocumentTimelineEntries(
                 session,
                 document,
                 assignment,
-                timing: undefined,
                 timingLabel: getFallbackMilestoneLabel(assignment, document),
                 targetDate,
                 targetDateLabel: formatDateInput(targetDate),
@@ -519,7 +518,7 @@ export function buildDocumentTimelineEntries(
             ];
           }
 
-          return assignment.deliveryTimings.map((timing) => {
+          return assignment.deliveryTimings.map<DocumentTimelineEntry>((timing) => {
             const targetDate = getDeliveryDate(timing, session.date);
             const status = getMilestoneStatus(targetDate, timing);
             const channelStatuses = {

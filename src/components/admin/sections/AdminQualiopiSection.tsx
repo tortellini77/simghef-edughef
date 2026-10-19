@@ -534,7 +534,7 @@ interface AdminQualiopiSectionProps {
   exportQualityActionDraft: (suggestion: QualiopiQualityActionSuggestion) => void;
   validateQualityActionSuggestion: (suggestion: QualiopiQualityActionSuggestion) => Promise<void>;
   setHiddenQualityActionKeys: Dispatch<SetStateAction<string[]>>;
-  addQualiopiDraftItem: (criterionId: string) => void;
+  addQualiopiDraftItem: (criterionId: QualiopiEvidenceItem['criterionId']) => void;
   addQualiopiDraftItemFromTemplate: (
     input: Pick<QualiopiEvidenceItem, 'criterionId' | 'indicatorId' | 'title' | 'expectedEvidence' | 'owner' | 'reminderNote'> & {
       dueDate?: string;
@@ -548,7 +548,11 @@ interface AdminQualiopiSectionProps {
     >
   ) => void;
   removeQualiopiDraftItem: (itemId: string) => void;
-  updateQualiopiDraftItem: (itemId: string, field: keyof QualiopiEvidenceItem, value: unknown) => void;
+  updateQualiopiDraftItem: <Key extends keyof QualiopiEvidenceItem>(
+    itemId: string,
+    field: Key,
+    value: QualiopiEvidenceItem[Key]
+  ) => void;
   qualiopiIndicatorById: Map<string, QualiopiIndicator>;
   qualiopiCriterionById: Map<string, QualiopiCriterion>;
 }

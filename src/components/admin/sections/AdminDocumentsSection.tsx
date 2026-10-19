@@ -175,7 +175,7 @@ interface AdminDocumentsSectionProps {
     document: DocumentTemplate,
     program: TrainingProgram,
     session: TrainingSession
-  ) => Promise<void>;
+  ) => void;
   exportRegistrations: () => void;
   onFollowUpCampaignSendNow: (
     campaignId: string

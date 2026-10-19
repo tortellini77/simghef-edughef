@@ -11,12 +11,14 @@ import {
 } from '../../../types';
 import { AdminSectionTabs, Field, HighlightEditorField, ImageAssetField, SelectField, TextareaField } from '../AdminShared';
 
+type SiteMediaAssetField = 'headerLogoUrl' | 'headerBackgroundImageUrl' | 'checkInWelcomeLogoUrl';
+
 interface AdminContentSectionProps {
   templatesDraft: AdminTemplates;
   setTemplatesDraft: Dispatch<SetStateAction<AdminTemplates>>;
   persistTemplates: (templates: AdminTemplates, successMessage: string) => Promise<unknown>;
-  updateSiteMediaAsset: (field: string, successMessage: string, file: File | null) => Promise<void>;
-  clearSiteMediaAsset: (field: string) => void;
+  updateSiteMediaAsset: (field: SiteMediaAssetField, successMessage: string, file: File | null) => Promise<void>;
+  clearSiteMediaAsset: (field: SiteMediaAssetField) => void;
   updateSiteMediaCarouselImage: (index: number, file: File | null) => Promise<void>;
   clearSiteMediaCarouselImage: (index: number) => void;
   updateSiteMediaExperienceImage: (

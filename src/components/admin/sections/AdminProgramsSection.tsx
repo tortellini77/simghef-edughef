@@ -28,6 +28,7 @@ import {
   CandidateQuestionnaireQuestionKind,
   DocumentDeliveryTiming,
   DocumentLifecycleStage,
+  DocumentSubcategory,
   DocumentTemplate,
   DOCUMENT_CATEGORY_LABELS,
   DOCUMENT_DELIVERY_LABELS,
@@ -75,7 +76,7 @@ interface AdminProgramsSectionProps {
   setProgramDocumentSelections: Dispatch<
     SetStateAction<Record<DocumentLifecycleStage, string>>
   >;
-  updateProgramForm: (field: keyof ProgramFormState, value: unknown) => void;
+  updateProgramForm: <Key extends keyof ProgramFormState>(field: Key, value: ProgramFormState[Key]) => void;
   toggleSubcategory: (subcategory: TrainingSubcategory) => void;
   updateProgramHeroImage: (file: File | null) => Promise<void>;
   templatesDraft: AdminTemplates;
@@ -101,7 +102,7 @@ interface AdminProgramsSectionProps {
   ) => void;
   allowedTimingsForStage: (stage: DocumentLifecycleStage) => DocumentDeliveryTiming[];
   toggleDeliveryTiming: (stage: DocumentLifecycleStage, documentId: string, timing: DocumentDeliveryTiming) => void;
-  isLegacyFiapSubcategory: (subcategory: string) => boolean;
+  isLegacyFiapSubcategory: (subcategory: DocumentSubcategory) => boolean;
   canConfigureAdditionalCheckInStep: (
     document: DocumentTemplate,
     assignment: ProgramDocumentAssignment
