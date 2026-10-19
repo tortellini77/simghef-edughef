@@ -11,7 +11,7 @@ echo "== SIMGHEF deploy $DEPLOY_VERSION =="
 echo "Target: $VM_TARGET:$REMOTE_DIR"
 
 echo "== Local checks =="
-npm run typecheck
+scripts/run-deploy-typecheck.sh
 npm run lint
 npm run build
 

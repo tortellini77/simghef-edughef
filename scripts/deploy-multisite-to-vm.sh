@@ -14,7 +14,7 @@ echo "Target: $VM_TARGET:$REMOTE_DIR"
 echo "Legacy runtime: $LEGACY_REMOTE_DIR"
 
 echo "== Local checks =="
-npm run typecheck
+scripts/run-deploy-typecheck.sh
 npm run lint
 
 echo "== Build source archive =="
