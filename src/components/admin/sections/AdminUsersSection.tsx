@@ -3,6 +3,7 @@ import { Download, PencilLine, Plus, ShieldEllipsis, Trash2, UserCog, UsersRound
 import { AdminAccessPermissions, AdminAccessProfile, AdminAccountDetails, AdminSession, UserAccountDetails, VisitorProfile } from '../../../types';
 import { ADMIN_PERMISSION_GROUPS, DEFAULT_ADMIN_PERMISSIONS, DEFAULT_SECRETARY_PERMISSIONS } from '../../../lib/adminAccess';
 import { setServerUserAccountRole } from '../../../lib/api';
+import { changeUserAccountRole } from './userRoleChangeWorkflow.js';
 import { AdminSectionTabs, Field, TextareaField } from '../AdminShared';
 import { AdminView, FeedbackState } from '../adminTypes';
 
@@ -118,6 +119,7 @@ interface AdminUsersSectionProps {
   onAdminAccountDelete: (
     username: string
   ) => Promise<{ ok: true; message: string } | { ok: false; message: string; error?: string; serverUnavailable?: boolean }>;
+  onRefreshCatalog: () => Promise<boolean | void> | boolean | void;
   setFeedback: (feedback: FeedbackState | null) => void;
   onDirtyChange?: (dirty: boolean) => void;
   discardNonce?: number;
@@ -201,6 +203,7 @@ export default function AdminUsersSection({
   onAdminAccountCreate,
   onAdminAccountUpdate,
   onAdminAccountDelete,
+  onRefreshCatalog,
   setFeedback,
   onDirtyChange,
   discardNonce,
@@ -214,6 +217,7 @@ export default function AdminUsersSection({
   const [accountPending, setAccountPending] = useState(false);
   const [userAccountQuery, setUserAccountQuery] = useState('');
   const [userAccountRoleFilter, setUserAccountRoleFilter] = useState<'all' | 'trainer' | 'participant'>('all');
+  const [pendingRoleAccountId, setPendingRoleAccountId] = useState<string | null>(null);
   const [selectedUserAccountId, setSelectedUserAccountId] = useState<string | null>(null);
   const previousDiscardNonceRef = useRef<number | undefined>(discardNonce);
 
@@ -641,20 +645,21 @@ export default function AdminUsersSection({
                         <td className="px-3 py-3">
                           <button
                             type="button"
+                            disabled={pendingRoleAccountId === account.id}
                             onClick={async () => {
-                              const result = await setServerUserAccountRole(
-                                account.id,
-                                account.accountRole === 'trainer' ? 'participant' : 'trainer'
-                              );
-                              setFeedback({
-                                tone: result.ok ? 'success' : 'error',
-                                message: result.ok
-                                  ? `${account.fullName} est désormais ${result.account.accountRole === 'trainer' ? 'formateur' : 'participant'}.`
-                                  : result.message,
-                              });
-                              if (result.ok) await onRefreshCatalog();
+                                setPendingRoleAccountId(account.id);
+                                try {
+                                  await changeUserAccountRole({
+                                    account,
+                                    updateRole: setServerUserAccountRole,
+                                    refreshCatalog: onRefreshCatalog,
+                                    setFeedback,
+                                  });
+                                } finally {
+                                  setPendingRoleAccountId(null);
+                                }
                             }}
-                            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${account.accountRole === 'trainer' ? 'bg-[var(--badge-ok-bg)] text-[var(--badge-ok-tx)] ring-[var(--badge-ok-bd)]' : 'bg-[var(--badge-info-bg)] text-[var(--badge-info-tx)] ring-[var(--badge-info-bd)]'}`}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset disabled:cursor-wait disabled:opacity-60 ${account.accountRole === 'trainer' ? 'bg-[var(--badge-ok-bg)] text-[var(--badge-ok-tx)] ring-[var(--badge-ok-bd)]' : 'bg-[var(--badge-info-bg)] text-[var(--badge-info-tx)] ring-[var(--badge-info-bd)]'}`}
                           >
                             {account.accountRole === 'trainer' ? 'Formateur' : 'Participant'}
                           </button>

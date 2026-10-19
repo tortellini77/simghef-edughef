@@ -408,7 +408,7 @@ function App() {
       ]);
 
       if (signal?.aborted) {
-        return;
+        return false;
       }
 
       applyServerCatalogState({
@@ -425,6 +425,7 @@ function App() {
         apiQualiopiEvidence,
         apiUserAccounts,
       });
+      return apiUserAccounts !== null;
     },
     [applyServerCatalogState]
   );

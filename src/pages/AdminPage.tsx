@@ -180,7 +180,7 @@ interface AdminPageProps {
   adminAccessProfiles: AdminAccessProfile[];
   adminAccounts: AdminAccountDetails[];
   onAdminSessionChange: (session: AdminSession | null) => void;
-  onRefreshCatalog: () => Promise<void> | void;
+  onRefreshCatalog: () => Promise<boolean> | Promise<void> | void;
   onRegistrationConfirm: (
     registrationId: string,
     participantIndexes?: number[]
@@ -3063,7 +3063,7 @@ export default function AdminPage({
             setFeedback={setFeedback}
             programSearch={programSearch}
             setProgramSearch={setProgramSearch}
-            onRefreshCatalog={onRefreshCatalog}
+            onRefreshCatalog={async () => { await onRefreshCatalog(); }}
             resetProgramEditor={resetProgramEditor}
             setAdminView={setAdminView}
             filteredPrograms={filteredPrograms}
@@ -3331,6 +3331,7 @@ export default function AdminPage({
           onAdminAccountCreate={onAdminAccountCreate}
           onAdminAccountUpdate={onAdminAccountUpdate}
           onAdminAccountDelete={onAdminAccountDelete}
+          onRefreshCatalog={onRefreshCatalog}
           setFeedback={setFeedback}
           onDirtyChange={setUsersSectionDirty}
           discardNonce={usersSectionDiscardNonce}
@@ -3420,7 +3421,7 @@ export default function AdminPage({
           onFollowUpCampaignRemindNow={onFollowUpCampaignRemindNow}
           onFollowUpCampaignPostpone={onFollowUpCampaignPostpone}
           onFollowUpCampaignDisabled={onFollowUpCampaignDisabled}
-          onRefreshCatalog={onRefreshCatalog}
+          onRefreshCatalog={async () => { await onRefreshCatalog(); }}
           DOCUMENT_FAMILY_OPTIONS={DOCUMENT_FAMILY_OPTIONS}
           DOCUMENT_SUBCATEGORY_OPTIONS={DOCUMENT_SUBCATEGORY_OPTIONS}
           DOCUMENT_SOURCE_KIND_OPTIONS={DOCUMENT_SOURCE_KIND_OPTIONS}

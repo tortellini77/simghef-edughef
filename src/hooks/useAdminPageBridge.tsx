@@ -87,7 +87,7 @@ interface UseAdminPageBridgeInput {
   setQualiopiEvidenceItems: Dispatch<SetStateAction<QualiopiEvidenceItem[]>>;
   setAdminAccessProfiles: Dispatch<SetStateAction<AdminAccessProfile[]>>;
   setAdminAccounts: Dispatch<SetStateAction<AdminAccountDetails[]>>;
-  refreshServerCatalog: () => Promise<void>;
+  refreshServerCatalog: () => Promise<boolean>;
   onRegistrationConfirm: (
     registrationId: string,
     participantIndexes?: number[]
