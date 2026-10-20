@@ -45,6 +45,7 @@ import {
   submitServerUserComplaint,
   updateServerCurrentUserAccount,
 } from './lib/api';
+import type { UserAccountUpdateInput } from './lib/api';
 import {
   clearLegacyClientAccessState,
 } from './lib/storage';
@@ -753,13 +754,7 @@ function App() {
 
   const handleLoadCurrentUserAccount = async () => fetchServerCurrentUserAccount();
 
-  const handleUserAccountUpdate = async (input: {
-    fullName: string;
-    phone: string;
-    site: string;
-    service: string;
-    professionalProfile?: VisitorProfile | null;
-  }) => {
+  const handleUserAccountUpdate = async (input: UserAccountUpdateInput) => {
     const serverResult = await updateServerCurrentUserAccount(input);
     if (serverResult.ok) {
       handleUserSessionChange(serverResult.session);

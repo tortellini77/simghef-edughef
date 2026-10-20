@@ -1050,6 +1050,7 @@ export default function UserAccountPage({
                     key={registration.id}
                     registration={registration}
                     program={programs.find((program) => program.id === registration.programId) ?? null}
+                    isConferencesSite={isConferencesSite}
                     onCancellationRequest={async (reason, participantIndex) => {
                       const result = await onCancellationRequest(registration.id, reason, participantIndex);
                       setFeedback({ tone: result.ok ? 'success' : 'error', message: result.message });
@@ -1528,10 +1529,12 @@ export default function UserAccountPage({
 function RegistrationCard({
   registration,
   program,
+  isConferencesSite,
   onCancellationRequest,
 }: {
   registration: RegistrationRecord;
   program: TrainingProgram | null;
+  isConferencesSite: boolean;
   onCancellationRequest: (reason: string, participantIndex: number) => Promise<void>;
 }) {
   const session = program?.sessions.find((item) => item.id === registration.sessionId) ?? null;

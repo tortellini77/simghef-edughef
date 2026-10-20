@@ -398,13 +398,13 @@ export type UserAuthResult =
   | { ok: false; message: string; serverUnavailable?: boolean };
 
 export interface UserAccountUpdateInput {
-  login: string;
-  email: string;
-  fullName: string;
-  phone: string;
-  site: string;
-  service: string;
-  professionalProfile: VisitorProfile | null;
+  login?: string;
+  email?: string;
+  fullName?: string;
+  phone?: string;
+  site?: string;
+  service?: string;
+  professionalProfile?: VisitorProfile | null;
   currentPassword?: string;
   password?: string;
 }

@@ -9,7 +9,6 @@ import { getSiteVariantConfig, isSoireesVariant } from '../lib/siteVariant';
 import {
   getAccessibleSessionsForSite,
   getDisplaySeatAvailability,
-  getEffectiveVisitorProfile,
   getNextSessionForSite,
 } from '../lib/siteVariantTraining';
 import PrivacyNoticePanel from './PrivacyNoticePanel';
@@ -71,7 +70,7 @@ export default function InscriptionModal({
   const isSoireesSite = isSoireesVariant();
   const isAdminMode = Boolean(adminSession?.role === 'admin' || adminSession?.role === 'secretary');
   const allowsGuestRegistration = isSoireesSite && !isAdminMode;
-  const effectiveProfile = useMemo(
+  const effectiveProfile = useMemo<VisitorProfile>(
     () =>
       isAdminMode && (!profile || !profile.organization)
         ? {
@@ -80,7 +79,7 @@ export default function InscriptionModal({
             isIntern: false,
             isManager: true,
           }
-        : getEffectiveVisitorProfile(profile),
+        : profile,
     [isAdminMode, profile]
   );
 
@@ -421,7 +420,7 @@ export default function InscriptionModal({
     }
   };
 
-  const canAddMoreParticipants = Boolean(currentSeat) && canRegisterSeveral && participants.length < currentSeat.available;
+  const canAddMoreParticipants = canRegisterSeveral && participants.length < (currentSeat?.available ?? 0);
 
   const content = (
     <div
