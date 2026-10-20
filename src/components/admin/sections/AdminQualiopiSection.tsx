@@ -33,6 +33,7 @@ import {
 } from '../../../lib/api';
 import { escapeHtml, openAiInsightsReportWindow } from '../../../lib/printDocuments';
 import { buildQualiopiSuggestionsAiReportInput, mergeQualiopiAiReport } from '../../../lib/qualiopiAiReports';
+import { generateQualiopiSuggestionsAiReport } from '../../../lib/qualiopiAiSuggestionsAction';
 import { filterApplicableQualiopiIndicators, getActiveQualiopiScopes } from '../../../lib/qualiopiScope';
 import { getSiteVariantConfig } from '../../../lib/siteVariant';
 import { downloadCsvFile, downloadTextFile } from '../../../lib/storage';
@@ -871,7 +872,7 @@ export default function AdminQualiopiSection({
     );
 
     return checkIns
-      .map((record) => {
+      .map<CandidateImprovementFeedbackEntry | null>((record) => {
         const excerpt = String(record.satisfactionAnswers?.improvement_suggestions ?? '').trim();
         if (!excerpt) {
           return null;
@@ -882,6 +883,8 @@ export default function AdminQualiopiSection({
           return null;
         }
 
+        const respondentRole = record.role.trim();
+
         return {
           id: `candidate-feedback-${record.id}`,
           checkInId: record.id,
@@ -890,7 +893,7 @@ export default function AdminQualiopiSection({
           sessionId: record.sessionId,
           sessionDate: sessionMeta.sessionDate,
           respondentLabel: `${record.firstName} ${record.lastName}`.trim() || 'Participant Jour J',
-          respondentRole: record.role.trim() || undefined,
+          ...(respondentRole ? { respondentRole } : {}),
           submittedAt: record.submittedAt,
           overallScore: null,
           excerpt,
@@ -1997,7 +2000,7 @@ export default function AdminQualiopiSection({
   const downloadQualiopiAuditIndexCsv = () => {
     downloadCsvFile(
       'simghef-pack-audit-qualiopi.csv',
-      auditIndicatorRows.flatMap((row) =>
+      auditIndicatorRows.flatMap<Record<string, string | number>>((row) =>
         row.items.length > 0
           ? row.items.map((item) => ({
               critere: row.criterion.number,
@@ -2113,42 +2116,15 @@ export default function AdminQualiopiSection({
       indicators: qualiopiIndicatorCatalog,
     });
 
-    const fallbackWithMeta: AiInsightsReport = {
-      ...fallbackReport,
-      generatedAt: new Date().toISOString(),
-    };
-
-    const result = await generateServerAdminAiInsights('qualiopi_suggestions', promptData);
-    const finalReport =
-      result.ok
-        ? mergeQualiopiAiReport(
-            {
-              ...fallbackWithMeta,
-              generator: result.generator,
-              model: result.model,
-            },
-            {
-              ...result.report,
-              generatedAt: new Date().toISOString(),
-              generator: result.generator,
-              model: result.model,
-            }
-          )
-        : {
-            ...fallbackWithMeta,
-            keyFindings: [...fallbackWithMeta.keyFindings, result.message].filter(Boolean).slice(0, 8),
-            recommendations: [
-              ...fallbackWithMeta.recommendations,
-              "Relancer l'analyse IA une fois le service distant à nouveau disponible.",
-            ].slice(0, 8),
-          };
-
-    setSuggestionsAiReport(finalReport);
-    setIsGeneratingSuggestionsAiReport(false);
-    openStoredAiReport(finalReport);
-    setFeedback({
-      tone: result.ok ? 'success' : 'warning',
-      message: result.message,
+    await generateQualiopiSuggestionsAiReport({
+      promptData,
+      fallbackReport,
+      generateAiInsights: generateServerAdminAiInsights,
+      mergeAiReport: mergeQualiopiAiReport,
+      setSuggestionsAiReport,
+      setIsGenerating: setIsGeneratingSuggestionsAiReport,
+      openStoredAiReport,
+      setFeedback,
     });
   };
 

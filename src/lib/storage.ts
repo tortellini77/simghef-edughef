@@ -23,6 +23,7 @@ import {
   ProgramQuestionnaireConfigStage,
   ProgramScenarioSource,
   QualiopiEvidenceItem,
+  QualiopiAuditWorkflowStatus,
   QualiopiEvidenceStatus,
   QualiopiScope,
   RegistrationRecord,
@@ -342,6 +343,10 @@ function isQualiopiScope(value: unknown): value is QualiopiScope {
 
 function isQualiopiEvidenceStatus(value: unknown): value is QualiopiEvidenceStatus {
   return value === 'missing' || value === 'in_progress' || value === 'ready' || value === 'to_review';
+}
+
+function isQualiopiAuditWorkflowStatus(value: unknown): value is QualiopiAuditWorkflowStatus {
+  return value === 'draft' || value === 'to_verify' || value === 'validated' || value === 'archived';
 }
 
 function normalizeVisitorProfile(value: unknown): VisitorProfile {
@@ -1388,6 +1393,8 @@ function normalizeQualiopiEvidenceItem(item: Partial<QualiopiEvidenceItem>): Qua
 
   const now = new Date().toISOString();
 
+  const status = isQualiopiEvidenceStatus(item.status) ? item.status : 'missing';
+
   return {
     id: item.id,
     criterionId: item.criterionId,
@@ -1399,7 +1406,12 @@ function normalizeQualiopiEvidenceItem(item: Partial<QualiopiEvidenceItem>): Qua
     expectedEvidence: item.expectedEvidence ?? '',
     owner: item.owner ?? '',
     dueDate: item.dueDate ?? '',
-    status: isQualiopiEvidenceStatus(item.status) ? item.status : 'missing',
+    status,
+    auditWorkflowStatus: isQualiopiAuditWorkflowStatus(item.auditWorkflowStatus)
+      ? item.auditWorkflowStatus
+      : status === 'ready' || status === 'to_review'
+        ? 'to_verify'
+        : 'draft',
     relatedProgramId: item.relatedProgramId ?? '',
     relatedDocumentTitle: item.relatedDocumentTitle ?? '',
     reminderNote: item.reminderNote ?? '',

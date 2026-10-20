@@ -408,7 +408,7 @@ export function useAdminQualiopiActions({
       .filter(Boolean)
       .join('\n');
 
-    downloadTextFile(`simghef-qualiopi-${suggestion.proposalKey}.txt`, content);
+    downloadTextFile(`simghef-qualiopi-${suggestion.proposalKey}.txt`, content, 'text/plain;charset=utf-8');
   };
 
   const buildQualiopiSuggestionAuditPageHtml = (suggestion: QualiopiEvidenceSuggestion) => {
@@ -540,7 +540,7 @@ export function useAdminQualiopiActions({
       .filter(Boolean)
       .join('\n');
 
-    downloadTextFile(`simghef-plan-action-${suggestion.proposalKey}.txt`, content);
+    downloadTextFile(`simghef-plan-action-${suggestion.proposalKey}.txt`, content, 'text/plain;charset=utf-8');
   };
 
   const buildQualityActionAuditPageHtml = (suggestion: QualiopiQualityActionSuggestion) => {

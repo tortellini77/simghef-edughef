@@ -37,6 +37,7 @@ import {
   ProgramQuestionnaireSourceMode,
   ProgramScenarioSource,
   QUALIOPI_SCOPE_LABELS,
+  QualiopiScope,
   QUESTIONNAIRE_STAGE_LABELS,
   TrainingCategory,
   TrainingProgram,
@@ -52,6 +53,10 @@ import {
 
 const AI_BUTTON_GRADIENT =
   'linear-gradient(135deg, rgba(99, 102, 241, 0.96), rgba(6, 182, 212, 0.94), rgba(236, 72, 153, 0.92))';
+
+function isQualiopiScope(value: string): value is QualiopiScope {
+  return QUALIOPI_SCOPE_OPTIONS.some((option) => option.value === value);
+}
 
 interface AdminProgramsSectionProps {
   canManagePrograms: boolean;
@@ -2970,7 +2975,11 @@ export default function AdminProgramsSection({
                 <SelectField
                   label="Périmètre Qualiopi"
                   value={programForm.qualiopiScope}
-                  onChange={(value) => updateProgramForm('qualiopiScope', value)}
+                  onChange={(value) => {
+                    if (isQualiopiScope(value)) {
+                      updateProgramForm('qualiopiScope', value);
+                    }
+                  }}
                   options={QUALIOPI_SCOPE_OPTIONS}
                 />
 

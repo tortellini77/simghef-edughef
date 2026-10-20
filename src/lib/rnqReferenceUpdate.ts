@@ -1,4 +1,18 @@
-import type { QualiopiEvidenceItem } from '../types';
+import type { QualiopiCriterionId, QualiopiEvidenceItem } from '../types';
+
+const QUALIOPI_CRITERION_IDS = new Set<string>([
+  'criterion_1',
+  'criterion_2',
+  'criterion_3',
+  'criterion_4',
+  'criterion_5',
+  'criterion_6',
+  'criterion_7',
+]);
+
+function isQualiopiCriterionId(value: string): value is QualiopiCriterionId {
+  return QUALIOPI_CRITERION_IDS.has(value);
+}
 
 export interface RnqReferenceImport {
   version: string;
@@ -57,11 +71,17 @@ export function buildRnqMigrationProposals(items: QualiopiEvidenceItem[], refere
   });
 }
 
-export function applyCertainRnqMigration(items: QualiopiEvidenceItem[], proposals: RnqMigrationProposal[]) {
+export function applyCertainRnqMigration(
+  items: QualiopiEvidenceItem[],
+  proposals: RnqMigrationProposal[]
+): QualiopiEvidenceItem[] {
   const proposalByEvidence = new Map(proposals.map((proposal) => [proposal.evidenceId, proposal]));
   return items.map((item) => {
     const proposal = proposalByEvidence.get(item.id);
-    return proposal?.confidence === 'certain' && proposal.toIndicatorId && proposal.toCriterionId
+    return proposal?.confidence === 'certain' &&
+      proposal.toIndicatorId &&
+      proposal.toCriterionId &&
+      isQualiopiCriterionId(proposal.toCriterionId)
       ? { ...item, indicatorId: proposal.toIndicatorId, criterionId: proposal.toCriterionId }
       : item;
   });
