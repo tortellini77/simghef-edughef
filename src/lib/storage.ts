@@ -10,10 +10,13 @@ import {
   CheckInRecord,
   DocumentDeliveryLog,
   DocumentCategory,
+  DocumentDeliveryTiming,
   DocumentFamily,
   DocumentSubcategory,
   DocumentTemplate,
+  GeneratedDocumentAppearanceKind,
   ProgramDocumentAssignment,
+  ProgramScenarioSource,
   QualiopiEvidenceItem,
   QualiopiEvidenceStatus,
   QualiopiScope,
@@ -561,19 +564,20 @@ function mergeDocumentTemplateWithDefault(
     return document;
   }
 
+  const sourceFile = document.sourceFile ?? defaultDocument.sourceFile;
+
   return {
     ...document,
-    sourceFile:
-      document.sourceFile || defaultDocument.sourceFile
-        ? {
-            ...defaultDocument.sourceFile,
-            ...document.sourceFile,
-            mergeFields: document.sourceFile?.mergeFields ?? defaultDocument.sourceFile?.mergeFields,
-            candidateInputFields:
-              document.sourceFile?.candidateInputFields ?? defaultDocument.sourceFile?.candidateInputFields,
-            candidateInputNote: document.sourceFile?.candidateInputNote ?? defaultDocument.sourceFile?.candidateInputNote,
-          }
-        : undefined,
+    sourceFile: sourceFile
+      ? {
+          ...sourceFile,
+          ...document.sourceFile,
+          mergeFields: document.sourceFile?.mergeFields ?? defaultDocument.sourceFile?.mergeFields,
+          candidateInputFields:
+            document.sourceFile?.candidateInputFields ?? defaultDocument.sourceFile?.candidateInputFields,
+          candidateInputNote: document.sourceFile?.candidateInputNote ?? defaultDocument.sourceFile?.candidateInputNote,
+        }
+      : undefined,
     systemKind: document.systemKind ?? defaultDocument.systemKind,
     usageStages: document.usageStages ?? defaultDocument.usageStages,
     outputActions: document.outputActions ?? defaultDocument.outputActions,
@@ -658,13 +662,13 @@ function mergeDocumentAssignments(
   return Array.from(merged.values());
 }
 
-function normalizeProgramScenarioSources(value: unknown) {
+function normalizeProgramScenarioSources(value: unknown): ProgramScenarioSource[] {
   if (!Array.isArray(value)) {
     return [];
   }
 
   return value
-    .map((item, index) => {
+    .map((item, index): ProgramScenarioSource | null => {
       if (typeof item !== 'object' || item === null) {
         return null;
       }
@@ -929,7 +933,9 @@ function normalizeProgramQuestionnaireConfig(
 function normalizeProgram(program: PersistedTrainingProgram): TrainingProgram {
   const seedMatch = seedPrograms.find((seedProgram) => seedProgram.id === program.id);
   const seedSessions = seedMatch?.sessions ?? seedPrograms[0]?.sessions ?? [];
-  const rawSessions = Array.isArray(program.sessions) ? program.sessions : seedSessions;
+  const rawSessions: PersistedTrainingProgram['sessions'] = Array.isArray(program.sessions)
+    ? program.sessions
+    : seedSessions;
   const defaultDocumentMap = new Map(defaultAdminTemplates.documents.map((document) => [document.id, document]));
   const documentCategoryById = new Map(
     defaultAdminTemplates.documents.map((document) => [document.id, document.category])
@@ -1293,6 +1299,37 @@ function normalizeAdminTemplates(templates: PersistedAdminTemplates | null): Adm
       (defaultDocument) => !existingDocuments.some((existingDocument) => existingDocument.id === defaultDocument.id)
     ),
   ];
+  const generatedDocumentSettings = { ...baseTemplates.generatedDocumentSettings };
+  const generatedDocumentKinds: GeneratedDocumentAppearanceKind[] = [
+    'session_attendance_sheet',
+    'attendance_certificate',
+    'fiap_end',
+    'image_rights',
+    'non_technical_competencies',
+  ];
+
+  for (const documentKind of generatedDocumentKinds) {
+    const defaults = baseTemplates.generatedDocumentSettings[documentKind];
+    const candidate = templates.generatedDocumentSettings?.[documentKind];
+    generatedDocumentSettings[documentKind] = {
+      includeDocumentTitle:
+        typeof candidate?.includeDocumentTitle === 'boolean'
+          ? candidate.includeDocumentTitle
+          : defaults.includeDocumentTitle,
+      includeCenterHeader:
+        typeof candidate?.includeCenterHeader === 'boolean' ? candidate.includeCenterHeader : defaults.includeCenterHeader,
+      includeCenterLogo:
+        typeof candidate?.includeCenterLogo === 'boolean' ? candidate.includeCenterLogo : defaults.includeCenterLogo,
+      includeSignatory:
+        typeof candidate?.includeSignatory === 'boolean' ? candidate.includeSignatory : defaults.includeSignatory,
+      includeSignatorySignature:
+        typeof candidate?.includeSignatorySignature === 'boolean'
+          ? candidate.includeSignatorySignature
+          : defaults.includeSignatorySignature,
+      includeCenterStamp:
+        typeof candidate?.includeCenterStamp === 'boolean' ? candidate.includeCenterStamp : defaults.includeCenterStamp,
+    };
+  }
 
   return {
     ...baseTemplates,
@@ -1305,43 +1342,7 @@ function normalizeAdminTemplates(templates: PersistedAdminTemplates | null): Adm
     signatorySignatureDataUrl:
       templates.signatorySignatureDataUrl ?? baseTemplates.signatorySignatureDataUrl,
     centerStampDataUrl: templates.centerStampDataUrl ?? baseTemplates.centerStampDataUrl,
-    generatedDocumentSettings:
-      templates.generatedDocumentSettings && typeof templates.generatedDocumentSettings === 'object'
-        ? Object.fromEntries(
-            Object.entries(baseTemplates.generatedDocumentSettings).map(([documentKind, defaults]) => {
-              const candidate = templates.generatedDocumentSettings?.[documentKind];
-              return [
-                documentKind,
-                {
-                  includeDocumentTitle:
-                    typeof candidate?.includeDocumentTitle === 'boolean'
-                      ? candidate.includeDocumentTitle
-                      : defaults.includeDocumentTitle,
-                  includeCenterHeader:
-                    typeof candidate?.includeCenterHeader === 'boolean'
-                      ? candidate.includeCenterHeader
-                      : defaults.includeCenterHeader,
-                  includeCenterLogo:
-                    typeof candidate?.includeCenterLogo === 'boolean'
-                      ? candidate.includeCenterLogo
-                      : defaults.includeCenterLogo,
-                  includeSignatory:
-                    typeof candidate?.includeSignatory === 'boolean'
-                      ? candidate.includeSignatory
-                      : defaults.includeSignatory,
-                  includeSignatorySignature:
-                    typeof candidate?.includeSignatorySignature === 'boolean'
-                      ? candidate.includeSignatorySignature
-                      : defaults.includeSignatorySignature,
-                  includeCenterStamp:
-                    typeof candidate?.includeCenterStamp === 'boolean'
-                      ? candidate.includeCenterStamp
-                      : defaults.includeCenterStamp,
-                },
-              ];
-            })
-          ) as AdminTemplates['generatedDocumentSettings']
-        : baseTemplates.generatedDocumentSettings,
+    generatedDocumentSettings,
     checkInNonTechnicalCompetencies: Array.isArray(templates.checkInNonTechnicalCompetencies)
       ? templates.checkInNonTechnicalCompetencies
           .filter(
@@ -1618,6 +1619,18 @@ export function saveCheckIns(checkIns: CheckInRecord[]) {
   writeStorage(STORAGE_KEYS.checkIns, checkIns);
 }
 
+function normalizeDocumentDeliveryTiming(value: unknown): DocumentDeliveryTiming | undefined {
+  return value === 'on_registration' ||
+    value === 'one_month_before' ||
+    value === 'j_minus_15' ||
+    value === 'j_minus_7' ||
+    value === 'j_minus_3' ||
+    value === 'j_plus_30' ||
+    value === 'j_plus_90'
+    ? value
+    : undefined;
+}
+
 export function getDocumentDeliveryLogs(): DocumentDeliveryLog[] {
   ensureCleanDataBaseline();
   const rawLogs = readStorage<unknown>(STORAGE_KEYS.documentDeliveryLogs, []);
@@ -1635,7 +1648,7 @@ export function getDocumentDeliveryLogs(): DocumentDeliveryLog[] {
         sessionId: asString(log.sessionId),
         documentId: asString(log.documentId),
         stage: (asString(log.stage) as DocumentDeliveryLog['stage']) || 'before_training',
-        timing: asString(log.timing) || undefined,
+        timing: normalizeDocumentDeliveryTiming(log.timing),
         channel: (asString(log.channel) as DocumentDeliveryLog['channel']) || 'email',
         status: (asString(log.status) as DocumentDeliveryLog['status']) || 'scheduled',
         updatedAt: asString(log.updatedAt, new Date().toISOString()),

@@ -161,6 +161,52 @@ test('normalizeTrainingProgramPayload defaults scenario sources to questionnaire
   assert.equal(payload?.scenarioSources?.[1]?.useForQuestionnaireGeneration, false);
 });
 
+test('normalizeTrainingProgramPayload preserves supported document source and delivery contracts', () => {
+  const payload = payloadHelpers.normalizeTrainingProgramPayload({
+    id: 'program-documents',
+    slug: 'programme-documents',
+    title: 'Programme documents',
+    category: 'crisis',
+    qualiopiScope: 'continuous_training',
+    scenarioSources: [
+      {
+        id: 'scenario-tablette',
+        title: 'Scénario tablette',
+        summary: '',
+        sourceFile: {
+          kind: 'tablet_candidate_pdf',
+          url: '/api/uploads/scenario-tablette',
+          fileName: 'scenario-tablette.pdf',
+        },
+      },
+    ],
+    documentAssignments: [
+      {
+        documentId: 'document-1',
+        stage: 'day_of_training',
+        deliveryTimings: ['j_minus_7', 'invalid_timing'],
+        generatePdf: true,
+        sendByEmail: true,
+        displayOnTablet: true,
+      },
+    ],
+    sessions: [],
+  });
+
+  assert.deepEqual(payload?.scenarioSources?.[0]?.sourceFile.kind, 'tablet_candidate_pdf');
+  assert.deepEqual(payload?.documentAssignments, [
+    {
+      documentId: 'document-1',
+      stage: 'day_of_training',
+      deliveryTimings: ['j_minus_7'],
+      generatePdf: true,
+      sendByEmail: true,
+      displayOnTablet: true,
+      tabletStepOrder: undefined,
+    },
+  ]);
+});
+
 test('normalizeTrainingProgramPayload preserves supported questionnaire configuration and mail timings', () => {
   const payload = payloadHelpers.normalizeTrainingProgramPayload({
     id: 'program-questionnaires',

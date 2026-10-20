@@ -23,11 +23,13 @@ import {
   CATEGORY_LABELS,
   DocumentDeliveryChannel,
   DocumentDeliveryLog,
+  DocumentTemplate,
   DOCUMENT_DELIVERY_STATUS_LABELS,
   DOCUMENT_CATEGORY_LABELS,
   DOCUMENT_STAGE_LABELS,
   RegistrationRecord,
   TrainingProgram,
+  TrainingSession,
   VisitorCategory,
   WORKFLOW_LABELS,
 } from '../types';

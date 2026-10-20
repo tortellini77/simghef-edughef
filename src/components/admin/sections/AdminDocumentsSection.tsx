@@ -3,7 +3,7 @@ import { BarChart3, Copy, Download, FileText, Mail, Pencil, Plus, RefreshCw, Sav
 import ProgramTags from '../../../components/ProgramTags';
 import { defaultAdminTemplates } from '../../../data/formations';
 import { ActivityActorInput, fetchGeneratedDocumentPreviewPdf } from '../../../lib/api';
-import { buildFlyerPosterDataUrl, FLYER_CANVAS_THEME_OPTIONS } from '../../../lib/flyerCanvas';
+import { buildFlyerPosterDataUrl, FLYER_CANVAS_THEME_OPTIONS, FlyerCanvasThemeId } from '../../../lib/flyerCanvas';
 import { countActiveRegistrationParticipants } from '../../../lib/registrationParticipants';
 import { getSiteVariantConfig } from '../../../lib/siteVariant';
 import {
@@ -1068,7 +1068,7 @@ export default function AdminDocumentsSection({
                           )}
                         </div>
                       )}
-                      {Boolean(editedDocument?.usageStages?.length || editedDocument?.outputActions?.length) && (
+                      {editedDocument && (editedDocument.usageStages?.length || editedDocument.outputActions?.length) ? (
                         <div className="mt-3 flex flex-wrap gap-2 text-xs">
                           {editedDocument.usageStages?.map((stage) => (
                             <span key={stage} className="rounded-full bg-cyan-500/12 px-3 py-1 font-semibold text-[var(--accent)]">
@@ -1081,7 +1081,7 @@ export default function AdminDocumentsSection({
                             </span>
                           ))}
                         </div>
-                      )}
+                      ) : null}
                     </div>
                     {documentForm.id && (
                       <button
@@ -3429,7 +3429,7 @@ function FlyerCanvasPreview({
   illustrationUrl,
 }: {
   header: string;
-  theme: 'aurora' | 'horizon' | 'canopee' | 'braise';
+  theme: FlyerCanvasThemeId;
   headline: string;
   speakers: string;
   body: string;

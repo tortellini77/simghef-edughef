@@ -2026,7 +2026,7 @@ export default function AdminPage({
         adminFunction: trimmedFunction || undefined,
       });
 
-      const nextAssignments = current.documentAssignments.some(
+      const nextAssignments: ProgramDocumentAssignment[] = current.documentAssignments.some(
         (assignment) => assignment.stage === 'day_of_training' && assignment.documentId === documentId
       )
         ? current.documentAssignments.map((assignment) =>
@@ -2426,7 +2426,7 @@ export default function AdminPage({
           ? `${formatDateLabel(programForm.sessions[0].date)} · ${programForm.sessions[0].startTime}`
           : '',
       flyerTopics: programForm.objectives.trim(),
-      linkedFlyerProgramId: programForm.id,
+      linkedFlyerProgramId: programForm.id ?? '',
       usageStages: ['before_training' as const],
     };
 
