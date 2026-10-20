@@ -1866,10 +1866,10 @@ function hasNonEmptyCheckInAnswer(value: unknown) {
 }
 
 export function hasRequiredCheckInAnswers(
-  answers: Record<string, unknown>,
+  answers: object,
   requiredKeys: string[]
 ) {
-  return requiredKeys.every((key) => hasNonEmptyCheckInAnswer(answers[key]));
+  return requiredKeys.every((key) => hasNonEmptyCheckInAnswer(Object.getOwnPropertyDescriptor(answers, key)?.value));
 }
 
 export function isNonTechnicalCompetencyGridComplete(

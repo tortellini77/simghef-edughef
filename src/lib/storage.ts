@@ -9,6 +9,7 @@ import {
   CandidateQuestionnaireDefinition,
   CandidateQuestionnaireQuestion,
   CandidateQuestionnaireStage,
+  CancellationStatus,
   CheckInDraft,
   CheckInRecord,
   DocumentDeliveryLog,
@@ -27,6 +28,7 @@ import {
   QualiopiEvidenceStatus,
   QualiopiScope,
   RegistrationRecord,
+  RegistrationParticipant,
   SeatAvailability,
   TrainingCategory,
   TrainingProgram,
@@ -37,6 +39,7 @@ import {
   VisitorCategory,
   VisitorDiscipline,
   VisitorProfile,
+  WorkflowStatus,
 } from '../types';
 
 const STORAGE_KEYS = {
@@ -377,33 +380,37 @@ function normalizeOptionalVisitorProfile(value: unknown): VisitorProfile | null 
   return normalizeVisitorProfile(value);
 }
 
+function normalizeCancellationStatus(value: unknown): CancellationStatus | undefined {
+  return value === 'requested' || value === 'approved' || value === 'refused' ? value : undefined;
+}
+
+function normalizeWorkflowStatus(value: unknown): WorkflowStatus {
+  return value === 'pending_manager_approval' || value === 'pending_head_validation' ? value : 'confirmed';
+}
+
+function normalizeRegistrationParticipant(value: Record<string, unknown>): RegistrationParticipant {
+  return {
+    firstName: asString(value.firstName),
+    lastName: asString(value.lastName),
+    email: asString(value.email),
+    role: asString(value.role),
+    site: asString(value.site),
+    service: asString(value.service),
+    cancellationStatus: normalizeCancellationStatus(value.cancellationStatus),
+    cancellationRequestedAt: asString(value.cancellationRequestedAt) || undefined,
+    cancellationReason: asString(value.cancellationReason) || undefined,
+  };
+}
+
 function normalizeRegistrationRecord(value: unknown): RegistrationRecord | null {
   if (!isObjectRecord(value) || typeof value.id !== 'string') {
     return null;
   }
 
   const participants = Array.isArray(value.participants)
-    ? value.participants.filter(isObjectRecord).map((participant) => ({
-        firstName: asString(participant.firstName),
-        lastName: asString(participant.lastName),
-        email: asString(participant.email),
-        role: asString(participant.role),
-        site: asString(participant.site),
-        service: asString(participant.service),
-        cancellationStatus:
-          participant.cancellationStatus === 'requested' ||
-          participant.cancellationStatus === 'approved' ||
-          participant.cancellationStatus === 'refused'
-            ? participant.cancellationStatus
-            : undefined,
-        cancellationRequestedAt: asString(participant.cancellationRequestedAt) || undefined,
-        cancellationReason: asString(participant.cancellationReason) || undefined,
-      }))
+    ? value.participants.filter(isObjectRecord).map(normalizeRegistrationParticipant)
     : [];
-  const workflowStatus =
-    value.workflowStatus === 'pending_manager_approval' || value.workflowStatus === 'pending_head_validation'
-      ? value.workflowStatus
-      : 'confirmed';
+  const workflowStatus = normalizeWorkflowStatus(value.workflowStatus);
 
   return {
     id: value.id,
@@ -422,12 +429,7 @@ function normalizeRegistrationRecord(value: unknown): RegistrationRecord | null 
     headValidationConfirmed: value.headValidationConfirmed === true,
     participants,
     workflowStatus,
-    cancellationStatus:
-      value.cancellationStatus === 'requested' ||
-      value.cancellationStatus === 'approved' ||
-      value.cancellationStatus === 'refused'
-        ? value.cancellationStatus
-        : undefined,
+    cancellationStatus: normalizeCancellationStatus(value.cancellationStatus),
     cancellationRequestedAt: asString(value.cancellationRequestedAt) || undefined,
     cancellationReason: asString(value.cancellationReason) || undefined,
   };
@@ -1829,7 +1831,8 @@ export function saveQualiopiEvidenceItems(items: QualiopiEvidenceItem[]) {
 export function getAdminSession(): AdminSession | null {
   const session = readStorage<AdminSession | boolean | null>(STORAGE_KEYS.adminSession, null);
   if (
-    isObjectRecord(session) &&
+    session !== null &&
+    typeof session === 'object' &&
     (session.role === 'admin' || session.role === 'secretary') &&
     typeof session.username === 'string'
   ) {
@@ -1893,7 +1896,13 @@ export function getUserSession(): UserSession | null {
     typeof session.email === 'string' &&
     typeof session.fullName === 'string'
   ) {
-    return session;
+    return {
+      userId: session.userId,
+      login: session.login,
+      email: session.email,
+      fullName: session.fullName,
+      accountRole: session.accountRole === 'trainer' ? 'trainer' : 'participant',
+    };
   }
 
   if (typeof window !== 'undefined') {
@@ -1971,6 +1980,7 @@ export function createUserAccount(input: {
     login: account.login,
     email: account.email,
     fullName: account.fullName,
+    accountRole: 'participant',
   };
   saveUserSession(session);
   return { ok: true, session };
@@ -2047,6 +2057,7 @@ export function updateUserAccount(input: {
     login: updatedAccount.login,
     email: updatedAccount.email,
     fullName: updatedAccount.fullName,
+    accountRole: 'participant',
   };
   saveUserSession(session);
 
@@ -2075,6 +2086,7 @@ export function authenticateUser(loginOrEmail: string, password: string): {
     login: account.login,
     email: account.email,
     fullName: account.fullName,
+    accountRole: 'participant',
   };
   saveUserSession(session);
   return { ok: true, session };
@@ -2316,7 +2328,7 @@ export function confirmRegistration(registrationId: string): {
       })
     : getPrograms();
 
-  const nextRegistrations = registrations.map((registration) =>
+  const nextRegistrations: RegistrationRecord[] = registrations.map((registration) =>
     registration.id === registrationId ? { ...registration, workflowStatus: 'confirmed' } : registration
   );
 

@@ -175,7 +175,7 @@ interface AdminRegistrationsSectionProps {
     mode: 'all' | 'bundle_only' | 'certificate_only'
   ) => Promise<void>;
   handleCheckInParticipantCheckOut: (record: CheckInRecord, checkedOut: boolean) => void;
-  hasRequiredCheckInAnswers: (answers: Record<string, unknown>, requiredKeys: string[]) => boolean;
+  hasRequiredCheckInAnswers: (answers: object, requiredKeys: string[]) => boolean;
   isNonTechnicalCompetencyGridComplete: (record: CheckInRecord) => boolean;
   pendingManagerQueue: ValidationQueueItem[];
   pendingHeadQueue: ValidationQueueItem[];
@@ -956,7 +956,7 @@ export default function AdminRegistrationsSection({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={exportRegistrations}
+                    onClick={() => exportRegistrations()}
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--bd-hi)] bg-[var(--card-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--tx-2)] hover:border-blue-400 hover:text-[var(--accent)]"
                   >
                     <Download className="h-4 w-4" />
@@ -3072,7 +3072,7 @@ export default function AdminRegistrationsSection({
                   </div>
                   <button
                     type="button"
-                    onClick={closeSessionConfirmationModal}
+                    onClick={() => closeSessionConfirmationModal()}
                     disabled={isSubmittingSessionConfirmation}
                     className="rounded-xl border border-[var(--bd)] bg-[var(--bg-raised)] px-3 py-2 text-sm font-semibold text-[var(--tx-2)] hover:bg-[var(--card-bg)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -3175,7 +3175,7 @@ export default function AdminRegistrationsSection({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={closeSessionConfirmationModal}
+                    onClick={() => closeSessionConfirmationModal()}
                     disabled={isSubmittingSessionConfirmation}
                     className="rounded-xl border border-[var(--bd)] bg-[var(--bg-raised)] px-4 py-2.5 text-sm font-semibold text-[var(--tx-2)] hover:bg-[var(--card-bg)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
