@@ -3474,9 +3474,17 @@ export async function publishCheckInLiveMedia(input: {
   }
 }
 
+export interface UploadedCheckInLiveMediaAsset {
+  assetId: string;
+  url: string;
+  fileName: string;
+  mimeType?: string;
+  size?: number;
+}
+
 export async function uploadCheckInLiveMediaAsset(file: File): Promise<{
   ok: true;
-  asset: Pick<DocumentSourceFile, 'assetId' | 'url' | 'fileName' | 'mimeType' | 'size'>;
+  asset: UploadedCheckInLiveMediaAsset;
 } | {
   ok: false;
   message: string;

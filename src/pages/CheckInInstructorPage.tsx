@@ -27,6 +27,7 @@ import {
   publishCheckInLiveMedia,
   saveCheckInTrainerAttendance,
   saveCheckInSessionCandidateRoster,
+  type UploadedCheckInLiveMediaAsset,
   uploadCheckInLiveMediaAsset,
 } from '../lib/api';
 import { parseSessionCandidateImportFile } from '../lib/sessionCandidateImport';
@@ -103,6 +104,11 @@ interface PersistedTrainerConsoleState {
   history: TrainerBroadcastHistoryEntry[];
 }
 
+type PersistedTrainerConsoleStateInput = Omit<PersistedTrainerConsoleState, 'audienceParticipantEmails'> & {
+  audienceParticipantEmails?: unknown;
+  audienceParticipantEmail?: unknown;
+};
+
 const TRAINER_CONSOLE_STATE_KEY = 'simuweb_checkin_trainer_console_state_v1';
 const EMPTY_TRAINER_CONSOLE_STATE: PersistedTrainerConsoleState = {
   sessionScope: 'today',
@@ -125,7 +131,10 @@ function normalizeAudienceValue(value: string) {
   return value.trim().toLocaleLowerCase('fr');
 }
 
-function normalizePersistedTrainerConsoleState(value: PersistedTrainerConsoleState): PersistedTrainerConsoleState {
+function normalizePersistedTrainerConsoleState(value: PersistedTrainerConsoleStateInput): PersistedTrainerConsoleState {
+  const legacyAudienceParticipantEmail =
+    typeof value.audienceParticipantEmail === 'string' ? value.audienceParticipantEmail.trim() : '';
+
   return {
     sessionScope: value.sessionScope === 'all' ? 'all' : 'today',
     selectedSessionId: typeof value.selectedSessionId === 'string' ? value.selectedSessionId : '',
@@ -138,9 +147,8 @@ function normalizePersistedTrainerConsoleState(value: PersistedTrainerConsoleSta
     audienceDiscipline: value.audienceDiscipline === 'medical' ? 'medical' : 'paramedical',
     audienceParticipantEmails: Array.isArray(value.audienceParticipantEmails)
       ? value.audienceParticipantEmails.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean)
-      : typeof (value as PersistedTrainerConsoleState & { audienceParticipantEmail?: string }).audienceParticipantEmail === 'string' &&
-          (value as PersistedTrainerConsoleState & { audienceParticipantEmail?: string }).audienceParticipantEmail.trim()
-        ? [(value as PersistedTrainerConsoleState & { audienceParticipantEmail?: string }).audienceParticipantEmail.trim()]
+      : legacyAudienceParticipantEmail
+        ? [legacyAudienceParticipantEmail]
         : [],
     sourceUrl: typeof value.sourceUrl === 'string' ? value.sourceUrl : '',
     urlMediaType:
@@ -416,9 +424,9 @@ export default function CheckInInstructorPage({
 
   useEffect(() => {
     const persisted = normalizePersistedTrainerConsoleState(
-      readLocalJsonValue<PersistedTrainerConsoleState>(
-      TRAINER_CONSOLE_STATE_KEY,
-      EMPTY_TRAINER_CONSOLE_STATE
+      readLocalJsonValue<PersistedTrainerConsoleStateInput>(
+        TRAINER_CONSOLE_STATE_KEY,
+        EMPTY_TRAINER_CONSOLE_STATE
       )
     );
 
@@ -884,20 +892,12 @@ export default function CheckInInstructorPage({
     setError('');
     setMessage('');
 
-    let uploadedSourceFile:
-      | {
-          assetId: string;
-          url: string;
-          fileName: string;
-          mimeType?: string;
-          size?: number;
-        }
-      | undefined;
+    let uploadedSourceFile: UploadedCheckInLiveMediaAsset | undefined;
 
     if (sourceMode === 'file' && selectedFile) {
       const uploadResult = await uploadCheckInLiveMediaAsset(selectedFile.file);
 
-      if (!uploadResult.ok || !uploadResult.asset) {
+      if (!uploadResult.ok) {
         setIsPublishing(false);
         setError(uploadResult.message);
         setSyncState(isOnline ? 'error' : 'offline');

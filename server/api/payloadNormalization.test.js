@@ -126,6 +126,44 @@ test('normalizeTrainingProgramPayload accepts programs without sessions and defa
   assert.deepEqual(payload?.sessions, []);
 });
 
+test('normalizeTrainingSessionPayload preserves historical session identifiers, schedule, trainer assignments and nullable meal status', () => {
+  const session = payloadHelpers.normalizeTrainingSessionPayload(
+    {
+      id: 'session-historique-1',
+      date: '2025-02-14',
+      startTime: '08:30',
+      endTime: '17:15',
+      site: 'Site historique',
+      room: 'Salle 4',
+      mealIncluded: null,
+      trainerIds: ['trainer-a', 'trainer-b'],
+      seats: {
+        ghef_medical: { total: 8, available: 2 },
+        ghef_paramedical: { total: 10, available: 0 },
+      },
+    },
+    3
+  );
+
+  assert.deepEqual(session, {
+    id: 'session-historique-1',
+    orderIndex: 3,
+    date: '2025-02-14',
+    startTime: '08:30',
+    endTime: '17:15',
+    site: 'Site historique',
+    room: 'Salle 4',
+    mealIncluded: null,
+    trainerIds: ['trainer-a', 'trainer-b'],
+    seats: {
+      ghef_medical: { total: 8, available: 2 },
+      ghef_paramedical: { total: 10, available: 0 },
+      external_medical: { total: 0, available: 0 },
+      external_paramedical: { total: 0, available: 0 },
+    },
+  });
+});
+
 test('normalizeTrainingProgramPayload defaults scenario sources to questionnaire generation enabled', () => {
   const payload = payloadHelpers.normalizeTrainingProgramPayload({
     id: 'program-scenarios',

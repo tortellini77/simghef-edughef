@@ -262,7 +262,7 @@ export function useAdminOperationalActions({
       return false;
     }
 
-    const confirmationTargets =
+    const confirmationTargets: Array<{ registrationId: string; participantIndexes?: number[] }> =
       Array.isArray(selections) && selections.length > 0
         ? selections
         : pendingRegistrations.map((registration) => ({ registrationId: registration.id }));
