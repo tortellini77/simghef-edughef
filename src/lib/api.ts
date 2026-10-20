@@ -1,6 +1,7 @@
 import {
   ActivityLog,
   ActivityLogActorRole,
+  ACTIVITY_LOG_ACTION_LABELS,
   AdminAccessProfile,
   AdminAccountDetails,
   AdminTemplates,
@@ -21,6 +22,8 @@ import {
   CandidateImprovementActionsState,
   CandidateImprovementActionSource,
   CandidateImprovementFeedbackEntry,
+  CandidateQuestionnaireDefinition,
+  CandidateQuestionnaireQuestion,
   SessionCandidateRosterEntry,
   TrainerAttendanceRecord,
   DocumentSourceFile,
@@ -32,6 +35,11 @@ import {
   DocumentSubcategory,
   DocumentSystemKind,
   QuestionnaireStage,
+  ProgramQuestionnaireConfiguration,
+  ProgramQuestionnaireConfigStage,
+  ProgramQuestionnaireMailSettings,
+  ProgramQuestionnaireOverrides,
+  QualiopiCriterionId,
   SeatAvailability,
   DocumentDeliveryLog,
   DocumentTemplate,
@@ -57,12 +65,12 @@ import {
 } from '../types';
 import { DEFAULT_ADMIN_PERMISSIONS, DEFAULT_SECRETARY_PERMISSIONS, normalizeAdminPermissions } from './adminAccess';
 import { getDefaultQualiopiIndicatorId } from '../data/qualiopi';
+import { normalizeActivityLogAction } from './activityLogContracts';
 import { getSiteVariant } from './siteVariant';
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_SUBCATEGORIES,
   QUALIOPI_AUDIT_WORKFLOW_STATUSES,
-  QUALIOPI_CRITERION_IDS,
   QUALIOPI_EVIDENCE_STATUSES,
 } from './domainConstants';
 import { normalizeFiapEndAnswers, normalizeFiapStartAnswers } from './fiapUtils';
@@ -825,6 +833,7 @@ function normalizeDocumentAssignment(
 
 function normalizeActivityLog(value: unknown): ActivityLog {
   const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  const normalizedAction = normalizeActivityLogAction(candidate.actionKey, ACTIVITY_LOG_ACTION_LABELS);
 
   return {
     id: typeof candidate.id === 'string' ? candidate.id : '',
@@ -837,7 +846,7 @@ function normalizeActivityLog(value: unknown): ActivityLog {
         ? candidate.actorRole
         : 'system',
     actorLabel: typeof candidate.actorLabel === 'string' ? candidate.actorLabel : '',
-    actionKey: typeof candidate.actionKey === 'string' ? candidate.actionKey : 'document_delivery_updated',
+    ...normalizedAction,
     targetType: typeof candidate.targetType === 'string' ? candidate.targetType : '',
     targetId: typeof candidate.targetId === 'string' ? candidate.targetId : '',
     targetLabel: typeof candidate.targetLabel === 'string' ? candidate.targetLabel : '',
@@ -846,6 +855,18 @@ function normalizeActivityLog(value: unknown): ActivityLog {
         ? (candidate.details as Record<string, unknown>)
         : {},
   };
+}
+
+function isQualiopiCriterionId(value: unknown): value is QualiopiCriterionId {
+  return (
+    value === 'criterion_1' ||
+    value === 'criterion_2' ||
+    value === 'criterion_3' ||
+    value === 'criterion_4' ||
+    value === 'criterion_5' ||
+    value === 'criterion_6' ||
+    value === 'criterion_7'
+  );
 }
 
 function normalizeDocumentCategory(value: unknown, fallback: DocumentCategory = 'pedagogical_support'): DocumentCategory {
@@ -871,7 +892,7 @@ function normalizeQualiopiEvidenceItem(value: unknown): QualiopiEvidenceItem | n
   if (
     !id ||
     !title ||
-    !QUALIOPI_CRITERION_IDS.has(criterionId as never)
+    !isQualiopiCriterionId(criterionId)
   ) {
     return null;
   }
@@ -924,42 +945,8 @@ function normalizeQualiopiEvidenceItem(value: unknown): QualiopiEvidenceItem | n
         : undefined,
     attachmentItems: Array.isArray(candidate.attachmentItems)
       ? candidate.attachmentItems
-          .map((attachment) => {
-            if (typeof attachment !== 'object' || attachment === null) {
-              return null;
-            }
-
-            const attachmentCandidate = attachment as Record<string, unknown>;
-            const url =
-              typeof attachmentCandidate.url === 'string' && attachmentCandidate.url.trim().length > 0
-                ? attachmentCandidate.url
-                : '';
-
-            if (!url) {
-              return null;
-            }
-
-            return {
-              assetId:
-                typeof attachmentCandidate.assetId === 'string' && attachmentCandidate.assetId.trim().length > 0
-                  ? attachmentCandidate.assetId
-                  : undefined,
-              url,
-              fileName:
-                typeof attachmentCandidate.fileName === 'string' && attachmentCandidate.fileName.trim().length > 0
-                  ? attachmentCandidate.fileName
-                  : 'piece-jointe',
-              mimeType:
-                typeof attachmentCandidate.mimeType === 'string' && attachmentCandidate.mimeType.trim().length > 0
-                  ? attachmentCandidate.mimeType
-                  : undefined,
-              sizeBytes:
-                typeof attachmentCandidate.sizeBytes === 'number' && Number.isFinite(attachmentCandidate.sizeBytes)
-                  ? Math.max(0, Math.round(attachmentCandidate.sizeBytes))
-                  : undefined,
-            };
-          })
-          .filter((attachment): attachment is QualiopiEvidenceAttachment => Boolean(attachment))
+          .map(normalizeQualiopiEvidenceAttachment)
+          .filter((attachment): attachment is QualiopiEvidenceAttachment => attachment !== null)
       : [],
     externalLinkUrl:
       typeof candidate.externalLinkUrl === 'string' && candidate.externalLinkUrl.trim().length > 0
@@ -992,6 +979,33 @@ function normalizeQualiopiEvidenceItem(value: unknown): QualiopiEvidenceItem | n
         : undefined,
     createdAt: typeof candidate.createdAt === 'string' ? candidate.createdAt : now,
     updatedAt: typeof candidate.updatedAt === 'string' ? candidate.updatedAt : now,
+  };
+}
+
+function normalizeQualiopiEvidenceAttachment(value: unknown): QualiopiEvidenceAttachment | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  const url = typeof candidate.url === 'string' && candidate.url.trim().length > 0 ? candidate.url : '';
+
+  if (!url) {
+    return null;
+  }
+
+  return {
+    assetId: typeof candidate.assetId === 'string' && candidate.assetId.trim().length > 0 ? candidate.assetId : undefined,
+    url,
+    fileName:
+      typeof candidate.fileName === 'string' && candidate.fileName.trim().length > 0
+        ? candidate.fileName
+        : 'piece-jointe',
+    mimeType: typeof candidate.mimeType === 'string' && candidate.mimeType.trim().length > 0 ? candidate.mimeType : undefined,
+    sizeBytes:
+      typeof candidate.sizeBytes === 'number' && Number.isFinite(candidate.sizeBytes)
+        ? Math.max(0, Math.round(candidate.sizeBytes))
+        : undefined,
   };
 }
 
@@ -1421,7 +1435,7 @@ function isLegacyGenericSatisfactionQuestionnaire(value: unknown) {
 function normalizeCandidateQuestionnaireDefinition(
   stage: keyof AdminTemplates['candidateQuestionnaires'],
   value: unknown
-) {
+): CandidateQuestionnaireDefinition {
   const fallback = defaultAdminTemplates.candidateQuestionnaires[stage];
   const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
   const useUpdatedGenericSatisfaction =
@@ -1455,7 +1469,7 @@ function normalizeCandidateQuestionnaireDefinition(
     scaleStyle,
     scoringMode: candidate.scoringMode === 'sum' ? 'sum' : fallback.scoringMode,
     questions: questionsCandidate
-      .map((item, index) => {
+      .map((item, index): CandidateQuestionnaireQuestion | null => {
         if (typeof item !== 'object' || item === null) {
           return null;
         }
@@ -1746,11 +1760,9 @@ function normalizeAiInsightsReport(mode: AiInsightsReportMode, value: unknown): 
   };
 }
 
-function normalizeProgramQuestionnaireOverrides(value: unknown) {
+function normalizeProgramQuestionnaireOverrides(value: unknown): ProgramQuestionnaireOverrides {
   const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const normalizeStageConfig = (
-    stage: 'pre_test' | 'post_test' | 'follow_up'
-  ): TrainingProgram['questionnaireOverrides'][typeof stage] | undefined => {
+  const normalizeStageConfig = (stage: ProgramQuestionnaireConfigStage): ProgramQuestionnaireConfiguration | undefined => {
     const stageCandidate =
       typeof candidate[stage] === 'object' && candidate[stage] !== null
         ? (candidate[stage] as Record<string, unknown>)
@@ -1816,7 +1828,7 @@ function normalizeProgramQuestionnaireOverrides(value: unknown) {
   };
 }
 
-function normalizeProgramQuestionnaireMailSettings(value: unknown) {
+function normalizeProgramQuestionnaireMailSettings(value: unknown): ProgramQuestionnaireMailSettings {
   const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
   return {
     sendPreTestCorrectionEmail: candidate.sendPreTestCorrectionEmail === true,

@@ -1266,7 +1266,9 @@ export default function AdminQualiopiSection({
             logId: log.id,
             occurredAt: log.occurredAt,
             actorLabel,
-            actionLabel: ACTIVITY_LOG_ACTION_LABELS[log.actionKey] ?? log.actionKey,
+            actionLabel: `${ACTIVITY_LOG_ACTION_LABELS[log.actionKey]}${
+              log.unknownActionKey ? ` (${log.unknownActionKey})` : ''
+            }`,
             eventType,
             changedFields,
           },

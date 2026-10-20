@@ -161,6 +161,48 @@ test('normalizeTrainingProgramPayload defaults scenario sources to questionnaire
   assert.equal(payload?.scenarioSources?.[1]?.useForQuestionnaireGeneration, false);
 });
 
+test('normalizeTrainingProgramPayload preserves supported questionnaire configuration and mail timings', () => {
+  const payload = payloadHelpers.normalizeTrainingProgramPayload({
+    id: 'program-questionnaires',
+    slug: 'programme-questionnaires',
+    title: 'Programme questionnaires',
+    category: 'crisis',
+    qualiopiScope: 'continuous_training',
+    questionnaireOverrides: {
+      pre_test: {
+        isActive: true,
+        sourceMode: 'url',
+        externalUrl: 'https://example.test/pre-test',
+        knowledgeAudiences: ['medical', 'invalid', 'paramedical'],
+      },
+    },
+    questionnaireMailSettings: {
+      sendPreTestCorrectionEmail: true,
+      preTestCorrectionDeliveryTiming: 'after_pre_test',
+      sendPostTestCorrectionEmail: true,
+      postTestCorrectionDeliveryTiming: 'after_post_test',
+    },
+    sessions: [],
+  });
+
+  assert.deepEqual(payload?.questionnaireOverrides, {
+    pre_test: {
+      stage: 'pre_test',
+      isActive: true,
+      sourceMode: 'url',
+      externalUrl: 'https://example.test/pre-test',
+      knowledgeAudiences: ['medical', 'paramedical'],
+      definition: undefined,
+    },
+  });
+  assert.deepEqual(payload?.questionnaireMailSettings, {
+    sendPreTestCorrectionEmail: true,
+    preTestCorrectionDeliveryTiming: 'after_pre_test',
+    sendPostTestCorrectionEmail: true,
+    postTestCorrectionDeliveryTiming: 'after_post_test',
+  });
+});
+
 test('isCheckInJourneyComplete requires all critical answers to be present', () => {
   const completeRecord = {
     completionConfirmed: true,

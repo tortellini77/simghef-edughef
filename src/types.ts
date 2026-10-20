@@ -107,6 +107,7 @@ export type ActivityLogActionKey =
   | 'mail_job_queued'
   | 'mail_job_sent'
   | 'mail_job_failed'
+  | 'mail_job_retry_scheduled'
   | 'training_program_saved'
   | 'training_program_deleted'
   | 'registration_created'
@@ -121,6 +122,14 @@ export type ActivityLogActionKey =
   | 'check_in_session_completed'
   | 'pre_test_correction_mail_queued'
   | 'post_test_correction_mail_queued'
+  | 'program_questionnaire_generated'
+  | 'follow_up_campaign_scheduled'
+  | 'follow_up_campaign_disabled'
+  | 'follow_up_campaign_sent_now'
+  | 'follow_up_campaign_reminded_now'
+  | 'follow_up_campaign_postponed'
+  | 'follow_up_campaign_enabled'
+  | 'follow_up_questionnaire_answered'
   | 'session_generated_document_updated'
   | 'document_delivery_updated'
   | 'admin_templates_saved'
@@ -1045,7 +1054,8 @@ export interface ActivityLog {
   occurredAt: string;
   actorRole: ActivityLogActorRole;
   actorLabel: string;
-  actionKey: ActivityLogActionKey;
+  actionKey: ActivityLogDisplayActionKey;
+  unknownActionKey?: string;
   targetType: string;
   targetId: string;
   targetLabel: string;
@@ -1236,17 +1246,21 @@ export const DOCUMENT_DELIVERY_STATUS_LABELS: Record<DocumentDeliveryStatus, str
   archived: 'Archivé',
 };
 
-export const ACTIVITY_LOG_ACTION_LABELS: Record<ActivityLogActionKey, string> = {
+export type ActivityLogDisplayActionKey = ActivityLogActionKey | 'unknown';
+
+export const ACTIVITY_LOG_ACTION_LABELS: Record<ActivityLogDisplayActionKey, string> = {
   admin_login: 'Connexion admin',
   admin_password_updated: 'Mise à jour d un mot de passe admin',
   user_account_created: 'Création de compte utilisateur',
   user_login: 'Connexion utilisateur',
   user_account_updated: 'Mise à jour du compte utilisateur',
+  user_complaint_submitted: 'Transmission d une réclamation utilisateur',
   user_password_reset_requested: 'Demande de réinitialisation du mot de passe',
   user_password_reset_completed: 'Réinitialisation du mot de passe',
   mail_job_queued: 'Mise en file d un mail serveur',
   mail_job_sent: 'Envoi SMTP réussi',
   mail_job_failed: 'Échec d envoi SMTP',
+  mail_job_retry_scheduled: 'Nouvelle tentative SMTP planifiée',
   training_program_saved: 'Enregistrement d une fiche de formation',
   training_program_deleted: 'Suppression d une fiche de formation',
   registration_created: 'Création d une inscription',
@@ -1261,6 +1275,14 @@ export const ACTIVITY_LOG_ACTION_LABELS: Record<ActivityLogActionKey, string> = 
   check_in_session_completed: 'Clôture d une session Jour J',
   pre_test_correction_mail_queued: 'Mise en file du corrigé pré-test',
   post_test_correction_mail_queued: 'Mise en file du corrigé post-test',
+  program_questionnaire_generated: 'Génération d un questionnaire de formation',
+  follow_up_campaign_scheduled: 'Planification d une campagne de questionnaire à distance',
+  follow_up_campaign_disabled: 'Désactivation d une campagne de questionnaire à distance',
+  follow_up_campaign_sent_now: 'Envoi immédiat d un questionnaire à distance',
+  follow_up_campaign_reminded_now: 'Relance immédiate d un questionnaire à distance',
+  follow_up_campaign_postponed: 'Report d une campagne de questionnaire à distance',
+  follow_up_campaign_enabled: 'Réactivation d une campagne de questionnaire à distance',
+  follow_up_questionnaire_answered: 'Réponse à un questionnaire à distance',
   session_generated_document_updated: 'Mise à jour d un document de clôture',
   document_delivery_updated: 'Mise à jour d un jalon documentaire',
   admin_templates_saved: 'Mise à jour de la base documentaire',
@@ -1268,6 +1290,7 @@ export const ACTIVITY_LOG_ACTION_LABELS: Record<ActivityLogActionKey, string> = 
   qualiopi_candidate_actions_saved: 'Mise à jour des suggestions candidats Qualiopi',
   qualiopi_candidate_actions_generated: 'Analyse IA des suggestions candidats',
   user_account_deleted: 'Suppression d un compte utilisateur',
+  unknown: 'Action d activité non reconnue',
 };
 
 export const CANDIDATE_IMPROVEMENT_ACTION_STATUS_LABELS: Record<CandidateImprovementActionStatus, string> = {

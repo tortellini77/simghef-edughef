@@ -1738,7 +1738,8 @@ export default function AdminRegistrationsSection({
                               </td>
                               <td className="px-3 py-3">
                                 <span className="inline-flex rounded-full border border-cyan-400/20 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">
-                                  {ACTIVITY_LOG_ACTION_LABELS[log.actionKey] ?? log.actionKey}
+                                  {ACTIVITY_LOG_ACTION_LABELS[log.actionKey]}
+                                  {log.unknownActionKey ? ` (${log.unknownActionKey})` : ''}
                                 </span>
                               </td>
                               <td className="px-3 py-3 text-[var(--tx-1)]">
