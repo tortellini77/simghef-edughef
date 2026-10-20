@@ -875,7 +875,7 @@ export default function AdminPage({
   const adminLayoutNavItems = visibleAdminNavItems.map((item) => ({
     ...item,
     isActive:
-      (item.section === currentAdminSection && item.section !== 'formateur') ||
+      item.section === currentAdminSection ||
       location.pathname === item.to ||
       (item.section === 'formateur'
         ? location.pathname.startsWith('/jour-j-formateur')

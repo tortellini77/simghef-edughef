@@ -793,7 +793,7 @@ export function getStatusTone(status: RegistrationRecord['workflowStatus']) {
   return 'bg-[var(--accent-subtle)] text-[var(--accent)]';
 }
 
-export function getCategoryRegisteredCounts(session: TrainingSession, sessionRegistrations: RegistrationRecord[]) {
+export function getCategoryRegisteredCounts(sessionRegistrations: RegistrationRecord[]) {
   const registeredByCategory = ([
     'ghef_medical',
     'ghef_paramedical',
