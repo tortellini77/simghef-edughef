@@ -61,6 +61,7 @@ export function Field({
   required = false,
   name,
   autoComplete,
+  placeholder,
   disabled = false,
 }: {
   label: string;
@@ -70,6 +71,7 @@ export function Field({
   required?: boolean;
   name?: string;
   autoComplete?: string;
+  placeholder?: string;
   disabled?: boolean;
 }) {
   return (
@@ -81,6 +83,7 @@ export function Field({
         value={value}
         required={required}
         autoComplete={autoComplete}
+        placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         className="input mt-2"
