@@ -7,7 +7,7 @@ import { QUALIOPI_INDICATORS_BY_CRITERION, QUALIOPI_SCOPE_OPTIONS } from '../../
 import { ActivityActorInput, generateServerProgramQuestionnaire, uploadServerAdminDocumentSource } from '../../../lib/api';
 import { createClientId } from '../../../lib/id';
 import { openQuestionnairePreviewWindow } from '../../../lib/printDocuments';
-import { MAX_GENERATED_QUESTION_COUNT } from '../../../lib/questionnaires';
+import { MAX_GENERATED_QUESTION_COUNT, parseImportedProgramQuestionnaire } from '../../../lib/questionnaires';
 import { getSiteVariantConfig } from '../../../lib/siteVariant';
 import {
   AdminSectionTabs,
@@ -378,18 +378,6 @@ function buildScenarioSourceTitle(fileName: string) {
   return compact || 'Scenario source';
 }
 
-function stripJsonCodeFence(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed.startsWith('```')) {
-    return trimmed;
-  }
-
-  return trimmed
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/, '')
-    .trim();
-}
-
 function getProgramQuestionnaireActivationLabel(
   stage: (typeof PROGRAM_QUESTIONNAIRE_STAGE_ORDER)[number],
   isActive: boolean
@@ -519,150 +507,6 @@ function parseProgramQuestionnaireComposition(
       freeTextCount,
     },
     total,
-  };
-}
-
-function parseImportedProgramQuestionnaire(
-  stage: (typeof PROGRAM_QUESTIONNAIRE_STAGE_ORDER)[number],
-  rawValue: string,
-  fallback: CandidateQuestionnaireDefinition
-): CandidateQuestionnaireDefinition {
-  const parsed = JSON.parse(stripJsonCodeFence(rawValue)) as unknown;
-  const candidate = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
-  const rawQuestions = Array.isArray(candidate.questions) ? candidate.questions : [];
-
-  const questions = rawQuestions
-    .map((item) => {
-      if (typeof item !== 'object' || item === null) {
-        return null;
-      }
-
-      const question = item as Record<string, unknown>;
-      const prompt = typeof question.prompt === 'string' ? question.prompt.trim() : '';
-      if (!prompt) {
-        return null;
-      }
-
-      const kind =
-        question.kind === 'text'
-          ? 'text'
-          : question.kind === 'multiple_choice'
-            ? 'multiple_choice'
-            : 'single_choice';
-      const evaluationMode =
-        kind !== 'text' && question.evaluationMode === 'knowledge_check'
-          ? 'knowledge_check'
-          : 'self_assessment';
-      const audience =
-        kind !== 'text' && evaluationMode === 'knowledge_check'
-          ? question.audience === 'medical' || question.audience === 'paramedical'
-            ? question.audience
-            : 'all'
-          : 'all';
-      const options =
-        kind !== 'text' && Array.isArray(question.options)
-          ? question.options
-              .map((option, optionIndex) => {
-                if (typeof option !== 'object' || option === null) {
-                  return null;
-                }
-
-                const candidateOption = option as Record<string, unknown>;
-                const label = typeof candidateOption.label === 'string' ? candidateOption.label.trim() : '';
-                if (!label) {
-                  return null;
-                }
-
-                const value =
-                  typeof candidateOption.value === 'string' && candidateOption.value.trim()
-                    ? candidateOption.value.trim()
-                    : `option_${optionIndex + 1}`;
-
-                return {
-                  id:
-                    typeof candidateOption.id === 'string' && candidateOption.id.trim()
-                      ? candidateOption.id.trim()
-                      : createProgramOptionId(),
-                  label,
-                  value,
-                  score:
-                    typeof candidateOption.score === 'number' && Number.isFinite(candidateOption.score)
-                      ? candidateOption.score
-                      : 0,
-                };
-              })
-              .filter((option): option is NonNullable<typeof option> => option !== null)
-          : [];
-
-      if (kind !== 'text' && options.length === 0) {
-        return null;
-      }
-
-      const rawCorrectOptionValue =
-        typeof question.correctOptionValue === 'string' ? question.correctOptionValue.trim() : '';
-      const correctOptionValue =
-        evaluationMode === 'knowledge_check' && kind === 'single_choice'
-          ? options.some((option) => option.value === rawCorrectOptionValue)
-            ? rawCorrectOptionValue
-            : options[0]?.value ?? ''
-          : '';
-      const correctOptionValues =
-        evaluationMode === 'knowledge_check' && kind === 'multiple_choice'
-          ? Array.from(
-              new Set(
-                (
-                  Array.isArray(question.correctOptionValues)
-                    ? question.correctOptionValues
-                    : rawCorrectOptionValue
-                      ? [rawCorrectOptionValue]
-                      : []
-                )
-                  .map((item) => (typeof item === 'string' ? item.trim() : ''))
-                  .filter((item) => item.length > 0 && options.some((option) => option.value === item))
-              )
-            )
-          : [];
-
-      return {
-        id:
-          typeof question.id === 'string' && question.id.trim()
-            ? question.id.trim()
-            : createProgramQuestionId(stage),
-        prompt,
-        description: typeof question.description === 'string' ? question.description.trim() : '',
-        kind,
-        evaluationMode,
-        audience,
-        required: question.required !== false,
-        placeholder: typeof question.placeholder === 'string' ? question.placeholder.trim() : '',
-        options,
-        correctOptionValue,
-        correctOptionValues,
-        correctionExplanation:
-          evaluationMode === 'knowledge_check' && typeof question.correctionExplanation === 'string'
-            ? question.correctionExplanation.trim()
-            : '',
-      };
-    })
-    .filter((question): question is NonNullable<typeof question> => question !== null);
-
-  if (questions.length === 0) {
-    throw new Error('Aucune question valide n’a été trouvée dans le JSON fourni.');
-  }
-
-  return {
-    stage,
-    enabled: candidate.enabled !== false,
-    title:
-      typeof candidate.title === 'string' && candidate.title.trim()
-        ? candidate.title.trim()
-        : fallback.title,
-    description:
-      typeof candidate.description === 'string' && candidate.description.trim()
-        ? candidate.description.trim()
-        : fallback.description,
-    scoringMode: candidate.scoringMode === 'sum' ? 'sum' : fallback.scoringMode,
-    questions,
   };
 }
 

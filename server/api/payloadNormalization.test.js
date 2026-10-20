@@ -249,6 +249,158 @@ test('normalizeTrainingProgramPayload preserves supported questionnaire configur
   });
 });
 
+test('normalizeTrainingProgramPayload defaults omitted questionnaire activation and audiences after serialization', () => {
+  const payload = payloadHelpers.normalizeTrainingProgramPayload({
+    id: 'program-questionnaire-characterization',
+    slug: 'programme-questionnaire-characterization',
+    title: 'Programme questionnaire caractérisation',
+    category: 'crisis',
+    qualiopiScope: 'continuous_training',
+    questionnaireOverrides: {
+      pre_test: {
+        stage: 'pre_test',
+        sourceMode: 'json_import',
+        definition: {
+          enabled: false,
+          title: 'Pré-test',
+          description: '',
+          scoringMode: 'none',
+          questions: [
+            {
+              id: 'pre-question',
+              prompt: 'Question pré-test',
+              kind: 'text',
+              evaluationMode: 'self_assessment',
+              required: false,
+              options: [],
+            },
+          ],
+        },
+      },
+      post_test: {
+        stage: 'post_test',
+        sourceMode: 'url',
+        externalUrl: 'https://example.test/post-test',
+      },
+      follow_up: {
+        title: 'Historique',
+        description: '',
+        questions: [
+          {
+            id: 'follow-up-question',
+            prompt: 'Question historique',
+            kind: 'text',
+            required: false,
+            options: [],
+          },
+        ],
+      },
+    },
+    sessions: [],
+  });
+
+  assert.deepEqual(payload?.questionnaireOverrides, {
+    pre_test: {
+      stage: 'pre_test',
+      isActive: true,
+      sourceMode: 'json_import',
+      externalUrl: undefined,
+      knowledgeAudiences: undefined,
+      definition: {
+        stage: 'pre_test',
+        enabled: false,
+        title: 'Pré-test',
+        description: '',
+        scoringMode: 'none',
+        questions: [
+          {
+            id: 'pre-question',
+            prompt: 'Question pré-test',
+            description: '',
+            kind: 'text',
+            evaluationMode: 'self_assessment',
+            audience: 'all',
+            required: false,
+            placeholder: '',
+            options: [],
+            correctOptionValue: undefined,
+            correctOptionValues: [],
+            correctionExplanation: '',
+          },
+        ],
+      },
+    },
+    post_test: {
+      stage: 'post_test',
+      isActive: true,
+      sourceMode: 'url',
+      externalUrl: 'https://example.test/post-test',
+      knowledgeAudiences: undefined,
+      definition: undefined,
+    },
+    follow_up: {
+      stage: 'follow_up',
+      isActive: true,
+      sourceMode: 'json_import',
+      externalUrl: undefined,
+      knowledgeAudiences: undefined,
+      definition: {
+        stage: 'follow_up',
+        enabled: true,
+        title: 'Historique',
+        description: '',
+        scoringMode: 'none',
+        questions: [
+          {
+            id: 'follow-up-question',
+            prompt: 'Question historique',
+            description: '',
+            kind: 'text',
+            evaluationMode: 'self_assessment',
+            audience: 'all',
+            required: false,
+            placeholder: '',
+            options: [],
+            correctOptionValue: undefined,
+            correctOptionValues: [],
+            correctionExplanation: '',
+          },
+        ],
+      },
+    },
+  });
+});
+
+test('normalizeTrainingProgramPayload preserves explicitly sent questionnaire activation and audiences', () => {
+  const payload = payloadHelpers.normalizeTrainingProgramPayload({
+    id: 'program-questionnaire-explicit',
+    slug: 'programme-questionnaire-explicit',
+    title: 'Programme questionnaire explicite',
+    category: 'crisis',
+    qualiopiScope: 'continuous_training',
+    questionnaireOverrides: {
+      pre_test: {
+        isActive: false,
+        sourceMode: 'url',
+        externalUrl: 'https://example.test/pre-test',
+        knowledgeAudiences: ['medical'],
+      },
+      post_test: {
+        isActive: true,
+        sourceMode: 'url',
+        externalUrl: 'https://example.test/post-test',
+        knowledgeAudiences: [],
+      },
+    },
+    sessions: [],
+  });
+
+  assert.equal(payload?.questionnaireOverrides.pre_test?.isActive, false);
+  assert.deepEqual(payload?.questionnaireOverrides.pre_test?.knowledgeAudiences, ['medical']);
+  assert.equal(payload?.questionnaireOverrides.post_test?.isActive, true);
+  assert.deepEqual(payload?.questionnaireOverrides.post_test?.knowledgeAudiences, []);
+});
+
 test('isCheckInJourneyComplete requires all critical answers to be present', () => {
   const completeRecord = {
     completionConfirmed: true,

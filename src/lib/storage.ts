@@ -6,6 +6,9 @@ import { countActiveRegistrationParticipants } from './registrationParticipants'
 import {
   AdminSession,
   AdminTemplates,
+  CandidateQuestionnaireDefinition,
+  CandidateQuestionnaireQuestion,
+  CandidateQuestionnaireStage,
   CheckInDraft,
   CheckInRecord,
   DocumentDeliveryLog,
@@ -16,6 +19,8 @@ import {
   DocumentTemplate,
   GeneratedDocumentAppearanceKind,
   ProgramDocumentAssignment,
+  ProgramQuestionnaireConfiguration,
+  ProgramQuestionnaireConfigStage,
   ProgramScenarioSource,
   QualiopiEvidenceItem,
   QualiopiEvidenceStatus,
@@ -755,9 +760,9 @@ function normalizeProgramQuestionnaireOptions(
 }
 
 function normalizeProgramQuestionnaireDefinition(
-  stage: 'pre_test' | 'post_test' | 'follow_up',
+  stage: ProgramQuestionnaireConfigStage,
   value: unknown
-) {
+): CandidateQuestionnaireDefinition {
   const fallback = defaultAdminTemplates.candidateQuestionnaires[stage];
   const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
   const questionsCandidate = Array.isArray(candidate.questions) ? candidate.questions : [];
@@ -773,7 +778,7 @@ function normalizeProgramQuestionnaireDefinition(
         : fallback.description,
     scoringMode: candidate.scoringMode === 'sum' ? 'sum' : fallback.scoringMode,
     questions: questionsCandidate
-      .map((item, index) => {
+      .map((item, index): CandidateQuestionnaireQuestion | null => {
         if (typeof item !== 'object' || item === null) {
           return null;
         }
@@ -882,10 +887,10 @@ function normalizeProgramQuestionnaireDefinition(
   };
 }
 
-function normalizeProgramQuestionnaireConfig(
-  stage: 'pre_test' | 'post_test' | 'follow_up',
+export function normalizeProgramQuestionnaireConfig(
+  stage: ProgramQuestionnaireConfigStage,
   value: unknown
-) {
+): ProgramQuestionnaireConfiguration | undefined {
   const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
   if (!candidate) {
     return undefined;
@@ -1142,9 +1147,9 @@ function normalizeAdminTemplates(templates: PersistedAdminTemplates | null): Adm
   };
 
   const normalizeCandidateQuestionnaireDefinition = (
-    stage: keyof AdminTemplates['candidateQuestionnaires'],
+    stage: CandidateQuestionnaireStage,
     value: unknown
-  ) => {
+  ): CandidateQuestionnaireDefinition => {
     const fallback = baseTemplates.candidateQuestionnaires[stage];
     const candidate = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
     const useUpdatedGenericSatisfaction =
@@ -1178,7 +1183,7 @@ function normalizeAdminTemplates(templates: PersistedAdminTemplates | null): Adm
       scaleStyle,
       scoringMode: candidate.scoringMode === 'sum' ? 'sum' : fallback.scoringMode,
       questions: questionsCandidate
-        .map((item, index) => {
+        .map((item, index): CandidateQuestionnaireQuestion | null => {
           if (typeof item !== 'object' || item === null) {
             return null;
           }
