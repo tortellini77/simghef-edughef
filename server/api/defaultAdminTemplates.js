@@ -319,6 +319,7 @@ const defaultCandidateQuestionnaires = {
   },
 };
 
+/** @type {import('../../src/types').AdminTemplates} */
 export const defaultAdminTemplates = {
   attendanceCertificate: '',
   attendanceSheetTemplate: '',

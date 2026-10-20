@@ -16,6 +16,8 @@ async function loadVariantModules(variant) {
   for (const [name, entry] of Object.entries({
     templates: 'src/lib/siteVariantTemplates.ts',
     formations: 'src/data/formations.ts',
+    catalog: 'src/lib/siteVariantCatalog.ts',
+    variant: 'src/lib/siteVariant.ts',
   })) {
     const outputDirectory = path.join(temporaryRoot, name);
     const result = spawnSync(
@@ -95,5 +97,44 @@ test('the legacy soirees variant uses the same current conference behavior', asy
     assert.equal(templates.resolveSiteHomeForCurrentVariant(customHome), customHome);
   } finally {
     await cleanup();
+  }
+});
+
+test('site variants preserve public catalog routes and the supplied catalog order', async () => {
+  const simghef = await loadVariantModules('simghef');
+  const conferences = await loadVariantModules('conferences');
+  const edughef = await loadVariantModules('edughef');
+
+  try {
+    const simghefProgram = { ...simghef.formations.seedPrograms[0], id: 'simghef-1', slug: 'simghef-1' };
+    const conferenceProgram = {
+      ...simghef.formations.seedPrograms[1],
+      id: 'conference-1',
+      slug: 'conference-1',
+      siteVariant: 'conferences',
+    };
+    const programs = [simghefProgram, conferenceProgram, { ...simghefProgram, id: 'simghef-2', slug: 'simghef-2' }];
+
+    assert.equal(simghef.variant.getSiteVariantConfig().variant, 'simghef');
+    assert.equal(simghef.variant.getPublicCatalogPath(), '/formations');
+    assert.equal(simghef.variant.getPublicCatalogDetailPath('simghef-1'), '/formation/simghef-1');
+    assert.deepEqual(
+      simghef.catalog.applyVariantPrograms(programs).map((program) => program.id),
+      ['simghef-1', 'simghef-2']
+    );
+
+    assert.equal(edughef.variant.getSiteVariantConfig().variant, 'edughef');
+    assert.equal(edughef.variant.getPublicCatalogPath(), '/formations');
+    assert.equal(edughef.variant.getPublicCatalogDetailPath('simghef-1'), '/formation/simghef-1');
+
+    assert.equal(conferences.variant.getSiteVariantConfig().variant, 'conferences');
+    assert.equal(conferences.variant.getPublicCatalogPath(), '/conferences');
+    assert.equal(conferences.variant.getPublicCatalogDetailPath('conference-1'), '/conference/conference-1');
+    assert.deepEqual(
+      conferences.catalog.applyVariantPrograms(programs).map((program) => program.id),
+      ['conference-1']
+    );
+  } finally {
+    await Promise.all([simghef.cleanup(), conferences.cleanup(), edughef.cleanup()]);
   }
 });

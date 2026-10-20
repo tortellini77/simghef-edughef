@@ -16,7 +16,16 @@ interface HeaderProps {
   onProfileChangeRequest?: () => void;
 }
 
-const NAV_ITEMS = [
+interface NavigationItem {
+  href: string;
+  label: string;
+  icon: typeof LayoutGrid;
+  isActive: (pathname: string) => boolean;
+  conferencesOnly?: boolean;
+  visibilityKey?: 'events';
+}
+
+const NAV_ITEMS: readonly NavigationItem[] = [
   {
     href: '/',
     label: 'Accueil',
@@ -49,7 +58,7 @@ const NAV_ITEMS = [
     isActive: (pathname: string) => pathname.startsWith('/evenements'),
     visibilityKey: 'events',
   },
-] as const;
+];
 
 export default function Header({ adminSession, userSession, templates, profile, onProfileChangeRequest }: HeaderProps) {
   const location = useLocation();

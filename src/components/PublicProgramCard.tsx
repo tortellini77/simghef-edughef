@@ -12,7 +12,7 @@ const CATEGORY_CONFIG: Record<TrainingCategory, { color: string; bg: string; dot
   regulatory: { color: 'text-amber-400', bg: 'bg-[var(--badge-warn-bg)] border-amber-500/20', dot: 'bg-amber-400' },
 };
 
-function normalizePublicTargets(value: TrainingProgram['publicTarget']) {
+function normalizePublicTargets(value: TrainingProgram['publicTarget'] | string | undefined) {
   if (Array.isArray(value)) {
     return value.map((entry) => entry.trim()).filter(Boolean);
   }

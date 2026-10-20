@@ -97,7 +97,7 @@ const topPracticalDetails = {
   handicapContact: 'Référent handicap à préciser selon le site accueillant la formation',
 };
 
-export const seedPrograms: TrainingProgram[] = [
+const seedProgramDefinitions: Array<Omit<TrainingProgram, 'isActive'>> = [
   {
     id: 'detresses-vitales-centre-medical-isole',
     slug: 'detresses-vitales-centre-medical-isole',
@@ -548,7 +548,9 @@ export const seedPrograms: TrainingProgram[] = [
       },
     ],
   },
-].map((program) => ({
+];
+
+export const seedPrograms: TrainingProgram[] = seedProgramDefinitions.map((program) => ({
   ...program,
   isActive: true,
 }));
