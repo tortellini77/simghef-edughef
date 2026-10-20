@@ -17,10 +17,14 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function mergeUncustomizedFields<T extends Record<string, unknown>>(current: T, baseline: T, variant: T): T {
-  const next = { ...current } as T;
+function getObjectKeys<T extends object>(value: T): Array<keyof T> {
+  return Object.keys(value) as Array<keyof T>;
+}
 
-  for (const key of Object.keys(variant) as Array<keyof T>) {
+function mergeUncustomizedFields<T extends object>(current: T, baseline: T, variant: T): T {
+  const next = { ...current };
+
+  for (const key of getObjectKeys(variant)) {
     if (JSON.stringify(current[key]) === JSON.stringify(baseline[key])) {
       next[key] = clone(variant[key]);
     }
@@ -45,6 +49,61 @@ function containsConferenceMarkers(value: string) {
     normalized.includes('thematique a venir')
   );
 }
+
+type SiteHomeTextField = {
+  [Field in keyof SiteHomeSettings]: SiteHomeSettings[Field] extends string ? Field : never;
+}[keyof SiteHomeSettings];
+
+const HISTORICAL_SITE_HOME_MARKER_FIELDS: SiteHomeTextField[] = [
+  'heroBadge',
+  'heroTitle',
+  'heroTitleLine1',
+  'heroTitleLine2',
+  'heroSubtitle',
+  'domainsTitle',
+  'whyTitle',
+  'whyDescription',
+  'experienceTitle',
+  'experienceDescription',
+  'experienceDescriptionSecondary',
+  'experienceBadgeText',
+  'contactTitle',
+  'contactDescription',
+  'legalEntityName',
+];
+
+const SITE_HOME_TEXT_FIELDS: SiteHomeTextField[] = [
+  'heroBadge',
+  'heroTitle',
+  'heroTitleLine1',
+  'heroTitleLine1Highlight',
+  'heroTitleLine2',
+  'heroTitleLine2Highlight',
+  'heroSubtitle',
+  'domainsEyebrow',
+  'domainsTitle',
+  'whyEyebrow',
+  'whyTitle',
+  'whyDescription',
+  'experienceEyebrow',
+  'experienceTitle',
+  'experienceDescription',
+  'experienceDescriptionSecondary',
+  'experienceBadgeEyebrow',
+  'experienceBadgeText',
+  'contactEyebrow',
+  'contactTitle',
+  'contactDescription',
+  'contactEmail',
+  'contactPhone',
+  'legalEntityName',
+  'legalEntityAddress',
+  'legalPublicationDirector',
+  'legalHostingProvider',
+  'legalHostingAddress',
+  'legalHostingPhone',
+  'legalPrivacyEmail',
+];
 
 function buildConferencesSiteHomeDefault(): SiteHomeSettings {
   const next = clone(defaultSiteHome);
@@ -104,27 +163,12 @@ export function resolveSiteHomeForCurrentVariant(siteHome?: SiteHomeSettings | n
 
   return clone(defaultSiteHome);
 
-  const suspectSiteHomeFields: Array<keyof SiteHomeSettings> = [
-    'heroBadge',
-    'heroTitle',
-    'heroTitleLine1',
-    'heroTitleLine2',
-    'heroSubtitle',
-    'domainsTitle',
-    'whyTitle',
-    'whyDescription',
-    'experienceTitle',
-    'experienceDescription',
-    'experienceDescriptionSecondary',
-    'experienceBadgeText',
-    'contactTitle',
-    'contactDescription',
-    'legalEntityName',
-  ];
+  // Historical migration intentionally remains unreachable to preserve the current runtime behavior.
+  const historicalSiteHome = siteHome ?? fallback;
 
   if (
-    suspectSiteHomeFields.some((field) => {
-      const value = siteHome[field];
+    HISTORICAL_SITE_HOME_MARKER_FIELDS.some((field) => {
+      const value = historicalSiteHome[field];
       return typeof value === 'string' && containsConferenceMarkers(value);
     })
   ) {
@@ -132,41 +176,9 @@ export function resolveSiteHomeForCurrentVariant(siteHome?: SiteHomeSettings | n
   }
 
   const conferencesDefault = buildConferencesSiteHomeDefault();
-  const next = clone(siteHome);
-  const textFields: Array<keyof SiteHomeSettings> = [
-    'heroBadge',
-    'heroTitle',
-    'heroTitleLine1',
-    'heroTitleLine1Highlight',
-    'heroTitleLine2',
-    'heroTitleLine2Highlight',
-    'heroSubtitle',
-    'domainsEyebrow',
-    'domainsTitle',
-    'whyEyebrow',
-    'whyTitle',
-    'whyDescription',
-    'experienceEyebrow',
-    'experienceTitle',
-    'experienceDescription',
-    'experienceDescriptionSecondary',
-    'experienceBadgeEyebrow',
-    'experienceBadgeText',
-    'contactEyebrow',
-    'contactTitle',
-    'contactDescription',
-    'contactEmail',
-    'contactPhone',
-    'legalEntityName',
-    'legalEntityAddress',
-    'legalPublicationDirector',
-    'legalHostingProvider',
-    'legalHostingAddress',
-    'legalHostingPhone',
-    'legalPrivacyEmail',
-  ];
+  const next = clone(historicalSiteHome);
 
-  for (const field of textFields) {
+  for (const field of SITE_HOME_TEXT_FIELDS) {
     const currentValue = next[field];
     const conferenceValue = conferencesDefault[field];
     const defaultValue = defaultSiteHome[field];
@@ -176,7 +188,7 @@ export function resolveSiteHomeForCurrentVariant(siteHome?: SiteHomeSettings | n
       typeof defaultValue === 'string' &&
       normalizeComparableText(currentValue) === normalizeComparableText(conferenceValue)
     ) {
-      next[field] = defaultValue as SiteHomeSettings[typeof field];
+      next[field] = defaultValue;
     }
   }
 
