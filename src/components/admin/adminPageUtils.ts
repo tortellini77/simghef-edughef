@@ -28,6 +28,8 @@ import {
   DOCUMENT_SUBCATEGORY_LABELS,
   MailJobRecord,
   ProgramDocumentAssignment,
+  ProgramQuestionnaireConfigStage,
+  ProgramQuestionnaireOverrides,
   QUALIOPI_EVIDENCE_STATUS_LABELS,
   QualiopiEvidenceStatus,
   QualiopiEvidenceSuggestion,
@@ -114,6 +116,12 @@ export const DOCUMENT_STAGE_ORDER: DocumentLifecycleStage[] = [
   'before_training',
   'day_of_training',
   'after_training',
+];
+
+const PROGRAM_QUESTIONNAIRE_CONFIG_STAGES: ProgramQuestionnaireConfigStage[] = [
+  'pre_test',
+  'post_test',
+  'follow_up',
 ];
 
 export const VISITOR_CATEGORY_ORDER: VisitorCategory[] = [
@@ -735,6 +743,85 @@ export function buildDocumentForm(document: DocumentTemplate): DocumentFormState
   };
 }
 
+function buildProgramQuestionnaireOverrides(
+  questionnaireOverrides: ProgramFormState['questionnaireOverrides']
+): ProgramQuestionnaireOverrides {
+  const serializedOverrides: ProgramQuestionnaireOverrides = {};
+
+  PROGRAM_QUESTIONNAIRE_CONFIG_STAGES.forEach((stage) => {
+    const questionnaire = questionnaireOverrides[stage];
+    if (!questionnaire) {
+      return;
+    }
+
+    const commonConfiguration = {
+      stage,
+      isActive: questionnaire.isActive !== false,
+      knowledgeAudiences: Array.isArray(questionnaire.knowledgeAudiences)
+        ? [...questionnaire.knowledgeAudiences]
+        : undefined,
+    };
+    const normalizedExternalUrl = questionnaire.externalUrl?.trim() || undefined;
+
+    if (questionnaire.sourceMode === 'url') {
+      if (normalizedExternalUrl) {
+        serializedOverrides[stage] = {
+          ...commonConfiguration,
+          sourceMode: 'url',
+          externalUrl: normalizedExternalUrl,
+        };
+      }
+      return;
+    }
+
+    if (!questionnaire.definition || questionnaire.definition.questions.length === 0) {
+      return;
+    }
+
+    serializedOverrides[stage] = {
+      ...commonConfiguration,
+      sourceMode: questionnaire.sourceMode,
+      definition: {
+        ...questionnaire.definition,
+        title:
+          questionnaire.definition.title.trim() ||
+          (stage === 'pre_test'
+            ? 'Pré-test spécifique'
+            : stage === 'post_test'
+              ? 'Post-test spécifique'
+              : 'Questionnaire J+90 spécifique'),
+        description: questionnaire.definition.description.trim(),
+        questions: questionnaire.definition.questions.map((question, questionIndex) => ({
+          ...question,
+          id: question.id || `${stage}-question-${questionIndex + 1}`,
+          prompt: question.prompt.trim(),
+          description: question.description?.trim() || '',
+          placeholder: question.placeholder?.trim() || '',
+          correctOptionValue: question.correctOptionValue?.trim() || undefined,
+          correctOptionValues: Array.isArray(question.correctOptionValues)
+            ? Array.from(
+                new Set(
+                  question.correctOptionValues
+                    .map((value) => value.trim())
+                    .filter((value) => value.length > 0)
+                )
+              )
+            : [],
+          correctionExplanation: question.correctionExplanation?.trim() || '',
+          options: question.options.map((option, optionIndex) => ({
+            ...option,
+            id: option.id || `${stage}-option-${questionIndex + 1}-${optionIndex + 1}`,
+            label: option.label.trim(),
+            value: option.value.trim() || option.id,
+          })),
+        })),
+      },
+    };
+  });
+
+  return serializedOverrides;
+}
+
 export function getResolvedDocumentOutputActions(form: DocumentFormState) {
   const mergeFields = splitListValues(form.sourceMergeFields);
   const shouldGeneratePdf =
@@ -847,77 +934,7 @@ export function buildProgramFromForm(programForm: ProgramFormState): TrainingPro
           size: source.sourceFile.size,
         },
       })),
-    questionnaireOverrides: Object.fromEntries(
-      Object.entries(programForm.questionnaireOverrides)
-        .flatMap(([stage, questionnaire]) => {
-          if (!questionnaire) {
-            return [];
-          }
-
-          const normalizedExternalUrl = questionnaire.externalUrl?.trim() || undefined;
-          if (questionnaire.sourceMode === 'url') {
-            return normalizedExternalUrl
-              ? [
-                  [
-                    stage,
-                    {
-                      stage,
-                      sourceMode: 'url',
-                      externalUrl: normalizedExternalUrl,
-                    },
-                  ],
-                ]
-              : [];
-          }
-
-          if (!questionnaire.definition || questionnaire.definition.questions.length === 0) {
-            return [];
-          }
-
-          return [[
-          stage,
-          {
-            stage,
-            sourceMode: questionnaire.sourceMode,
-            definition: {
-              ...questionnaire.definition,
-              title:
-                questionnaire.definition.title.trim() ||
-                (stage === 'pre_test'
-                  ? 'Pré-test spécifique'
-                  : stage === 'post_test'
-                    ? 'Post-test spécifique'
-                    : 'Questionnaire J+90 spécifique'),
-              description: questionnaire.definition.description.trim(),
-              questions: questionnaire.definition.questions.map((question, questionIndex) => ({
-                ...question,
-                id: question.id || `${stage}-question-${questionIndex + 1}`,
-                prompt: question.prompt.trim(),
-                description: question.description?.trim() || '',
-                placeholder: question.placeholder?.trim() || '',
-                correctOptionValue: question.correctOptionValue?.trim() || undefined,
-                correctOptionValues: Array.isArray(question.correctOptionValues)
-                  ? Array.from(
-                      new Set(
-                        question.correctOptionValues
-                          .map((value) => value.trim())
-                          .filter((value) => value.length > 0)
-                      )
-                    )
-                  : [],
-                correctionExplanation: question.correctionExplanation?.trim() || '',
-                options: question.options.map((option, optionIndex) => ({
-                  ...option,
-                  id: option.id || `${stage}-option-${questionIndex + 1}-${optionIndex + 1}`,
-                  label: option.label.trim(),
-                  value: option.value.trim() || option.id,
-                })),
-              })),
-            },
-          },
-        ]];
-        })
-    ) as ProgramFormState['questionnaireOverrides'],
+    questionnaireOverrides: buildProgramQuestionnaireOverrides(programForm.questionnaireOverrides),
     questionnaireMailSettings: {
       sendPreTestCorrectionEmail: programForm.questionnaireMailSettings.sendPreTestCorrectionEmail === true,
       preTestCorrectionDeliveryTiming:

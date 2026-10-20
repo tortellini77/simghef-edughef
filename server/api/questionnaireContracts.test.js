@@ -4,6 +4,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { createQuestionnaireGenerationService } from './questionnaireGenerationService.js';
+import { createServerBusinessHelpers } from './serverBusinessService.js';
 
 const projectRoot = path.resolve(import.meta.dirname, '../..');
 const viteBin = path.join(projectRoot, 'node_modules/vite/bin/vite.js');
@@ -286,7 +288,7 @@ test('historical questionnaire templates remain readable and save without losing
   }
 });
 
-test('program serialization currently omits override activation and knowledge audiences', async () => {
+test('program serialization preserves activation and knowledge audiences for every source mode', async () => {
   const { module, cleanup } = await loadSourceModule('src/components/admin/adminPageUtils.ts');
 
   try {
@@ -324,6 +326,29 @@ test('program serialization currently omits override activation and knowledge au
         externalUrl: ' https://example.test/post-test ',
         knowledgeAudiences: [],
       },
+      follow_up: {
+        stage: 'follow_up',
+        isActive: true,
+        sourceMode: 'ai_generated',
+        knowledgeAudiences: ['paramedical'],
+        definition: {
+          stage: 'follow_up',
+          enabled: true,
+          title: 'Suivi généré',
+          description: '',
+          scoringMode: 'none',
+          questions: [
+            {
+              id: 'follow-up-question',
+              prompt: 'Question de suivi',
+              kind: 'text',
+              evaluationMode: 'self_assessment',
+              required: false,
+              options: [],
+            },
+          ],
+        },
+      },
     };
 
     const serialized = module.buildProgramFromForm(form);
@@ -331,35 +356,83 @@ test('program serialization currently omits override activation and knowledge au
     assert.equal(serialized.questionnaireOverrides.pre_test.sourceMode, 'json_import');
     assert.equal(serialized.questionnaireOverrides.pre_test.definition.enabled, false);
     assert.equal(serialized.questionnaireOverrides.post_test.externalUrl, 'https://example.test/post-test');
-    assert.equal(Object.hasOwn(serialized.questionnaireOverrides.pre_test, 'isActive'), false);
-    assert.equal(Object.hasOwn(serialized.questionnaireOverrides.pre_test, 'knowledgeAudiences'), false);
-    assert.equal(Object.hasOwn(serialized.questionnaireOverrides.post_test, 'isActive'), false);
-    assert.equal(Object.hasOwn(serialized.questionnaireOverrides.post_test, 'knowledgeAudiences'), false);
+    assert.equal(serialized.questionnaireOverrides.pre_test.isActive, false);
+    assert.deepEqual(serialized.questionnaireOverrides.pre_test.knowledgeAudiences, ['medical']);
+    assert.equal(serialized.questionnaireOverrides.post_test.isActive, true);
+    assert.deepEqual(serialized.questionnaireOverrides.post_test.knowledgeAudiences, []);
+    assert.equal(serialized.questionnaireOverrides.follow_up.sourceMode, 'ai_generated');
+    assert.equal(serialized.questionnaireOverrides.follow_up.isActive, true);
+    assert.deepEqual(serialized.questionnaireOverrides.follow_up.knowledgeAudiences, ['paramedical']);
+
+    const resavedForm = module.createInitialProgramForm();
+    resavedForm.id = serialized.id;
+    resavedForm.title = serialized.title;
+    resavedForm.questionnaireOverrides = serialized.questionnaireOverrides;
+    const resaved = module.buildProgramFromForm(resavedForm);
+
+    assert.deepEqual(resaved.questionnaireOverrides, serialized.questionnaireOverrides);
   } finally {
     await cleanup();
   }
 });
 
-test('a persisted inactive override removes its Jour J step, while an omitted flag leaves it active', async () => {
-  const { module, cleanup } = await loadSourceModule('src/lib/checkInJourney.ts');
+test('historical questionnaire fields keep their defaults when a program is saved again', async () => {
+  const { module, cleanup } = await loadSourceModule('src/components/admin/adminPageUtils.ts');
+
+  try {
+    const form = module.createInitialProgramForm();
+    form.title = 'Programme historique';
+    form.questionnaireOverrides = {
+      pre_test: {
+        stage: 'pre_test',
+        sourceMode: 'url',
+        externalUrl: 'https://example.test/historical',
+      },
+    };
+
+    const serialized = module.buildProgramFromForm(form);
+    const persisted = JSON.parse(JSON.stringify(serialized.questionnaireOverrides));
+
+    assert.equal(persisted.pre_test.isActive, true);
+    assert.equal(Object.hasOwn(persisted.pre_test, 'knowledgeAudiences'), false);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('a questionnaire disabled in the form remains absent from the Jour J journey after serialization', async () => {
+  const { module: formModule, cleanup: cleanupForm } = await loadSourceModule(
+    'src/components/admin/adminPageUtils.ts'
+  );
+  const { module: journeyModule, cleanup: cleanupJourney } = await loadSourceModule('src/lib/checkInJourney.ts');
   const baseProgram = {
-    checkInJourneySteps: module.createDefaultCheckInJourneySteps(),
+    checkInJourneySteps: journeyModule.createDefaultCheckInJourneySteps(),
     documentAssignments: [],
     sessions: [],
   };
 
   try {
-    const inactiveJourney = module.buildCheckInJourney(
+    const form = formModule.createInitialProgramForm();
+    form.title = 'Programme sans pré-test';
+    form.questionnaireOverrides = {
+      pre_test: {
+        stage: 'pre_test',
+        isActive: false,
+        sourceMode: 'url',
+        externalUrl: 'https://example.test/pre-test',
+        knowledgeAudiences: ['medical'],
+      },
+    };
+    const serialized = formModule.buildProgramFromForm(form);
+    const inactiveJourney = journeyModule.buildCheckInJourney(
       {
         ...baseProgram,
-        questionnaireOverrides: {
-          pre_test: { isActive: false },
-        },
+        questionnaireOverrides: serialized.questionnaireOverrides,
       },
       undefined,
       { documents: [] }
     );
-    const defaultedJourney = module.buildCheckInJourney(
+    const defaultedJourney = journeyModule.buildCheckInJourney(
       {
         ...baseProgram,
         questionnaireOverrides: {
@@ -373,6 +446,137 @@ test('a persisted inactive override removes its Jour J step, while an omitted fl
     assert.equal(inactiveJourney.some((step) => step.fixedStep === 'pre-test'), false);
     assert.equal(defaultedJourney.some((step) => step.fixedStep === 'pre-test'), true);
   } finally {
-    await cleanup();
+    await cleanupForm();
+    await cleanupJourney();
+  }
+});
+
+test('program persistence stores and reloads questionnaire activation and audiences unchanged', async () => {
+  let storedQuestionnaireOverrides = null;
+  const client = {
+    async query(sql, params = []) {
+      const normalizedSql = sql.replace(/\s+/g, ' ').trim();
+      if (normalizedSql.startsWith('insert into training_programs')) {
+        storedQuestionnaireOverrides = JSON.parse(params[35]);
+        return { rowCount: 1, rows: [] };
+      }
+      if (normalizedSql.startsWith('delete from training_sessions')) {
+        return { rowCount: 0, rows: [] };
+      }
+      if (normalizedSql.startsWith('select * from training_programs')) {
+        return {
+          rowCount: 1,
+          rows: [
+            {
+              id: 'program-persistence',
+              title: 'Programme persistance',
+              questionnaire_overrides: storedQuestionnaireOverrides,
+            },
+          ],
+        };
+      }
+      if (normalizedSql.includes('from training_sessions sessions')) {
+        return { rowCount: 0, rows: [] };
+      }
+      throw new Error(`Unexpected query: ${normalizedSql}`);
+    },
+  };
+  const { upsertProgramWithSessions } = createServerBusinessHelpers({
+    asTrimmedString: (value) => (typeof value === 'string' ? value.trim() : ''),
+    normalizeProgramRow: (row, sessions) => ({
+      id: row.id,
+      title: row.title,
+      questionnaireOverrides: row.questionnaire_overrides,
+      sessions,
+    }),
+  });
+  const questionnaireOverrides = {
+    pre_test: {
+      stage: 'pre_test',
+      isActive: false,
+      sourceMode: 'url',
+      externalUrl: 'https://example.test/pre-test',
+      knowledgeAudiences: ['medical'],
+    },
+    post_test: {
+      stage: 'post_test',
+      isActive: true,
+      sourceMode: 'url',
+      externalUrl: 'https://example.test/post-test',
+      knowledgeAudiences: [],
+    },
+  };
+
+  const reloaded = await upsertProgramWithSessions(
+    client,
+    {
+      id: 'program-persistence',
+      slug: 'program-persistence',
+      title: 'Programme persistance',
+      heroImageUrl: '',
+      questionnaireOverrides,
+      sessions: [],
+    },
+    { transactionStarted: true }
+  );
+
+  assert.deepEqual(storedQuestionnaireOverrides, questionnaireOverrides);
+  assert.deepEqual(reloaded.questionnaireOverrides, questionnaireOverrides);
+});
+
+test('questionnaire generation uses the audience configuration reloaded from persistence', async () => {
+  const previousOpenAiKey = process.env.OPENAI_API_KEY;
+  const previousGeminiKey = process.env.GEMINI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+
+  try {
+    const { generateProgramQuestionnaire } = createQuestionnaireGenerationService({});
+    const persistedProgram = {
+      title: 'Programme ciblé',
+      objectives: ['Adapter les priorités au public'],
+      publicTarget: ['Professionnels médicaux'],
+      scenarioSources: [],
+      questionnaireOverrides: {
+        pre_test: {
+          stage: 'pre_test',
+          isActive: true,
+          sourceMode: 'json_import',
+          knowledgeAudiences: ['medical'],
+        },
+      },
+    };
+    const result = await generateProgramQuestionnaire(
+      { query: async () => ({ rowCount: 0, rows: [] }) },
+      {
+        program: persistedProgram,
+        stage: 'pre_test',
+        questionCount: 6,
+        composition: {
+          selfAssessmentCount: 1,
+          knowledgeQuestionCount: 4,
+          freeTextCount: 1,
+        },
+        knowledgeAudiences: persistedProgram.questionnaireOverrides.pre_test.knowledgeAudiences,
+      }
+    );
+    const knowledgeAudiences = result.questionnaire.questions
+      .filter((question) => question.evaluationMode === 'knowledge_check')
+      .map((question) => question.audience);
+
+    assert.equal(result.generator, 'fallback');
+    assert.ok(knowledgeAudiences.includes('medical'));
+    assert.equal(knowledgeAudiences.includes('paramedical'), false);
+  } finally {
+    if (previousOpenAiKey === undefined) {
+      delete process.env.OPENAI_API_KEY;
+    } else {
+      process.env.OPENAI_API_KEY = previousOpenAiKey;
+    }
+    if (previousGeminiKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = previousGeminiKey;
+    }
   }
 });

@@ -249,7 +249,7 @@ test('normalizeTrainingProgramPayload preserves supported questionnaire configur
   });
 });
 
-test('normalizeTrainingProgramPayload defaults omitted questionnaire activation and audiences after serialization', () => {
+test('normalizeTrainingProgramPayload preserves historical defaults when questionnaire fields are omitted', () => {
   const payload = payloadHelpers.normalizeTrainingProgramPayload({
     id: 'program-questionnaire-characterization',
     slug: 'programme-questionnaire-characterization',

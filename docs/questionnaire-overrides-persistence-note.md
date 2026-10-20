@@ -1,6 +1,10 @@
 # Persistance des personnalisations de questionnaires
 
-## Comportement actuel
+## Statut
+
+L'anomalie décrite ci-dessous a été corrigée dans le lot QP-1. La description du comportement défectueux est conservée pour expliquer les tests de non-régression et la compatibilité historique.
+
+## Comportement antérieur
 
 L'interface d'administration manipule, pour chaque entrée de `questionnaireOverrides`, les champs `isActive` et `knowledgeAudiences`. Ils sont présents lors de la création d'une configuration, conservés dans l'état du formulaire et restaurés lors du chargement d'un programme.
 
@@ -26,14 +30,22 @@ Les programmes historiques qui ne possèdent pas ces champs conservent leur comp
 
 ## Tests de caractérisation
 
-Les tests de `server/api/questionnaireContracts.test.js` démontrent que `buildProgramFromForm` omet actuellement les deux champs et qu'un `isActive: false` persistant retire bien l'étape Jour J, tandis qu'une valeur absente la laisse active.
+Les tests de `server/api/questionnaireContracts.test.js` vérifient désormais que `buildProgramFromForm` conserve les deux champs pour les sources URL, importées et générées, y compris après une nouvelle sauvegarde. Ils vérifient aussi qu'un `isActive: false` conservé retire bien l'étape Jour J, tandis qu'une valeur historiquement absente garde le comportement actif par défaut.
 
 Les tests de `server/api/payloadNormalization.test.js` démontrent que le backend applique les valeurs par défaut lorsque les champs sont absents et conserve correctement `false`, une audience renseignée et un tableau vide lorsqu'ils sont explicitement transmis.
 
-Ces tests décrivent le comportement actuel. Ils ne constituent pas une validation du comportement souhaité.
+Un test de persistance avec un client SQL contrôlé vérifie également la valeur JSON transmise à la requête d'écriture et sa relecture, sans modifier une base PostgreSQL.
 
-## Correction fonctionnelle proposée
+Les contrôles QP-1 exécutés comprennent le rapport TypeScript, ESLint, les tests serveur complets, le build Vite et `git diff --check`. Les tests serveur couvrent aussi la conservation des audiences lors d'une génération de questionnaire sans appel à un fournisseur IA externe.
 
-Un lot distinct devra faire évoluer `buildProgramFromForm` afin de sérialiser explicitement `isActive` et `knowledgeAudiences` pour chaque mode de source. La correction devra remplacer le contrat actuellement incohérent par un helper typé et vérifier le parcours complet : formulaire, payload, normalisation serveur, persistance, relecture, parcours Jour J et génération de questionnaires.
+## Correction appliquée
 
-Cette correction devra préserver les valeurs par défaut des programmes historiques dont les champs sont réellement absents. Elle n'est pas incluse dans TS-3C4.
+`buildProgramFromForm` sérialise explicitement `isActive` et `knowledgeAudiences` pour chaque mode de source au moyen d'un helper typé. Les valeurs `false`, `true`, `[]` et les audiences renseignées sont conservées jusqu'au backend, dans la représentation JSON persistée et lors de la relecture.
+
+Pour une configuration historique sans `isActive`, la sauvegarde conserve le comportement actif par défaut. Une absence de `knowledgeAudiences` reste une absence de ciblage explicite ; elle n'est pas transformée en tableau vide.
+
+## Limite de validation avant déploiement
+
+Aucun test PostgreSQL réel n'a été exécuté dans QP-1 et aucune donnée locale ou distante n'a été modifiée. Le test de persistance utilise un client SQL contrôlé qui reproduit l'écriture JSON et la relecture effectuées par `upsertProgramWithSessions`.
+
+Avant un déploiement en production, une validation sur une base PostgreSQL locale ou éphémère devra confirmer, dans une transaction dédiée et réversible, la sauvegarde puis la relecture de configurations désactivées, d'audiences ciblées et d'un tableau d'audiences vide. Aucun changement de schéma ni migration n'est nécessaire pour cette correction.

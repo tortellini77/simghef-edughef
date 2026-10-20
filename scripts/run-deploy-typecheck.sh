@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly KNOWN_TYPESCRIPT_DIAGNOSTIC_COUNT=45
-readonly KNOWN_TYPESCRIPT_DIAGNOSTIC_FINGERPRINT='cc41c094d14924399a1afef386d6184a6ada55681e294e19e59efc70bdbdbcbb'
+readonly KNOWN_TYPESCRIPT_DIAGNOSTIC_COUNT=44
+readonly KNOWN_TYPESCRIPT_DIAGNOSTIC_FINGERPRINT='48a4cf26a512187c7aefcf0cb3cf5f57fdc7da16968aed73fd2b561df4084a72'
 
 report_log="$(mktemp)"
 cleanup() {
