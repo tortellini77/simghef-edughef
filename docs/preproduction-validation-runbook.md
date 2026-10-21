@@ -57,6 +57,21 @@ politique par ressource avant l'exposition préproduction.
 
 ## Migration PostgreSQL isolée
 
+Le dépôt fournit `scripts/validate-isolated-postgres-migrations.sh`. Il refuse
+de s'exécuter sans `ALLOW_EPHEMERAL_POSTGRES_TESTS=yes`, sans une URL
+localhost, ou si le nom de la base ne commence pas par `simghef_preprod_` ou
+`simghef_test_`. Exemple, uniquement après création explicite d'une base
+jetable :
+
+```bash
+TEST_DATABASE_URL='postgresql://…@127.0.0.1:5432/simghef_preprod_validation' \
+ALLOW_EPHEMERAL_POSTGRES_TESTS=yes \
+scripts/validate-isolated-postgres-migrations.sh
+```
+
+Le script applique et enregistre 035 à 038. Il ne crée pas de base et ne
+remplace pas les assertions fonctionnelles détaillées ci-dessous.
+
 1. Créer une base PostgreSQL vide dédiée et appliquer le schéma/migrations
    selon la stratégie de l'environnement, avec `psql -v ON_ERROR_STOP=1`.
 2. Vérifier que les doublons de préfixes `029` et `030` sont identifiés par
