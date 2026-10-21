@@ -1783,12 +1783,13 @@ export function createServerBusinessHelpers(deps) {
         insert into uploaded_assets (
           id,
           storage_kind,
+          document_visibility,
           file_name,
           mime_type,
           size_bytes,
           binary_data
         )
-        values ($1, 'document_source', $2, $3, $4, $5)
+        values ($1, 'document_source', 'admin_private', $2, $3, $4, $5)
       `,
       [assetId, sourceFile.fileName, mimeType, parsed.buffer.length, parsed.buffer]
     );

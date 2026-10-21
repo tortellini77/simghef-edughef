@@ -880,6 +880,7 @@ registerTemplateRoutes(app, {
   appendActivityLog,
   normalizeQualiopiEvidenceItemsPayload,
   requireAdminSessionContext,
+  resolveUserSessionFromRequest,
   generateProgramQuestionnaire,
   generateAiInsights,
   generateCandidateImprovementActions,

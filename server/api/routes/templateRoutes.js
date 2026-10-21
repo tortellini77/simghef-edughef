@@ -73,19 +73,39 @@ function buildUploadedAssetUrl(assetId) {
   return assetId ? `/api/uploads/${assetId}` : '';
 }
 
-// These assets are deliberately rendered by public pages or the public Jour J
-// display. Every other storage kind is private by default and requires the
-// existing back-office session check on each download.
+// Storage kind is not a visibility policy. In particular, document_source can
+// hold pedagogical or administrative material and must be classified per row.
 export function isPublicUploadedAssetStorageKind(storageKind) {
   const normalizedKind = asTrimmedString(storageKind);
   return (
-    normalizedKind === 'document_source' ||
     normalizedKind === 'live_media_source' ||
     normalizedKind === 'checkin_welcome_logo' ||
     normalizedKind === 'program_hero' ||
     normalizedKind.startsWith('site_media_') ||
     normalizedKind.startsWith('site_event_')
   );
+}
+
+const DOCUMENT_VISIBILITIES = new Set(['public', 'training_private', 'admin_private']);
+
+export function normalizeDocumentVisibilityInput(input = {}, fallback = 'admin_private') {
+  const visibility = asTrimmedString(input.visibility) || fallback;
+  const trainingProgramId = asTrimmedString(input.trainingProgramId);
+  const trainingSessionId = asTrimmedString(input.trainingSessionId);
+
+  if (!DOCUMENT_VISIBILITIES.has(visibility)) {
+    return { error: 'document_visibility_invalid' };
+  }
+
+  if (visibility === 'training_private' && !trainingProgramId && !trainingSessionId) {
+    return { error: 'training_document_context_required' };
+  }
+
+  if (visibility !== 'training_private' && (trainingProgramId || trainingSessionId)) {
+    return { error: 'training_document_context_not_allowed' };
+  }
+
+  return { visibility, trainingProgramId, trainingSessionId };
 }
 
 const pendingTemplateSourceUploads = new Map();
@@ -718,10 +738,100 @@ export default function registerTemplateRoutes(app, deps) {
     appendActivityLog,
     normalizeQualiopiEvidenceItemsPayload,
     requireAdminSessionContext,
+    resolveAdminSessionFromRequest,
+    resolveUserSessionFromRequest,
     generateProgramQuestionnaire,
     generateAiInsights,
     generateCandidateImprovementActions,
   } = deps;
+
+  async function resolveTrainingDocumentContext(input) {
+    let trainingProgramId = input.trainingProgramId;
+    const trainingSessionId = input.trainingSessionId;
+
+    if (!trainingSessionId) {
+      return { trainingProgramId, trainingSessionId: '' };
+    }
+
+    const sessionResult = await pool.query(
+      'select program_id from training_sessions where id = $1 limit 1',
+      [trainingSessionId]
+    );
+    if (sessionResult.rowCount === 0) {
+      return { error: 'training_session_not_found' };
+    }
+
+    const sessionProgramId = sessionResult.rows[0].program_id;
+    if (trainingProgramId && trainingProgramId !== sessionProgramId) {
+      return { error: 'training_document_context_mismatch' };
+    }
+
+    trainingProgramId = sessionProgramId;
+    return { trainingProgramId, trainingSessionId };
+  }
+
+  async function resolveDocumentUploadClassification(req) {
+    const normalized = normalizeDocumentVisibilityInput({
+      visibility: req.headers['x-document-visibility'],
+      trainingProgramId: req.headers['x-training-program-id'],
+      trainingSessionId: req.headers['x-training-session-id'],
+    });
+    if (normalized.error) return normalized;
+    return resolveTrainingDocumentContext(normalized);
+  }
+
+  async function authorizeTrainingDocumentDownload(req, res, asset) {
+    const userContext = await resolveUserSessionFromRequest(req);
+    if (!userContext) {
+      res.status(401).json({ ok: false, error: 'authentication_required', message: 'Authentification requise pour ce document.' });
+      return false;
+    }
+
+    const userId = userContext.session.userId;
+    const email = asTrimmedString(userContext.account?.email).toLowerCase();
+    const accountRole = asTrimmedString(userContext.session.accountRole);
+    const result = await pool.query(
+      `
+        select 1
+        where exists (
+          select 1
+          from training_session_trainers assignments
+          inner join training_sessions sessions on sessions.id = assignments.session_id
+          inner join user_accounts accounts on accounts.id = assignments.user_id
+          where assignments.user_id = $1
+            and accounts.account_role = 'trainer'
+            and ($2::text is null or sessions.id = $2)
+            and ($3::text is null or sessions.program_id = $3)
+        ) or exists (
+          select 1
+          from registrations
+          where workflow_status = 'confirmed'
+            and cancellation_status is distinct from 'approved'
+            and $5 <> 'trainer'
+            and ($2::text is null or session_id = $2)
+            and ($3::text is null or program_id = $3)
+            and (
+              requester_user_id = $1
+              or lower(requester_email) = $4
+              or exists (
+                select 1
+                from jsonb_array_elements(participants) participant
+                where lower(coalesce(participant->>'email', '')) = $4
+              )
+            )
+        )
+        limit 1
+      `,
+      [userId, asset.training_session_id || null, asset.training_program_id || null, email, accountRole]
+    );
+
+    if (result.rowCount === 0) {
+      res.status(403).json({ ok: false, error: 'document_access_forbidden', message: 'Accès refusé à ce document.' });
+      return false;
+    }
+
+    return true;
+  }
 
   async function hasQualiopiEvidenceItemsTable(queryable) {
     const result = await queryable.query(
@@ -844,7 +954,8 @@ export default function registerTemplateRoutes(app, deps) {
     asyncRoute(async (req, res) => {
       const result = await pool.query(
         `
-          select id, storage_kind, file_name, mime_type, binary_data, size_bytes
+          select id, storage_kind, document_visibility, training_program_id, training_session_id,
+                 file_name, mime_type, binary_data, size_bytes
           from uploaded_assets
           where id = $1
           limit 1
@@ -862,7 +973,14 @@ export default function registerTemplateRoutes(app, deps) {
       }
 
       const asset = result.rows[0];
-      if (!isPublicUploadedAssetStorageKind(asset.storage_kind)) {
+      if (asset.document_visibility === 'public' || (asset.document_visibility === null && isPublicUploadedAssetStorageKind(asset.storage_kind))) {
+        // Explicitly public assets and the pre-existing non-document public kinds.
+      } else if (asset.document_visibility === 'training_private') {
+        const adminContext = await resolveAdminSessionFromRequest(req);
+        if (!adminContext && !(await authorizeTrainingDocumentDownload(req, res, asset))) {
+          return;
+        }
+      } else {
         const adminContext = await requireAdminSessionContext(req, res);
         if (!adminContext) {
           return;
@@ -1266,6 +1384,11 @@ export default function registerTemplateRoutes(app, deps) {
 
       const fileName = decodeURIComponent(asTrimmedString(req.headers['x-upload-filename']) || 'document');
       const mimeType = asTrimmedString(req.headers['content-type']) || 'application/octet-stream';
+      const classification = await resolveDocumentUploadClassification(req);
+      if (classification.error) {
+        res.status(400).json({ ok: false, error: classification.error, message: 'La visibilité ou le contexte de formation est invalide.' });
+        return;
+      }
       const assetId = crypto.randomUUID();
 
       await pool.query(
@@ -1273,14 +1396,17 @@ export default function registerTemplateRoutes(app, deps) {
           insert into uploaded_assets (
             id,
             storage_kind,
+            document_visibility,
+            training_program_id,
+            training_session_id,
             file_name,
             mime_type,
             size_bytes,
             binary_data
           )
-          values ($1, 'document_source', $2, $3, $4, $5)
+          values ($1, 'document_source', $2, $3, $4, $5, $6, $7, $8)
         `,
-        [assetId, fileName, mimeType, binaryData.length, binaryData]
+        [assetId, classification.visibility, classification.trainingProgramId || null, classification.trainingSessionId || null, fileName, mimeType, binaryData.length, binaryData]
       );
 
       res.status(201).json({
@@ -1355,6 +1481,12 @@ export default function registerTemplateRoutes(app, deps) {
       }
 
       const completeBinary = Buffer.concat(uploadState.chunks);
+      const classification = await resolveDocumentUploadClassification(req);
+      if (classification.error) {
+        pendingTemplateSourceUploads.delete(uploadId);
+        res.status(400).json({ ok: false, error: classification.error, message: 'La visibilité ou le contexte de formation est invalide.' });
+        return;
+      }
       const assetId = crypto.randomUUID();
 
       await pool.query(
@@ -1362,14 +1494,17 @@ export default function registerTemplateRoutes(app, deps) {
           insert into uploaded_assets (
             id,
             storage_kind,
+            document_visibility,
+            training_program_id,
+            training_session_id,
             file_name,
             mime_type,
             size_bytes,
             binary_data
           )
-          values ($1, 'document_source', $2, $3, $4, $5)
+          values ($1, 'document_source', $2, $3, $4, $5, $6, $7, $8)
         `,
-        [assetId, fileName, mimeType, completeBinary.length, completeBinary]
+        [assetId, classification.visibility, classification.trainingProgramId || null, classification.trainingSessionId || null, fileName, mimeType, completeBinary.length, completeBinary]
       );
 
       pendingTemplateSourceUploads.delete(uploadId);
@@ -1385,6 +1520,46 @@ export default function registerTemplateRoutes(app, deps) {
           size: completeBinary.length,
         },
       });
+    })
+  );
+
+  app.patch(
+    '/admin/uploaded-assets/:id/visibility',
+    express.json({ limit: '16kb' }),
+    asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) return;
+
+      const normalized = normalizeDocumentVisibilityInput(req.body ?? {});
+      if (normalized.error) {
+        res.status(400).json({ ok: false, error: normalized.error, message: 'La visibilité ou le contexte de formation est invalide.' });
+        return;
+      }
+
+      const classification = await resolveTrainingDocumentContext(normalized);
+      if (classification.error) {
+        res.status(400).json({ ok: false, error: classification.error, message: 'Le contexte de formation est invalide.' });
+        return;
+      }
+
+      const result = await pool.query(
+        `
+          update uploaded_assets
+          set document_visibility = $2,
+              training_program_id = $3,
+              training_session_id = $4
+          where id = $1
+            and storage_kind = 'document_source'
+          returning id, document_visibility, training_program_id, training_session_id
+        `,
+        [req.params.id, classification.visibility, classification.trainingProgramId || null, classification.trainingSessionId || null]
+      );
+
+      if (result.rowCount === 0) {
+        res.status(404).json({ ok: false, error: 'document_source_not_found', message: 'Document source introuvable.' });
+        return;
+      }
+
+      res.json({ ok: true, asset: result.rows[0] });
     })
   );
 
