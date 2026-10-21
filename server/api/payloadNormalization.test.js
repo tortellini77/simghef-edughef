@@ -126,6 +126,20 @@ test('normalizeTrainingProgramPayload accepts programs without sessions and defa
   assert.deepEqual(payload?.sessions, []);
 });
 
+test('normalizeTrainingProgramPayload canonicalizes the historical soirees catalog variant', () => {
+  const payload = payloadHelpers.normalizeTrainingProgramPayload({
+    id: 'program-soirees',
+    slug: 'programme-soirees',
+    title: 'Programme historique',
+    siteVariant: 'soirees',
+    category: 'crisis',
+    qualiopiScope: 'continuous_training',
+    sessions: [],
+  });
+
+  assert.equal(payload?.siteVariant, 'conferences');
+});
+
 test('normalizeTrainingSessionPayload preserves historical session identifiers, schedule, trainer assignments and nullable meal status', () => {
   const session = payloadHelpers.normalizeTrainingSessionPayload(
     {

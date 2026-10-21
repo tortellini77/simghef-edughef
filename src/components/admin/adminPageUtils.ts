@@ -6,7 +6,7 @@ import {
   parseFlyerCanvasContent,
 } from '../../lib/flyerCanvas';
 import { escapeHtml, renderTemplateBlocksToHtml } from '../../lib/printDocuments';
-import { getSiteVariantConfig } from '../../lib/siteVariant';
+import { getSiteVariantConfig, normalizeCatalogSiteVariant } from '../../lib/siteVariant';
 import {
   ActivityLog,
   AdminTemplates,
@@ -1761,13 +1761,17 @@ export function normalizeAssignmentTimingsForForm(
   return filterDeliveryTimingsForStage(assignment.stage, assignment.deliveryTimings);
 }
 
+type HistoricalProgramFormState =
+  | ProgramFormState
+  | (Omit<ProgramFormState, 'siteVariant'> & { siteVariant: 'soirees' });
+
 export function sanitizeProgramFormState(
-  form: ProgramFormState,
+  form: HistoricalProgramFormState,
   documentCategoryById: Map<string, DocumentCategory>
 ): ProgramFormState {
   return {
     ...form,
-    siteVariant: form.siteVariant === 'conferences' || form.siteVariant === 'soirees' ? 'conferences' : 'simghef',
+    siteVariant: normalizeCatalogSiteVariant(form.siteVariant),
     checkInJourneySteps:
       form.checkInJourneySteps.length > 0
         ? form.checkInJourneySteps.map((step) => ({ ...step }))

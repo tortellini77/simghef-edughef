@@ -1,4 +1,7 @@
+import type { CatalogSiteVariant } from '../types';
+
 export type SiteVariant = 'simghef' | 'edughef' | 'conferences';
+export type HistoricalCatalogSiteVariant = CatalogSiteVariant | 'soirees';
 
 interface SiteVariantLinks {
   edughefUrl: string;
@@ -66,6 +69,18 @@ function normalizeVariant(value: string | undefined): SiteVariant {
   }
 
   return 'simghef';
+}
+
+export function normalizeCatalogSiteVariant(value: unknown): CatalogSiteVariant {
+  if (value === 'conferences' || value === 'soirees') {
+    return 'conferences';
+  }
+
+  return 'simghef';
+}
+
+export function isHistoricalCatalogSiteVariant(value: unknown): value is HistoricalCatalogSiteVariant {
+  return value === 'simghef' || value === 'conferences' || value === 'soirees';
 }
 
 export function getSiteVariant(): SiteVariant {

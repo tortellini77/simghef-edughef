@@ -1,5 +1,9 @@
 import { AdminTemplates, CatalogSiteVariant, DocumentTemplate, TrainingProgram } from '../types';
-import { isSoireesVariant } from './siteVariant';
+import {
+  isHistoricalCatalogSiteVariant,
+  isSoireesVariant,
+  normalizeCatalogSiteVariant,
+} from './siteVariant';
 
 const DEMO_FLYERS: DocumentTemplate[] = [
   {
@@ -420,8 +424,8 @@ const DEMO_SOIREES: TrainingProgram[] = [
 ];
 
 function inferProgramSiteVariant(program: TrainingProgram): CatalogSiteVariant {
-  if (program.siteVariant === 'conferences' || program.siteVariant === 'soirees' || program.siteVariant === 'simghef') {
-    return program.siteVariant;
+  if (isHistoricalCatalogSiteVariant(program.siteVariant)) {
+    return normalizeCatalogSiteVariant(program.siteVariant);
   }
 
   const normalize = (value: string) =>
