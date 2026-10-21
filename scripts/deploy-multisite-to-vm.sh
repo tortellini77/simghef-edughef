@@ -47,13 +47,6 @@ cd "$REMOTE_DIR"
 compose_file="ops/docker/docker-compose.multisite.yml"
 compose_dir="ops/docker"
 api_env_path="$compose_dir/api.env"
-migrations=(
-  "server/db/migrations/033_rename_soirees_to_conferences.sql"
-  "server/db/migrations/035_training_sessions_meal_included.sql"
-  "server/db/migrations/036_outbound_mail_jobs_idempotency_and_retry.sql"
-  "server/db/migrations/037_repair_trainer_accounts_and_assignments.sql"
-  "server/db/migrations/038_outbound_mail_jobs_processing_lease.sql"
-)
 api_env_backup=""
 simghef_public_port=8083
 edughef_public_port=8081
@@ -83,6 +76,10 @@ test -f "$compose_dir/api.env.example"
 test -f "package.json"
 test -d "src"
 test -d "server"
+test -f "scripts/multisite-migration-lib.sh"
+
+# shellcheck source=multisite-migration-lib.sh
+source scripts/multisite-migration-lib.sh
 
 echo "$DEPLOY_VERSION" > deploy-version.txt
 
@@ -162,25 +159,37 @@ docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef \
   >/dev/null
 echo "Baseline 034_trainer_accounts_and_assignments.sql (superseded by 037)"
 
-for migration in "${migrations[@]}"; do
-  test -f "$migration"
-  migration_name="$(basename "$migration")"
+multisite_migration_is_applied() {
+  local migration_name="$1"
+  local migration_applied
   migration_applied="$(
     docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -At -U simghef -d simghef \
       -c "select 1 from schema_migrations where filename = '$migration_name' limit 1"
   )"
+  [ "$migration_applied" = "1" ]
+}
 
-  if [ "$migration_applied" = "1" ]; then
-    echo "Skip $migration_name (already applied)"
-    continue
-  fi
+multisite_apply_migration() {
+  local migration_path="$1"
+  docker exec -i simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef < "$migration_path"
+}
 
-  echo "Apply $migration_name"
-  docker exec -i simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef < "$migration"
+multisite_record_migration() {
+  local migration_name="$1"
   docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef \
     -c "insert into schema_migrations (filename) values ('$migration_name') on conflict (filename) do nothing" \
     >/dev/null
-done
+}
+
+echo "== Apply pending multisite migrations (035 and later) =="
+# Do not infer the state of 001-032 on installations that predate migration
+# tracking. 033/034 are reconciled above; the helper deterministically finds
+# every later filename, including 039 and future 040+ migrations.
+apply_multisite_forward_migrations \
+  server/db/migrations \
+  multisite_migration_is_applied \
+  multisite_apply_migration \
+  multisite_record_migration
 
 echo "== Build multisite stack =="
 docker compose -f "$compose_file" build
