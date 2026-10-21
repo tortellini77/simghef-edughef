@@ -31,6 +31,24 @@ Les secrets doivent être distincts, aléatoires, avoir au moins 32 caractères
 et être fournis par le gestionnaire de secrets de l'environnement. Ils ne
 doivent ni figurer dans Git ni dans les journaux de déploiement.
 
+## Comptes historiques et ressources téléversées
+
+Avant toute mise en préproduction, faire inventorier et faire renouveler les
+mots de passe des comptes back-office historiques. La migration initiale et
+le mécanisme de réparation des comptes contiennent des identifiants de
+démonstration : ils ne constituent pas un moyen acceptable de provisionner
+un environnement exposé. Vérifier qu'aucun hash correspondant à ces mots de
+passe n'est encore utilisable, créer au besoin des comptes nominatifs avec
+des secrets fournis hors Git, puis consigner qui a effectué la rotation.
+
+La route de lecture des ressources téléversées doit aussi être auditée avec
+un inventaire réel : certaines images sont volontairement publiques pour les
+pages publiques, alors que les pièces pédagogiques et administratives ne
+doivent pas être accessibles par simple connaissance de leur identifiant.
+Ne pas rendre globalement la route privée sans classification préalable des
+ressources, car cela casserait les images publiques. Définir et tester une
+politique par ressource avant l'exposition préproduction.
+
 ## Migration PostgreSQL isolée
 
 1. Créer une base PostgreSQL vide dédiée et appliquer le schéma/migrations
@@ -105,6 +123,11 @@ Après déploiement en préproduction seulement :
 4. Vérifier que le catalogue public ne renvoie pas les identifiants ou e-mails
    des affectations formateurs.
 5. Conserver les résultats, le SHA et l'horodatage dans le dossier de recette.
+
+Le compte Jour J partagé est conservé pour compatibilité et dispose encore
+d'un accès large aux parcours Jour J. Valider explicitement son périmètre en
+préproduction et planifier sa migration vers les comptes formateurs
+individuels affectés avant une exposition plus large.
 
 ## Retour arrière
 
