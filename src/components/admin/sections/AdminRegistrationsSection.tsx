@@ -40,6 +40,9 @@ import {
   Field,
   SelectField,
   WorkspaceHeader } from '../AdminShared';
+import { RegistrationJournalSearchField } from '../RegistrationJournalSearchField';
+import { filterDocumentTimelineEntries } from '../registrationJournalFilter';
+import type { JournalFilters } from '../registrationJournalFilter';
 import {
   countActiveRegistrationParticipants,
   getActiveRegistrationParticipants,
@@ -354,11 +357,9 @@ export default function AdminRegistrationsSection({
   const [journeyCustomDocumentId, setJourneyCustomDocumentId] = useState('');
   const [journeyCustomFunction, setJourneyCustomFunction] = useState('');
   const [journalSearchTerm, setJournalSearchTerm] = useState('');
-  const [journalChannelFilter, setJournalChannelFilter] = useState<'all' | 'email' | 'pdf' | 'tablet'>('all');
-  const [journalStatusFilter, setJournalStatusFilter] = useState<
-    'all' | 'planned' | 'generated' | 'sent' | 'opened' | 'failed'
-  >('all');
-  const [journalTimingFilter, setJournalTimingFilter] = useState<'all' | 'today' | 'past_due' | 'upcoming'>('all');
+  const [journalChannelFilter, setJournalChannelFilter] = useState<JournalFilters['channel']>('all');
+  const [journalStatusFilter, setJournalStatusFilter] = useState<JournalFilters['status']>('all');
+  const [journalTimingFilter, setJournalTimingFilter] = useState<JournalFilters['timing']>('all');
   const [trainerAttendanceCount, setTrainerAttendanceCount] = useState(0);
   const [isTrainerAttendanceLoading, setIsTrainerAttendanceLoading] = useState(false);
   const [sessionConfirmationRow, setSessionConfirmationRow] = useState<RegistrationSessionRow | null>(null);
@@ -658,74 +659,20 @@ export default function AdminRegistrationsSection({
     setSelectedConfirmationKeys((current) => current.filter((key) => nextAvailableKeys.includes(key)));
   }, [sessionConfirmationCandidates, sessionConfirmationRow]);
 
-  const filteredDocumentTimelineEntries = useMemo(() => {
-    const normalizedSearchTerm = journalSearchTerm.trim().toLocaleLowerCase('fr');
-
-    return documentTimelineEntries.filter((entry) => {
-      if (normalizedSearchTerm) {
-        const haystack = [
-          entry.program.title,
-          entry.session.site,
-          entry.session.room,
-          entry.document.title,
-          entry.timingLabel,
-          DOCUMENT_STAGE_LABELS[entry.assignment.stage],
-        ]
-          .join(' ')
-          .toLocaleLowerCase('fr');
-
-        if (!haystack.includes(normalizedSearchTerm)) {
-          return false;
-        }
-      }
-
-      if (journalChannelFilter !== 'all') {
-        const hasMatchingChannel = Object.values(entry.channelStatuses).some(
-          (status) => status && status.channel === journalChannelFilter
-        );
-        if (!hasMatchingChannel) {
-          return false;
-        }
-      }
-
-      if (journalStatusFilter !== 'all') {
-        const hasMatchingStatus = Object.values(entry.channelStatuses).some((status) => {
-          if (!status) {
-            return false;
-          }
-
-          if (journalStatusFilter === 'planned') {
-            return status.source === 'planned' || status.status === 'planned';
-          }
-
-          return status.status === journalStatusFilter;
-        });
-
-        if (!hasMatchingStatus) {
-          return false;
-        }
-      }
-
-      if (journalTimingFilter !== 'all') {
-        const targetDate = entry.targetDate ? new Date(entry.targetDate) : null;
-        const targetDateKey = targetDate ? targetDate.toISOString().slice(0, 10) : '';
-
-        if (journalTimingFilter === 'today' && targetDateKey !== todayIsoDate) {
-          return false;
-        }
-
-        if (journalTimingFilter === 'past_due' && (!targetDateKey || targetDateKey >= todayIsoDate)) {
-          return false;
-        }
-
-        if (journalTimingFilter === 'upcoming' && (!targetDateKey || targetDateKey <= todayIsoDate)) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [documentTimelineEntries, journalChannelFilter, journalSearchTerm, journalStatusFilter, journalTimingFilter, todayIsoDate]);
+  const filteredDocumentTimelineEntries = useMemo(
+    () =>
+      filterDocumentTimelineEntries(
+        documentTimelineEntries,
+        {
+          searchTerm: journalSearchTerm,
+          channel: journalChannelFilter,
+          status: journalStatusFilter,
+          timing: journalTimingFilter,
+        },
+        todayIsoDate
+      ),
+    [documentTimelineEntries, journalChannelFilter, journalSearchTerm, journalStatusFilter, journalTimingFilter, todayIsoDate]
+  );
   const journeyRanks = useMemo(
     () =>
       Array.from(
@@ -2670,15 +2617,7 @@ export default function AdminRegistrationsSection({
               </div>
 
               <div className="mt-5 grid gap-3 xl:grid-cols-[1.2fr_0.7fr_0.7fr_0.7fr]">
-                <Field label="Recherche rapide">
-                  <input
-                    type="text"
-                    value={journalSearchTerm}
-                    onChange={(event) => setJournalSearchTerm(event.target.value)}
-                    placeholder="Formation, document, site..."
-                    className="w-full rounded-xl border border-[var(--bd-input)] bg-[var(--bg-input)] px-4 py-3 text-sm text-[var(--tx-1)] outline-none transition placeholder:text-[var(--tx-placeholder)] focus:border-[var(--bd-input-focus)]"
-                  />
-                </Field>
+                <RegistrationJournalSearchField value={journalSearchTerm} onChange={setJournalSearchTerm} />
                 <SelectField
                   label="Canal"
                   value={journalChannelFilter}
