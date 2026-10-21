@@ -73,6 +73,21 @@ function buildUploadedAssetUrl(assetId) {
   return assetId ? `/api/uploads/${assetId}` : '';
 }
 
+// These assets are deliberately rendered by public pages or the public Jour J
+// display. Every other storage kind is private by default and requires the
+// existing back-office session check on each download.
+export function isPublicUploadedAssetStorageKind(storageKind) {
+  const normalizedKind = asTrimmedString(storageKind);
+  return (
+    normalizedKind === 'document_source' ||
+    normalizedKind === 'live_media_source' ||
+    normalizedKind === 'checkin_welcome_logo' ||
+    normalizedKind === 'program_hero' ||
+    normalizedKind.startsWith('site_media_') ||
+    normalizedKind.startsWith('site_event_')
+  );
+}
+
 const pendingTemplateSourceUploads = new Map();
 
 function cleanupPendingTemplateSourceUploads() {
@@ -829,7 +844,7 @@ export default function registerTemplateRoutes(app, deps) {
     asyncRoute(async (req, res) => {
       const result = await pool.query(
         `
-          select id, file_name, mime_type, binary_data, size_bytes
+          select id, storage_kind, file_name, mime_type, binary_data, size_bytes
           from uploaded_assets
           where id = $1
           limit 1
@@ -847,6 +862,13 @@ export default function registerTemplateRoutes(app, deps) {
       }
 
       const asset = result.rows[0];
+      if (!isPublicUploadedAssetStorageKind(asset.storage_kind)) {
+        const adminContext = await requireAdminSessionContext(req, res);
+        if (!adminContext) {
+          return;
+        }
+      }
+
       const mimeType = asset.mime_type || 'application/octet-stream';
       const binaryData = asset.binary_data;
       const totalSize = Number(asset.size_bytes ?? binaryData?.length ?? 0);
