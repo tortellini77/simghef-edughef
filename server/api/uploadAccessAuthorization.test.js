@@ -27,7 +27,16 @@ function createResponse() {
   };
 }
 
-function createUploadRoute({ storageKind, documentVisibility = null, trainingAccess = false, requireAdminSessionContext, resolveAdminSessionFromRequest = async () => null, resolveUserSessionFromRequest = async () => null }) {
+function createUploadRoute({
+  storageKind,
+  documentVisibility = null,
+  trainingAccess = false,
+  trainingProgramId = documentVisibility === 'training_private' ? 'program-1' : null,
+  trainingSessionId = documentVisibility === 'training_private' ? 'session-1' : null,
+  requireAdminSessionContext,
+  resolveAdminSessionFromRequest = async () => null,
+  resolveUserSessionFromRequest = async () => null,
+}) {
   const getRoutes = new Map();
   const app = {
     get(path, handler) { getRoutes.set(path, handler); },
@@ -50,8 +59,8 @@ function createUploadRoute({ storageKind, documentVisibility = null, trainingAcc
             id: 'asset-1',
             storage_kind: storageKind,
             document_visibility: documentVisibility,
-            training_program_id: documentVisibility === 'training_private' ? 'program-1' : null,
-            training_session_id: documentVisibility === 'training_private' ? 'session-1' : null,
+            training_program_id: trainingProgramId,
+            training_session_id: trainingSessionId,
             file_name: 'document.pdf',
             mime_type: 'application/pdf',
             binary_data: Buffer.from('document'),
@@ -80,9 +89,12 @@ test('only intentional public upload storage kinds remain anonymously downloadab
   assert.equal(isPublicUploadedAssetStorageKind('unknown_asset_kind'), false);
 });
 
-test('document visibility requires an explicit training context and keeps admin_private as the safe default', () => {
+test('document visibility requires an explicit training session and keeps admin_private as the safe default', () => {
   assert.deepEqual(normalizeDocumentVisibilityInput({}), { visibility: 'admin_private', trainingProgramId: '', trainingSessionId: '' });
-  assert.deepEqual(normalizeDocumentVisibilityInput({ visibility: 'training_private' }), { error: 'training_document_context_required' });
+  assert.deepEqual(normalizeDocumentVisibilityInput({ visibility: 'training_private' }), { error: 'training_document_session_required' });
+  assert.deepEqual(normalizeDocumentVisibilityInput({ visibility: 'training_private', trainingProgramId: 'program-1' }), {
+    error: 'training_document_session_required',
+  });
   assert.deepEqual(normalizeDocumentVisibilityInput({ visibility: 'public', trainingProgramId: 'program-1' }), { error: 'training_document_context_not_allowed' });
   assert.deepEqual(normalizeDocumentVisibilityInput({ visibility: 'training_private', trainingSessionId: 'session-1' }), {
     visibility: 'training_private', trainingProgramId: '', trainingSessionId: 'session-1',
@@ -187,4 +199,36 @@ test('training-private source requires a matching participant or trainer context
   });
   await sharedRoute(request, sharedResponse);
   assert.equal(sharedResponse.statusCode, 401);
+});
+
+test('a training-private source cannot be accessed across sessions or from a program-only legacy context', async () => {
+  const request = { params: { id: 'asset-1' }, headers: {} };
+  const participant = async () => ({ session: { userId: 'user-1' }, account: { email: 'participant@example.test' } });
+
+  const otherSessionResponse = createResponse();
+  const otherSessionRoute = createUploadRoute({
+    storageKind: 'document_source',
+    documentVisibility: 'training_private',
+    trainingSessionId: 'session-b',
+    trainingAccess: false,
+    requireAdminSessionContext: async () => null,
+    resolveUserSessionFromRequest: participant,
+  });
+  await otherSessionRoute(request, otherSessionResponse);
+  assert.equal(otherSessionResponse.statusCode, 403);
+  assert.equal(otherSessionResponse.body.error, 'document_access_forbidden');
+
+  const programOnlyResponse = createResponse();
+  const programOnlyRoute = createUploadRoute({
+    storageKind: 'document_source',
+    documentVisibility: 'training_private',
+    trainingProgramId: 'program-1',
+    trainingSessionId: null,
+    trainingAccess: true,
+    requireAdminSessionContext: async () => null,
+    resolveUserSessionFromRequest: participant,
+  });
+  await programOnlyRoute(request, programOnlyResponse);
+  assert.equal(programOnlyResponse.statusCode, 403);
+  assert.equal(programOnlyResponse.body.error, 'document_access_forbidden');
 });

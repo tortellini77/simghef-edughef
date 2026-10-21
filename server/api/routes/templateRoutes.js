@@ -97,8 +97,11 @@ export function normalizeDocumentVisibilityInput(input = {}, fallback = 'admin_p
     return { error: 'document_visibility_invalid' };
   }
 
-  if (visibility === 'training_private' && !trainingProgramId && !trainingSessionId) {
-    return { error: 'training_document_context_required' };
+  // A program can contain several distinct sessions. Requiring the session
+  // prevents a source attached only to a program from being downloaded by a
+  // participant or trainer of another session of that program.
+  if (visibility === 'training_private' && !trainingSessionId) {
+    return { error: 'training_document_session_required' };
   }
 
   if (visibility !== 'training_private' && (trainingProgramId || trainingSessionId)) {
@@ -781,6 +784,14 @@ export default function registerTemplateRoutes(app, deps) {
   }
 
   async function authorizeTrainingDocumentDownload(req, res, asset) {
+    // Rows created outside the application may carry only a program id. They
+    // are deliberately fail-closed: only an administrator can inspect them
+    // until an explicit session context is recorded.
+    if (!asset.training_session_id) {
+      res.status(403).json({ ok: false, error: 'document_access_forbidden', message: 'Accès refusé à ce document.' });
+      return false;
+    }
+
     const userContext = await resolveUserSessionFromRequest(req);
     if (!userContext) {
       res.status(401).json({ ok: false, error: 'authentication_required', message: 'Authentification requise pour ce document.' });
