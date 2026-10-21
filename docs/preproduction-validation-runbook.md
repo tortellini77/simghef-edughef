@@ -158,3 +158,23 @@ SHA applicatif précédent et une procédure de restauration testée sur une bas
 jetable. En cas d'échec post-déploiement : arrêter les écritures, restaurer la
 base selon le plan validé, remettre l'image précédente, puis rejouer les
 contrôles de santé et d'autorisation.
+
+## Go / No-Go préproduction
+
+**Go pour la recette préproduction** seulement si :
+
+- la base est isolée, sauvegardée et sa restauration a été vérifiée ;
+- les migrations 035 à 038, le rollback QP-1 et les scénarios de concurrence
+  e-mail ont réussi sur PostgreSQL réel ;
+- les mots de passe historiques ont été renouvelés et les secrets de runtime
+  sont fournis hors Git ;
+- la matrice de `preproduction-authorization-matrix.md` a été validée en HTTP
+  derrière HTTPS/proxy ;
+- les tests navigateur couvrent login, déconnexion, parcours formateur,
+  Jour J, inscription et téléchargement des ressources attendues ;
+- aucun SMTP réel n'est utilisé pendant la recette, hors campagne explicitement
+  autorisée et contrôlée.
+
+**No-Go** si une base partagée est la seule disponible, si les comptes de
+démonstration restent utilisables, si une route privée répond anonymement, ou
+si les documents historiques ne disposent pas d'une classification validée.
