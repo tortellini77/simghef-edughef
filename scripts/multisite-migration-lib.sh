@@ -59,3 +59,47 @@ apply_multisite_forward_migrations() {
     "$record_callback" "$migration_name" || return $?
   done < <(list_multisite_forward_migrations "$migrations_dir")
 }
+
+# Refuse tracking gaps and known schema effects that are not represented in
+# schema_migrations. The callback prints one of: absent, present, unknown or
+# ambiguous. "unknown" is reserved for effects which cannot be distinguished
+# from the 034 legacy baseline (notably 037); it is never used to repair data.
+validate_multisite_forward_migration_state() {
+  local migrations_dir="$1"
+  local is_applied_callback="$2"
+  local effect_state_callback="$3"
+  local migration migration_name observed_effect_state
+  local encountered_pending="no"
+
+  while IFS= read -r migration; do
+    migration_name="$(basename "$migration")"
+
+    if "$is_applied_callback" "$migration_name"; then
+      if [ "$encountered_pending" = "yes" ]; then
+        echo "Incoherent migration tracking: $migration_name is recorded after an unrecorded migration." >&2
+        return 65
+      fi
+    else
+      encountered_pending="yes"
+    fi
+
+    observed_effect_state="$("$effect_state_callback" "$migration_name")" || return $?
+    case "$observed_effect_state" in
+      absent|unknown) ;;
+      present)
+        if ! "$is_applied_callback" "$migration_name"; then
+          echo "Ambiguous migration state: $migration_name has schema effects but no tracking record." >&2
+          return 65
+        fi
+        ;;
+      ambiguous)
+        echo "Ambiguous schema state for $migration_name; deployment stops without changing migration tracking." >&2
+        return 65
+        ;;
+      *)
+        echo "Invalid schema-effect state '$observed_effect_state' for $migration_name." >&2
+        return 65
+        ;;
+    esac
+  done < <(list_multisite_forward_migrations "$migrations_dir")
+}

@@ -169,6 +169,42 @@ multisite_migration_is_applied() {
   [ "$migration_applied" = "1" ]
 }
 
+multisite_migration_effect_state() {
+  local migration_name="$1"
+  local effect_state
+  local probe_sql
+
+  case "$migration_name" in
+    035_training_sessions_meal_included.sql)
+      probe_sql="select case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'training_sessions' and column_name = 'meal_included') then 'present' else 'absent' end"
+      ;;
+    036_outbound_mail_jobs_idempotency_and_retry.sql)
+      probe_sql="with expected(column_name) as (values ('idempotency_key'), ('attempt_count'), ('last_attempt_at'), ('next_attempt_at')), matched as (select count(*) as count from expected join information_schema.columns c on c.table_schema = 'public' and c.table_name = 'outbound_mail_jobs' and c.column_name = expected.column_name) select case when count = 0 then 'absent' when count = 4 then 'present' else 'ambiguous' end from matched"
+      ;;
+    # 034 created the same trainer tables as 037. Its presence is therefore
+    # not evidence that 037 was replayed, so only tracking order is checked.
+    037_repair_trainer_accounts_and_assignments.sql)
+      printf '%s\n' unknown
+      return 0
+      ;;
+    038_outbound_mail_jobs_processing_lease.sql)
+      probe_sql="select case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'outbound_mail_jobs' and column_name = 'processing_started_at') then 'present' else 'absent' end"
+      ;;
+    039_uploaded_asset_document_visibility.sql)
+      probe_sql="with expected(column_name) as (values ('document_visibility'), ('training_program_id'), ('training_session_id')), matched as (select count(*) as count from expected join information_schema.columns c on c.table_schema = 'public' and c.table_name = 'uploaded_assets' and c.column_name = expected.column_name) select case when count = 0 then 'absent' when count = 3 then 'present' else 'ambiguous' end from matched"
+      ;;
+    *)
+      # Future migrations have no project-specific schema probe. They remain
+      # governed by the ordered filename ledger and are never auto-baselined.
+      printf '%s\n' unknown
+      return 0
+      ;;
+  esac
+
+  effect_state="$(docker exec simghef-postgres psql -v ON_ERROR_STOP=1 -At -U simghef -d simghef -c "$probe_sql")"
+  case "$effect_state" in absent|present|ambiguous) printf '%s\n' "$effect_state" ;; *) return 65 ;; esac
+}
+
 multisite_apply_migration() {
   local migration_path="$1"
   docker exec -i simghef-postgres psql -v ON_ERROR_STOP=1 -U simghef -d simghef < "$migration_path"
@@ -185,6 +221,10 @@ echo "== Apply pending multisite migrations (035 and later) =="
 # Do not infer the state of 001-032 on installations that predate migration
 # tracking. 033/034 are reconciled above; the helper deterministically finds
 # every later filename, including 039 and future 040+ migrations.
+validate_multisite_forward_migration_state \
+  server/db/migrations \
+  multisite_migration_is_applied \
+  multisite_migration_effect_state
 apply_multisite_forward_migrations \
   server/db/migrations \
   multisite_migration_is_applied \

@@ -70,6 +70,7 @@ declare -a recorded_names=()
 declare -a applied_sql=()
 applied_state=""
 fail_on=""
+effect_state=""
 
 is_applied() {
   case ":${applied_state}:" in
@@ -94,8 +95,18 @@ record_applied() {
   applied_state="${applied_state:+$applied_state:}$name"
 }
 
+schema_effect_state() {
+  local name="$1"
+  case ":${effect_state}:" in
+    *":$name=present:"*) printf '%s\n' present ;;
+    *":$name=ambiguous:"*) printf '%s\n' ambiguous ;;
+    *) printf '%s\n' absent ;;
+  esac
+}
+
 # A previously recorded migration is not executed again.
 applied_state="035_training_sessions_meal_included.sql"
+effect_state=""
 apply_multisite_forward_migrations "$fixture_dir" is_applied apply_sql record_applied
 assert_equals "036_outbound_mail_jobs_idempotency_and_retry.sql
 037_repair_trainer_accounts_and_assignments.sql
@@ -106,6 +117,30 @@ assert_equals "036_outbound_mail_jobs_idempotency_and_retry.sql
 first_apply_count="${#applied_names[@]}"
 apply_multisite_forward_migrations "$fixture_dir" is_applied apply_sql record_applied
 assert_equals "$first_apply_count" "${#applied_names[@]}" "a second run does not execute any recorded migration"
+
+# A missing marker followed by a recorded migration is a tracking gap, not an
+# invitation to infer/repair history. Known untracked schema effects similarly
+# stop deployment before any SQL or restart step.
+applied_state="036_outbound_mail_jobs_idempotency_and_retry.sql"
+effect_state=""
+set +e
+validate_multisite_forward_migration_state "$fixture_dir" is_applied schema_effect_state >/dev/null 2>&1
+gap_status=$?
+set -e
+assert_status "65" "$gap_status" "a recorded migration after an unrecorded one blocks ambiguous tracking"
+
+applied_state=""
+effect_state="035_training_sessions_meal_included.sql=present"
+set +e
+validate_multisite_forward_migration_state "$fixture_dir" is_applied schema_effect_state >/dev/null 2>&1
+effect_status=$?
+set -e
+assert_status "65" "$effect_status" "an untracked known schema effect blocks re-execution"
+
+applied_state="035_training_sessions_meal_included.sql:036_outbound_mail_jobs_idempotency_and_retry.sql:037_repair_trainer_accounts_and_assignments.sql:038_outbound_mail_jobs_processing_lease.sql:039_uploaded_asset_document_visibility.sql"
+effect_state="035_training_sessions_meal_included.sql=present:036_outbound_mail_jobs_idempotency_and_retry.sql=present:038_outbound_mail_jobs_processing_lease.sql=present:039_uploaded_asset_document_visibility.sql=present"
+validate_multisite_forward_migration_state "$fixture_dir" is_applied schema_effect_state
+assert_status "0" "$?" "a complete tracked state is accepted without re-execution"
 
 # A SQL failure returns before the marker callback. A deploy invokes compose
 # only after this function returns successfully, so this proves it cannot reach

@@ -21,6 +21,14 @@ mise à jour. Avant de reprendre une installation historique dont l'état est
 inconnu, établir une réconciliation documentée de son schéma et de
 `schema_migrations`; ne pas deviner ni insérer des marqueurs pour `001` à `032`.
 
+Avant toute écriture, le script vérifie également que le registre 035+ ne
+contient pas de trou et que les effets connus de 035, 036, 038 et 039 ne sont
+pas déjà présents sans enregistrement. Un effet non marqué, un effet partiel
+ou un marqueur placé après un trou est bloquant : le script ne réconcilie jamais
+ce cas automatiquement. La migration 037 est l'exception documentée : ses
+tables peuvent provenir de 034, donc leur présence ne permet pas de conclure si
+037 a déjà été exécutée ; l'ordre du registre reste néanmoins contrôlé.
+
 En cas d'échec SQL, `ON_ERROR_STOP=1` et `set -euo pipefail` interrompent le
 script avant `docker compose build` et `docker compose up -d`. Un fichier ayant
 échoué n'est pas marqué comme appliqué; l'opérateur doit restaurer/corriger la
