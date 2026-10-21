@@ -17,7 +17,6 @@ import { QUALIOPI_CRITERIA, QUALIOPI_INDICATORS_BY_CRITERION, QUALIOPI_SCOPE_OPT
 import {
   ActivityLog,
   AdminTemplates,
-  CATEGORY_LABELS,
   CheckInRecord,
   CheckInSessionStatus,
   DocumentCategory,
@@ -28,6 +27,7 @@ import {
   RegistrationRecord,
   SessionGeneratedDocument,
   TrainingProgram,
+  TRAINING_CATEGORY_LABELS,
   UserAccountDetails,
   VisitorCategory,
   VisitorProfile,
@@ -98,6 +98,34 @@ function hasFilledAnswers(answers: Record<string, string>) {
 
 function roundToSingleDecimal(value: number) {
   return Math.round(value * 10) / 10;
+}
+
+export function filterProgramsForAdminSearch(
+  programs: TrainingProgram[],
+  programSearch: string
+): TrainingProgram[] {
+  const normalizedSearch = programSearch.trim().toLowerCase();
+  if (!normalizedSearch) {
+    return programs;
+  }
+
+  return programs.filter((program) => {
+    const haystack = [
+      program.title,
+      program.reference,
+      program.shortDescription,
+      TRAINING_CATEGORY_LABELS[program.category],
+      QUALIOPI_SCOPE_LABELS[program.qualiopiScope],
+      ...program.subcategories.map(
+        (subcategory) => TRAINING_SUBCATEGORY_LABELS[subcategory] ?? subcategory
+      ),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(normalizedSearch);
+  });
 }
 
 const LEGACY_SATISFACTION_RATING_IDS = [
@@ -176,28 +204,10 @@ export function useAdminComputedData({
     [programs]
   );
 
-  const filteredPrograms = useMemo(() => {
-    const normalizedSearch = programSearch.trim().toLowerCase();
-    if (!normalizedSearch) {
-      return existingPrograms;
-    }
-
-    return existingPrograms.filter((program) => {
-      const haystack = [
-        program.title,
-        program.reference,
-        program.shortDescription,
-        CATEGORY_LABELS[program.category],
-        QUALIOPI_SCOPE_LABELS[program.qualiopiScope],
-        ...program.subcategories.map((subcategory) => TRAINING_SUBCATEGORY_LABELS[subcategory] ?? subcategory),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return haystack.includes(normalizedSearch);
-    });
-  }, [existingPrograms, programSearch]);
+  const filteredPrograms = useMemo(
+    () => filterProgramsForAdminSearch(existingPrograms, programSearch),
+    [existingPrograms, programSearch]
+  );
 
   const upcomingSessions = useMemo(
     () =>
