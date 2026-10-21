@@ -18,6 +18,17 @@ export default function registerProgramRoutes(app, deps) {
 
     return {
       ...program,
+      // Public catalog pages use flyer links, but not Jour J workflow,
+      // questionnaire definitions, mail rules, or internal scenario sources.
+      scenarioSources: [],
+      questionnaireOverrides: {},
+      questionnaireMailSettings: {
+        sendPreTestCorrectionEmail: false,
+        preTestCorrectionDeliveryTiming: 'after_completion',
+        sendPostTestCorrectionEmail: false,
+        postTestCorrectionDeliveryTiming: 'after_completion',
+      },
+      checkInJourneySteps: undefined,
       sessions: Array.isArray(program.sessions)
         ? program.sessions.map(({ trainerIds, trainers, ...session }) => session)
         : [],
