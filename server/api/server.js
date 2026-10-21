@@ -14,6 +14,7 @@ import registerRegistrationRoutes from './routes/registrationRoutes.js';
 import registerTemplateRoutes from './routes/templateRoutes.js';
 import registerTrainerPortalRoutes from './routes/trainerPortalRoutes.js';
 import { createAdminNamespaceGuard, createTrainerOrAdminGuard } from './routeAuthorization.js';
+import { getProductionRuntimeConfigurationErrors } from './productionConfig.js';
 import { normalizeAdminPermissions } from './adminAccess.js';
 import { createPayloadNormalizationHelpers } from './payloadNormalization.js';
 import { createPdfGenerationHelpers } from './pdfGeneration.js';
@@ -94,16 +95,9 @@ const formatLongDateLabel = (dateValue, timeZone = serverTimeZone) =>
   formatLongDateLabelForTimeZone(dateValue, timeZone);
 
 function assertProductionRuntimeConfiguration() {
-  if (process.env.NODE_ENV !== 'production') {
-    return;
-  }
-
-  if (
-    typeof process.env.TRAINER_PASSWORD !== 'string' ||
-    process.env.TRAINER_PASSWORD.length === 0 ||
-    process.env.TRAINER_PASSWORD === 'formateur'
-  ) {
-    console.error('ERREUR : TRAINER_PASSWORD non defini ou valeur par defaut en production.');
+  const errors = getProductionRuntimeConfigurationErrors(process.env);
+  if (errors.length > 0) {
+    console.error(`ERREUR : configuration de production invalide : ${errors.join('; ')}.`);
     process.exit(1);
   }
 }
@@ -126,7 +120,7 @@ function normalizeProgramQuestionnaireMailSettings(value) {
 assertProductionRuntimeConfiguration();
 
 app.set('trust proxy', true);
-const allowedOrigins = buildAllowedOriginSet();
+const allowedOrigins = buildAllowedOriginSet({ includeLocalDefaults: process.env.NODE_ENV !== 'production' });
 const corsOptions = {
   origin(origin, callback) {
     if (!origin || allowedOrigins.has(origin)) {
