@@ -58,6 +58,7 @@ export function createMailQueueService(deps) {
     return {
       intervalMs: parseIntegerEnv(process.env.MAIL_JOB_PROCESS_INTERVAL_MS, defaultMailProcessIntervalMs),
       batchSize: parseIntegerEnv(process.env.MAIL_JOB_BATCH_SIZE, defaultMailProcessBatchSize),
+      processingLeaseMs: Math.max(60_000, parseIntegerEnv(process.env.MAIL_JOB_PROCESSING_LEASE_MS, 15 * 60_000)),
     };
   }
 
@@ -198,13 +199,50 @@ export function createMailQueueService(deps) {
       `
         update outbound_mail_jobs
         set status = $2, error_message = $3, attempt_count = $4,
-            last_attempt_at = $5, next_attempt_at = $6
+            last_attempt_at = $5, next_attempt_at = $6, processing_started_at = null
         where id = $1
         returning *
       `,
       [job.id, status, outcome.errorMessage || null, attemptCount, attemptedAt, nextAttemptAt]
     );
     return result.rowCount > 0 ? normalizeMailJobRow(result.rows[0]) : null;
+  }
+
+  async function reclaimExpiredMailJobLeases(queryable, processingLeaseMs) {
+    const leaseDeadline = new Date(getNow().getTime() - processingLeaseMs);
+    await queryable.query(
+      `
+        update outbound_mail_jobs
+        set status = 'queued', processing_started_at = null, next_attempt_at = now()
+        where status = 'processing'
+          and processing_started_at <= $1
+      `,
+      [leaseDeadline]
+    );
+  }
+
+  async function claimReadyOutboundMailJobs(queryable, batchSize) {
+    const claimStartedAt = getNow();
+    const result = await queryable.query(
+      `
+        with claimable_jobs as (
+          select id
+          from outbound_mail_jobs
+          where status = 'queued'
+            and (next_attempt_at is null or next_attempt_at <= now())
+          order by created_at asc
+          for update skip locked
+          limit $1
+        )
+        update outbound_mail_jobs jobs
+        set status = 'processing', processing_started_at = $2, next_attempt_at = null
+        from claimable_jobs
+        where jobs.id = claimable_jobs.id
+        returning jobs.*
+      `,
+      [batchSize, claimStartedAt]
+    );
+    return result.rows;
   }
 
   function isMailJobReadyToSend(job) {
@@ -409,22 +447,13 @@ export function createMailQueueService(deps) {
         return;
       }
 
-      const { batchSize } = getMailProcessingSettings();
-      const result = await pool.query(
-        `
-          select *
-          from outbound_mail_jobs
-          where status = 'queued'
-            and (next_attempt_at is null or next_attempt_at <= now())
-          order by created_at asc
-          limit $1
-        `,
-        [batchSize]
-      );
+      const { batchSize, processingLeaseMs } = getMailProcessingSettings();
+      await reclaimExpiredMailJobLeases(pool, processingLeaseMs);
+      const rows = await claimReadyOutboundMailJobs(pool, batchSize);
 
       const smtpConfig = getSmtpConfig();
 
-      for (const row of result.rows) {
+      for (const row of rows) {
         const job = normalizeMailJobRow(row);
 
         if (!isMailJobReadyToSend(job)) {

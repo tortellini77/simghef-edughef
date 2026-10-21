@@ -49,6 +49,32 @@ function createMemoryPool(getNow = () => new Date()) {
         return { rowCount: row ? 1 : 0, rows: row ? [row] : [] };
       }
 
+      if (sql.includes("set status = 'queued', processing_started_at = null")) {
+        const deadline = params[0].getTime();
+        jobs.forEach((job) => {
+          if (job.status === 'processing' && job.processing_started_at?.getTime() <= deadline) {
+            job.status = 'queued';
+            job.processing_started_at = null;
+            job.next_attempt_at = getNow();
+          }
+        });
+        return { rowCount: 0, rows: [] };
+      }
+
+      if (sql.includes("set status = 'processing'")) {
+        const now = getNow().getTime();
+        const [batchSize, startedAt] = params;
+        const rows = jobs
+          .filter((job) => job.status === 'queued' && (!job.next_attempt_at || job.next_attempt_at.getTime() <= now))
+          .slice(0, batchSize);
+        rows.forEach((job) => {
+          job.status = 'processing';
+          job.processing_started_at = startedAt;
+          job.next_attempt_at = null;
+        });
+        return { rowCount: rows.length, rows };
+      }
+
       if (sql.includes('where status = \'queued\'')) {
         const now = getNow().getTime();
         const rows = jobs.filter((job) => job.status === 'queued' && (!job.next_attempt_at || job.next_attempt_at.getTime() <= now));
@@ -59,7 +85,7 @@ function createMemoryPool(getNow = () => new Date()) {
         const job = jobs.find((candidate) => candidate.id === params[0]);
         Object.assign(job, {
           status: params[1], error_message: params[2], attempt_count: params[3],
-          last_attempt_at: params[4], next_attempt_at: params[5],
+          last_attempt_at: params[4], next_attempt_at: params[5], processing_started_at: null,
         });
         return { rowCount: 1, rows: [job] };
       }
@@ -223,6 +249,30 @@ test('a transient SMTP failure followed by success never emits a terminal failed
     await service.processOutboundMailQueue();
     assert.equal(pool.jobs[0].status, 'sent');
     assert.deepEqual(terminalEvents, ['document:sent', 'generated:sent', 'followup:sent']);
+  } finally {
+    if (previousHost === undefined) delete process.env.SMTP_HOST; else process.env.SMTP_HOST = previousHost;
+    if (previousFrom === undefined) delete process.env.SMTP_FROM_EMAIL; else process.env.SMTP_FROM_EMAIL = previousFrom;
+  }
+});
+
+test('two independent workers atomically claim a queued job only once', async () => {
+  const previousHost = process.env.SMTP_HOST;
+  const previousFrom = process.env.SMTP_FROM_EMAIL;
+  process.env.SMTP_HOST = 'smtp.example.test';
+  process.env.SMTP_FROM_EMAIL = 'noreply@example.test';
+
+  try {
+    const pool = createMemoryPool(() => new Date('2026-01-01T10:00:00.000Z'));
+    let sentCount = 0;
+    const firstWorker = createService(pool, { getNow: () => new Date('2026-01-01T10:00:00.000Z'), sendMail: async () => { sentCount += 1; } });
+    const secondWorker = createService(pool, { getNow: () => new Date('2026-01-01T10:00:00.000Z'), sendMail: async () => { sentCount += 1; } });
+    await firstWorker.queueOutboundMailJob(pool, mailInput({ idempotencyKey: 'single-claim' }));
+
+    await Promise.all([firstWorker.processOutboundMailQueue(), secondWorker.processOutboundMailQueue()]);
+
+    assert.equal(sentCount, 1);
+    assert.equal(pool.jobs[0].status, 'sent');
+    assert.equal(pool.jobs[0].processing_started_at, null);
   } finally {
     if (previousHost === undefined) delete process.env.SMTP_HOST; else process.env.SMTP_HOST = previousHost;
     if (previousFrom === undefined) delete process.env.SMTP_FROM_EMAIL; else process.env.SMTP_FROM_EMAIL = previousFrom;

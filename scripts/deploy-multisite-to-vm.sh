@@ -52,6 +52,7 @@ migrations=(
   "server/db/migrations/035_training_sessions_meal_included.sql"
   "server/db/migrations/036_outbound_mail_jobs_idempotency_and_retry.sql"
   "server/db/migrations/037_repair_trainer_accounts_and_assignments.sql"
+  "server/db/migrations/038_outbound_mail_jobs_processing_lease.sql"
 )
 api_env_backup=""
 simghef_public_port=8083
