@@ -41,6 +41,12 @@ un environnement exposé. Vérifier qu'aucun hash correspondant à ces mots de
 passe n'est encore utilisable, créer au besoin des comptes nominatifs avec
 des secrets fournis hors Git, puis consigner qui a effectué la rotation.
 
+La réparation automatique ne recrée plus un compte système absent avec un mot
+de passe de démonstration en production. Si une recréation est réellement
+nécessaire, fournir temporairement `ADMIN_BOOTSTRAP_PASSWORD` ou
+`SECRETARY_BOOTSTRAP_PASSWORD`, distinct, aléatoire et long d'au moins 32
+caractères ; retirer ensuite cette variable du déploiement.
+
 La route de lecture des ressources téléversées doit aussi être auditée avec
 un inventaire réel : certaines images sont volontairement publiques pour les
 pages publiques, alors que les pièces pédagogiques et administratives ne

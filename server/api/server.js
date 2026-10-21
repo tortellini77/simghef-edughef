@@ -750,6 +750,7 @@ registerAccountRoutes(app, {
   buildAdminSessionCookiePayload,
   buildUserSessionCookiePayload,
   buildTrainerSessionCookiePayload,
+  runtimeEnv: process.env,
   normalizeAdminSessionRow,
   normalizeTrainerSessionRow,
   hashPassword,

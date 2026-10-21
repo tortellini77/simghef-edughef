@@ -9,7 +9,8 @@ const SYSTEM_ADMIN_ACCOUNTS = [
     description: 'Acces complet : fiches, documents, exports et reinitialisation.',
     email: 'admin@simghef.local',
     profileId: 'profile-admin-full',
-    initialPassword: 'simuweb-demo',
+    developmentInitialPassword: 'simuweb-demo',
+    bootstrapPasswordEnvironmentVariable: 'ADMIN_BOOTSTRAP_PASSWORD',
   },
   {
     username: 'secretaire',
@@ -19,11 +20,30 @@ const SYSTEM_ADMIN_ACCOUNTS = [
     description: 'Suivi des sessions, inscriptions, emargements et exports.',
     email: 'secretaire@simghef.local',
     profileId: 'profile-secretary-standard',
-    initialPassword: 'simuweb-secretaire',
+    developmentInitialPassword: 'simuweb-secretaire',
+    bootstrapPasswordEnvironmentVariable: 'SECRETARY_BOOTSTRAP_PASSWORD',
   },
 ];
 
-async function ensureSystemAdminProfilesAndAccounts(pool, hashPassword) {
+export function getSystemAdminBootstrapPassword(account, env = process.env) {
+  if (env.NODE_ENV !== 'production') {
+    return account.developmentInitialPassword;
+  }
+
+  const password = typeof env[account.bootstrapPasswordEnvironmentVariable] === 'string'
+    ? env[account.bootstrapPasswordEnvironmentVariable].trim()
+    : '';
+  if (password.length >= 32 && password !== account.developmentInitialPassword) {
+    return password;
+  }
+
+  const error = new Error(`${account.bootstrapPasswordEnvironmentVariable} required to create ${account.username}`);
+  error.statusCode = 503;
+  error.expose = true;
+  throw error;
+}
+
+export async function ensureSystemAdminProfilesAndAccounts(pool, hashPassword, env = process.env) {
   for (const profile of DEFAULT_ADMIN_ACCESS_PROFILES) {
     await pool.query(
       `
@@ -58,6 +78,39 @@ async function ensureSystemAdminProfilesAndAccounts(pool, hashPassword) {
   }
 
   for (const account of SYSTEM_ADMIN_ACCOUNTS) {
+    const existingAccount = await pool.query(
+      `
+        select username
+        from admin_accounts
+        where username = $1
+        limit 1
+      `,
+      [account.username]
+    );
+
+    if (existingAccount.rowCount > 0) {
+      await pool.query(
+        `
+          update admin_accounts
+          set
+            aliases = case
+              when cardinality(aliases) = 0 then $2
+              else aliases
+            end,
+            email = case
+              when coalesce(email, '') = '' then $3
+              else email
+            end,
+            profile_id = coalesce(profile_id, $4),
+            updated_at = updated_at
+          where username = $1
+        `,
+        [account.username, account.aliases, account.email, account.profileId]
+      );
+      continue;
+    }
+
+    const bootstrapPassword = getSystemAdminBootstrapPassword(account, env);
     await pool.query(
       `
         insert into admin_accounts (
@@ -71,18 +124,7 @@ async function ensureSystemAdminProfilesAndAccounts(pool, hashPassword) {
           profile_id
         )
         values ($1, $2, $3, $4, $5, $6, $7, $8)
-        on conflict (username) do update
-        set
-          aliases = case
-            when cardinality(admin_accounts.aliases) = 0 then excluded.aliases
-            else admin_accounts.aliases
-          end,
-          email = case
-            when coalesce(admin_accounts.email, '') = '' then excluded.email
-            else admin_accounts.email
-          end,
-          profile_id = coalesce(admin_accounts.profile_id, excluded.profile_id),
-          updated_at = admin_accounts.updated_at
+        on conflict (username) do nothing
       `,
       [
         account.username,
@@ -91,7 +133,7 @@ async function ensureSystemAdminProfilesAndAccounts(pool, hashPassword) {
         account.role,
         account.label,
         account.description,
-        hashPassword(account.initialPassword),
+        hashPassword(bootstrapPassword),
         account.profileId,
       ]
     );
@@ -112,6 +154,7 @@ export default function registerAccountRoutes(app, deps) {
     buildAdminSessionCookiePayload,
     buildUserSessionCookiePayload,
     buildTrainerSessionCookiePayload,
+    runtimeEnv = process.env,
     normalizeAdminSessionRow,
     normalizeTrainerSessionRow,
     hashPassword,
@@ -1135,7 +1178,7 @@ export default function registerAccountRoutes(app, deps) {
         return;
       }
 
-      await ensureSystemAdminProfilesAndAccounts(pool, hashPassword);
+      await ensureSystemAdminProfilesAndAccounts(pool, hashPassword, runtimeEnv);
 
       const result = await pool.query(
         `

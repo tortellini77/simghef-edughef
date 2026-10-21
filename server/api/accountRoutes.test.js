@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import registerAccountRoutes from './routes/accountRoutes.js';
+import registerAccountRoutes, { getSystemAdminBootstrapPassword } from './routes/accountRoutes.js';
 import { createServerBusinessHelpers } from './serverBusinessService.js';
 import { normalizeUserSessionRow } from './userAccountNormalization.js';
 
@@ -33,6 +33,34 @@ test('user session normalization preserves only the supported account roles', ()
   assert.equal(normalizeUserSessionRow({ ...baseAccount, account_role: 'trainer' }).accountRole, 'trainer');
   assert.equal(normalizeUserSessionRow({ ...baseAccount, account_role: 'participant' }).accountRole, 'participant');
   assert.equal(normalizeUserSessionRow({ ...baseAccount, account_role: 'unexpected' }).accountRole, 'participant');
+});
+
+test('production bootstrap refuses demonstration credentials and requires a dedicated secret', () => {
+  const account = {
+    username: 'admin',
+    developmentInitialPassword: 'development-password',
+    bootstrapPasswordEnvironmentVariable: 'ADMIN_BOOTSTRAP_PASSWORD',
+  };
+
+  assert.equal(
+    getSystemAdminBootstrapPassword(account, { NODE_ENV: 'development' }),
+    'development-password'
+  );
+  assert.throws(
+    () => getSystemAdminBootstrapPassword(account, { NODE_ENV: 'production' }),
+    /ADMIN_BOOTSTRAP_PASSWORD required/
+  );
+  assert.throws(
+    () => getSystemAdminBootstrapPassword(account, { NODE_ENV: 'production', ADMIN_BOOTSTRAP_PASSWORD: 'short' }),
+    /ADMIN_BOOTSTRAP_PASSWORD required/
+  );
+  assert.equal(
+    getSystemAdminBootstrapPassword(account, {
+      NODE_ENV: 'production',
+      ADMIN_BOOTSTRAP_PASSWORD: 'a'.repeat(32),
+    }),
+    'a'.repeat(32)
+  );
 });
 
 test('individual login returns the normalized database role immediately', async () => {
