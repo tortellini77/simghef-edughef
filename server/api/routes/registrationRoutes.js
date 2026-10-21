@@ -22,6 +22,7 @@ export default function registerRegistrationRoutes(app, deps) {
     complaintRecipientEmail,
     buildPublicRegistrationApprovalUrl,
     readPublicRegistrationApprovalToken,
+    requireAdminSessionContext,
   } = deps;
 
   function normalizeParticipantCancellationStatus(value) {
@@ -726,6 +727,9 @@ export default function registerRegistrationRoutes(app, deps) {
   app.get(
     '/registrations',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const result = await pool.query(`
         select *
         from registrations
@@ -996,6 +1000,9 @@ export default function registerRegistrationRoutes(app, deps) {
   app.patch(
     '/registrations/:id/confirm',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const requestedParticipantIndexes = normalizeParticipantIndexes(req.body?.participantIndexes);
       const client = await pool.connect();
 
@@ -1240,6 +1247,9 @@ export default function registerRegistrationRoutes(app, deps) {
   app.patch(
     '/registrations/:id/cancellation-decision',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const decision =
         req.body?.decision === 'approved'
           ? 'approved'
@@ -1361,6 +1371,9 @@ export default function registerRegistrationRoutes(app, deps) {
   app.delete(
     '/registrations/:id',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const client = await pool.connect();
 
       try {

@@ -809,6 +809,7 @@ registerRegistrationRoutes(app, {
   complaintRecipientEmail,
   buildPublicRegistrationApprovalUrl,
   readPublicRegistrationApprovalToken,
+  requireAdminSessionContext,
 });
 
 registerCheckInRoutes(app, {
