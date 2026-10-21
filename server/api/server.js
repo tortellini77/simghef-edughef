@@ -13,6 +13,7 @@ import registerProgramRoutes from './routes/programRoutes.js';
 import registerRegistrationRoutes from './routes/registrationRoutes.js';
 import registerTemplateRoutes from './routes/templateRoutes.js';
 import registerTrainerPortalRoutes from './routes/trainerPortalRoutes.js';
+import { createAdminNamespaceGuard, createTrainerOrAdminGuard } from './routeAuthorization.js';
 import { normalizeAdminPermissions } from './adminAccess.js';
 import { createPayloadNormalizationHelpers } from './payloadNormalization.js';
 import { createPdfGenerationHelpers } from './pdfGeneration.js';
@@ -711,6 +712,7 @@ registerProgramRoutes(app, {
   upsertProgramWithSessions,
   normalizeActivityActor,
   appendActivityLog,
+  requireAdminSessionContext,
 });
 
 registerTrainerPortalRoutes(app, {
@@ -720,6 +722,25 @@ registerTrainerPortalRoutes(app, {
   requireAssignedTrainerSessionContext,
   getTrainerMissionState: (session) => getTrainerMissionState(session, { timeZone: serverTimeZone }),
 });
+
+// Administrative handlers are registered below. Keep only their explicit
+// login/reset entry points public; CORS and frontend routing are not access
+// controls.
+app.use('/admin', createAdminNamespaceGuard({ requireAdminSessionContext }));
+
+// Jour J data is operated by an administrator or the legacy shared trainer
+// account. Individual trainer attendance keeps its narrower assignment check
+// in checkInRoutes and is intentionally not covered by this namespace guard.
+app.use(
+  [
+    '/check-in-session-candidate-roster',
+    '/check-in-live-media',
+    '/check-in-drafts',
+    '/check-ins',
+    '/check-in-session-statuses',
+  ],
+  createTrainerOrAdminGuard({ requireTrainerOrAdminSessionContext })
+);
 
 registerAccountRoutes(app, {
   asyncRoute,

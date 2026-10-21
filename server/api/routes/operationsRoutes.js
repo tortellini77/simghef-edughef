@@ -24,6 +24,9 @@ export default function registerOperationsRoutes(app, deps) {
   app.get(
     '/document-deliveries',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const result = await pool.query(`
         select *
         from document_delivery_logs
@@ -37,6 +40,9 @@ export default function registerOperationsRoutes(app, deps) {
   app.post(
     '/document-deliveries',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const validationError = validateDocumentDeliveryLogPayload(req.body);
 
       if (validationError) {
@@ -72,6 +78,9 @@ export default function registerOperationsRoutes(app, deps) {
   app.get(
     '/admin/activity-logs',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const requestedLimit = Number.parseInt(String(req.query.limit ?? '80'), 10);
       const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 300) : 80;
 
@@ -105,6 +114,9 @@ export default function registerOperationsRoutes(app, deps) {
   app.get(
     '/admin/mail-jobs',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const requestedLimit = Number.parseInt(String(req.query.limit ?? '40'), 10);
       const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 200) : 40;
 
@@ -139,6 +151,9 @@ export default function registerOperationsRoutes(app, deps) {
   app.post(
     '/admin/mail-jobs',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const jobKind =
         req.body?.jobKind === 'password_reset' || req.body?.jobKind === 'manual'
           ? req.body.jobKind

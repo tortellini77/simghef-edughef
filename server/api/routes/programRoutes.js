@@ -7,6 +7,7 @@ export default function registerProgramRoutes(app, deps) {
     upsertProgramWithSessions,
     normalizeActivityActor,
     appendActivityLog,
+    requireAdminSessionContext,
   } = deps;
 
   app.get(
@@ -96,6 +97,9 @@ export default function registerProgramRoutes(app, deps) {
   app.put(
     '/formations/:id',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const payload = normalizeTrainingProgramPayload(req.body);
 
       if (!payload || payload.id !== req.params.id) {
@@ -164,6 +168,9 @@ export default function registerProgramRoutes(app, deps) {
   app.delete(
     '/formations/:id',
     asyncRoute(async (req, res) => {
+      if (!(await requireAdminSessionContext(req, res))) {
+        return;
+      }
       const result = await pool.query(
         `
           delete from training_programs
