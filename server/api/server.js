@@ -713,6 +713,7 @@ registerProgramRoutes(app, {
   normalizeActivityActor,
   appendActivityLog,
   requireAdminSessionContext,
+  resolveAdminSessionFromRequest,
 });
 
 registerTrainerPortalRoutes(app, {

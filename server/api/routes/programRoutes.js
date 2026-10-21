@@ -8,11 +8,30 @@ export default function registerProgramRoutes(app, deps) {
     normalizeActivityActor,
     appendActivityLog,
     requireAdminSessionContext,
+    resolveAdminSessionFromRequest,
   } = deps;
+
+  function serializeProgramForRequest(program, includeInternalAssignments) {
+    if (includeInternalAssignments) {
+      return program;
+    }
+
+    return {
+      ...program,
+      sessions: Array.isArray(program.sessions)
+        ? program.sessions.map(({ trainerIds, trainers, ...session }) => session)
+        : [],
+    };
+  }
+
+  async function shouldIncludeInternalAssignments(req) {
+    return typeof resolveAdminSessionFromRequest === 'function' && Boolean(await resolveAdminSessionFromRequest(req));
+  }
 
   app.get(
     '/formations',
     asyncRoute(async (req, res) => {
+      const includeInternalAssignments = await shouldIncludeInternalAssignments(req);
       const programsResult = await pool.query(`
         select *
         from training_programs
@@ -45,7 +64,10 @@ export default function registerProgramRoutes(app, deps) {
       res.json({
         ok: true,
         programs: programsResult.rows.map((program) =>
-          normalizeProgramRow(program, sessionsByProgram.get(program.id) || [])
+          serializeProgramForRequest(
+            normalizeProgramRow(program, sessionsByProgram.get(program.id) || []),
+            includeInternalAssignments
+          )
         ),
       });
     })
@@ -54,6 +76,7 @@ export default function registerProgramRoutes(app, deps) {
   app.get(
     '/formations/:slug',
     asyncRoute(async (req, res) => {
+      const includeInternalAssignments = await shouldIncludeInternalAssignments(req);
       const programResult = await pool.query(
         `
           select *
@@ -90,7 +113,10 @@ export default function registerProgramRoutes(app, deps) {
         [program.id]
       );
 
-      res.json({ ok: true, program: normalizeProgramRow(program, sessionsResult.rows) });
+      res.json({
+        ok: true,
+        program: serializeProgramForRequest(normalizeProgramRow(program, sessionsResult.rows), includeInternalAssignments),
+      });
     })
   );
 
