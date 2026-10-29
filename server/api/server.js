@@ -1,4 +1,5 @@
 import './loadEnvironment.js';
+import { isMailWorkerEnabled } from './mailWorkerConfig.js';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -679,6 +680,7 @@ const {
 });
 
 registerCoreRoutes(app, {
+  isMailWorkerEnabled,
   asyncRoute,
   pool,
   resolveUserSessionFromRequest,
@@ -909,13 +911,13 @@ app.use((error, req, res, next) => {
   });
 });
 
-app.listen(port, '0.0.0.0', () => {
-  console.log(`SIMGHEF API listening on port ${port}`);
+const httpServer = app.listen(port, '0.0.0.0', () => {
+  console.log(`SIMGHEF API listening on port ${httpServer.address().port}`);
 
   const intervalMs = startOutboundMailProcessingScheduler();
   if (intervalMs) {
     console.log(`SMTP configured. Outbound mail queue will be processed every ${intervalMs} ms.`);
   } else {
-    console.log('SMTP not configured. Outbound mail jobs stay queued until SMTP variables are provided.');
+    console.log(isMailWorkerEnabled() ? 'Mail worker enabled; SMTP not configured.' : 'Mail worker disabled; no queue processing.');
   }
 });

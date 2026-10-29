@@ -278,3 +278,18 @@ test('two independent workers atomically claim a queued job only once', async ()
     if (previousFrom === undefined) delete process.env.SMTP_FROM_EMAIL; else process.env.SMTP_FROM_EMAIL = previousFrom;
   }
 });
+
+test('disabled worker never touches the queue, including direct invocation', async () => {
+  const previous = process.env.MAIL_WORKER_ENABLED;
+  process.env.MAIL_WORKER_ENABLED = 'false';
+  try {
+    const pool = { query() { throw new Error('disabled worker touched database'); } };
+    const service = createService(pool, { sendMail() { throw new Error('disabled worker sent mail'); } });
+    assert.equal(service.startOutboundMailProcessingScheduler(), null);
+    service.triggerOutboundMailProcessing();
+    await service.processOutboundMailQueue();
+  } finally {
+    if (previous === undefined) delete process.env.MAIL_WORKER_ENABLED;
+    else process.env.MAIL_WORKER_ENABLED = previous;
+  }
+});

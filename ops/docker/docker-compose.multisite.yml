@@ -6,8 +6,10 @@ services:
     container_name: simghef-multisite-api
     restart: unless-stopped
     env_file:
-      - ./api.env
+      - ${SIMGHEF_API_ENV_FILE:-./api.env}
     environment:
+      NODE_ENV: production
+      MAIL_WORKER_ENABLED: ${MAIL_WORKER_ENABLED:?Set MAIL_WORKER_ENABLED explicitly}
       PORT: 3000
       GENERATED_DOCUMENTS_ROOT: /app/generated-documents
     expose:

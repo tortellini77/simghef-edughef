@@ -2,31 +2,15 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install --omit=dev
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
-COPY server.js ./
-COPY loadEnvironment.js ./
-COPY adminAccess.js ./
-COPY defaultAdminTemplates.js ./
-COPY domainConstants.js ./
-COPY fiapUtils.js ./
-COPY payloadNormalization.js ./
-COPY pdfGeneration.js ./
-COPY questionnaireGenerationService.js ./
-COPY aiInsightsService.js ./
-COPY candidateImprovementActionsService.js ./
-COPY checkInClosureService.js ./
-COPY followUpCampaignService.js ./
-COPY mailQueueService.js ./
-COPY runtimeUtils.js ./
-COPY securityUtils.js ./
-COPY sessionAccessService.js ./
-COPY trainerMissionService.js ./
-COPY userAccountNormalization.js ./
-COPY activityDocumentService.js ./
-COPY serverBusinessService.js ./
+# The context .dockerignore excludes tests, dotenv files and host dependencies.
+# Copy all runtime modules so new relative imports cannot silently be omitted.
+COPY *.js ./
 COPY routes ./routes
+ENV NODE_ENV=production
+LABEL org.simghef.mail-worker-control="v1"
 
 RUN addgroup -S appgroup \
   && adduser -S appuser -G appgroup \

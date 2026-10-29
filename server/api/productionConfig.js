@@ -1,7 +1,7 @@
 const DEVELOPMENT_SECRET_VALUES = new Set(['simghef-dev-session-secret', 'formateur']);
 
 function hasProductionSecret(value) {
-  return typeof value === 'string' && value.trim().length >= 32 && !DEVELOPMENT_SECRET_VALUES.has(value.trim());
+  return typeof value === 'string' && value.trim().length >= 32 && !DEVELOPMENT_SECRET_VALUES.has(value.trim()) && !/remplacer|change.?me|example/i.test(value);
 }
 
 export function getProductionRuntimeConfigurationErrors(env = process.env) {
@@ -10,6 +10,9 @@ export function getProductionRuntimeConfigurationErrors(env = process.env) {
   }
 
   const errors = [];
+  if (!['true', 'false'].includes(env.MAIL_WORKER_ENABLED)) {
+    errors.push('MAIL_WORKER_ENABLED doit être explicitement true ou false');
+  }
   if (typeof env.DATABASE_URL !== 'string' || env.DATABASE_URL.trim().length === 0) {
     errors.push('DATABASE_URL manquant');
   }

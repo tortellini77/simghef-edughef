@@ -1,3 +1,4 @@
+import { isMailWorkerEnabled } from './mailWorkerConfig.js';
 import nodemailer from 'nodemailer';
 
 export function createMailQueueService(deps) {
@@ -433,6 +434,7 @@ export function createMailQueueService(deps) {
   }
 
   async function processOutboundMailQueue() {
+    if (!isMailWorkerEnabled()) return;
     if (outboundMailProcessingPromise) {
       return outboundMailProcessingPromise;
     }
@@ -563,7 +565,7 @@ export function createMailQueueService(deps) {
   }
 
   function triggerOutboundMailProcessing() {
-    if (!isSmtpConfigured()) {
+    if (!isMailWorkerEnabled() || !isSmtpConfigured()) {
       return;
     }
 
@@ -571,7 +573,7 @@ export function createMailQueueService(deps) {
   }
 
   function startOutboundMailProcessingScheduler() {
-    if (!isSmtpConfigured()) {
+    if (!isMailWorkerEnabled() || !isSmtpConfigured()) {
       return null;
     }
 

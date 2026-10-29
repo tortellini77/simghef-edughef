@@ -17,12 +17,14 @@ export default function registerCoreRoutes(app, deps) {
     setVisitorContextCookie,
     buildVisitorContextCookiePayload,
     isSmtpConfigured,
+    isMailWorkerEnabled,
   } = deps;
 
   app.get('/health', (req, res) => {
     res.json({
       ok: true,
       service: 'simghef-api',
+      mailWorkerEnabled: isMailWorkerEnabled(),
       smtp: isSmtpConfigured() ? 'configured' : 'not_configured',
     });
   });
