@@ -1,0 +1,29 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 94,
+      "dev": 0,
+      "optional": 1,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 94
+    }
+  },
+  "verified_versions": {
+    "body-parser": "1.20.9",
+    "ip-address": "10.7.5",
+    "nodemailer": "10.3.1",
+    "proxy-addr": "2.0.8",
+    "qs": "6.17.1"
+  }
+}

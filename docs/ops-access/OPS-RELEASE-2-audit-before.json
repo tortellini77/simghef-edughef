@@ -1,0 +1,244 @@
+{
+  "scope": "server/api, omit=dev",
+  "source_commit": "931e0617d1ff43e717186ac74d36d04a4d6ca498",
+  "metadata": {
+    "info": 0,
+    "low": 0,
+    "moderate": 1,
+    "high": 3,
+    "critical": 1,
+    "total": 5
+  },
+  "packages": {
+    "body-parser": {
+      "version": "1.20.5",
+      "severity": "high",
+      "direct": false,
+      "nodes": [
+        "node_modules/body-parser"
+      ],
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-v422-hmwv-36x6",
+          "severity": "low",
+          "range": "<1.20.6"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-27r3-jxmh-p828",
+          "severity": "high",
+          "range": "<1.20.9"
+        }
+      ]
+    },
+    "ip-address": {
+      "version": "10.2.0",
+      "severity": "high",
+      "direct": false,
+      "nodes": [
+        "node_modules/ip-address"
+      ],
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-mwp4-54f8-5fhr",
+          "severity": "high",
+          "range": "<=10.3.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-4xrf-jv44-h6hh",
+          "severity": "moderate",
+          "range": ">=10.1.1 <=10.2.1"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-22jq-vg5j-6vgg",
+          "severity": "moderate",
+          "range": ">=10.1.1 <=10.2.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-rpw4-54j3-4h4q",
+          "severity": "moderate",
+          "range": "<=10.5.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-2vr4-cq9g-pvrc",
+          "severity": "moderate",
+          "range": ">=10.2.0 <=10.5.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-j6r3-76f7-8jcv",
+          "severity": "moderate",
+          "range": "<=10.7.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-h3mg-xc3c-68pw",
+          "severity": "moderate",
+          "range": "<=10.7.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-rxp7-6hxx-x8q5",
+          "severity": "moderate",
+          "range": "<=10.7.3"
+        }
+      ]
+    },
+    "nodemailer": {
+      "version": "6.10.1",
+      "severity": "high",
+      "direct": true,
+      "nodes": [
+        "node_modules/nodemailer"
+      ],
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-mm7p-fcc7-pg87",
+          "severity": "moderate",
+          "range": "<7.0.7"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-c7w3-x93f-qmm8",
+          "severity": "low",
+          "range": "<8.0.4"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-vvjj-xcjg-gr5g",
+          "severity": "moderate",
+          "range": "<=8.0.4"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-268h-hp4c-crq3",
+          "severity": "moderate",
+          "range": "<=8.0.8"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-wqvq-jvpq-h66f",
+          "severity": "moderate",
+          "range": "<=8.0.8"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-rcmh-qjqh-p98v",
+          "severity": "high",
+          "range": ">=3.0.0 <=7.0.10"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-p6gq-j5cr-w38f",
+          "severity": "high",
+          "range": "<=9.0.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-8m3c-c648-2xjj",
+          "severity": "moderate",
+          "range": "<=9.1.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-wmmp-3585-3rmp",
+          "severity": "moderate",
+          "range": "<9.1.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-2x7j-588g-ccc2",
+          "severity": "high",
+          "range": "<9.1.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-cc9r-2j5m-2m83",
+          "severity": "moderate",
+          "range": ">=6.9.16 <9.1.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-6vj9-mwq6-2f5v",
+          "severity": "moderate",
+          "range": ">=5.0.0 <10.0.2"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-8vvx-rff5-p5rq",
+          "severity": "moderate",
+          "range": "<10.0.2"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-v53p-9fqp-m79j",
+          "severity": "high",
+          "range": "<=10.0.5"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-r7g4-qg5f-qqm2",
+          "severity": "high",
+          "range": "<=8.0.7"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-39m8-27wv-hr27",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.9"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-8c8m-p3m8-cjg8",
+          "severity": "moderate",
+          "range": ">=3.0.0 <10.1.4"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-m943-m63m-w62w",
+          "severity": "moderate",
+          "range": ">=3.0.0 <10.1.4"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-85x2-q946-cp5h",
+          "severity": "moderate",
+          "range": ">=3.0.0 <10.1.4"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-4ffr-jq9g-5ffx",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.12"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-g73g-hqqh-jr95",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.12"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-4g23-2xm8-66gc",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.9"
+        }
+      ]
+    },
+    "proxy-addr": {
+      "version": "2.0.7",
+      "severity": "critical",
+      "direct": false,
+      "nodes": [
+        "node_modules/proxy-addr"
+      ],
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-jqcg-44mw-7w3h",
+          "severity": "critical",
+          "range": ">=1.1.0 <2.0.8"
+        }
+      ]
+    },
+    "qs": {
+      "version": "6.15.2",
+      "severity": "moderate",
+      "direct": false,
+      "nodes": [
+        "node_modules/qs"
+      ],
+      "advisories": [
+        {
+          "url": "https://github.com/advisories/GHSA-x5fp-wj9c-mxmx",
+          "severity": "moderate",
+          "range": ">=6.14.2 <=6.15.3"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-4mjr-xmp4-gh2g",
+          "severity": "moderate",
+          "range": ">=2.2.5 <6.16.0"
+        },
+        {
+          "url": "https://github.com/advisories/GHSA-6pq8-jhm2-2vcw",
+          "severity": "moderate",
+          "range": ">=6.7.0 <=6.16.0"
+        }
+      ]
+    }
+  }
+}
