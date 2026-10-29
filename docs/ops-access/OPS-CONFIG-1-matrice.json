@@ -1,0 +1,196 @@
+{
+  "simghef-api": {
+    "NODE_ENV": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "MAIL_WORKER_ENABLED": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "DATABASE_URL": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SESSION_COOKIE_SECURE": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "APP_PUBLIC_BASE_URL": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "CORS_ALLOWED_ORIGINS": {
+      "presence": "présent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "SMTP_HOST": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_PORT": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_SECURE": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_USER": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_PASS": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_FROM_EMAIL": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_REQUIRE_TLS": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_TLS_REJECT_UNAUTHORIZED": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "GENERATED_DOCUMENTS_ROOT": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "SESSION_SECRET": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "FOLLOW_UP_QUESTIONNAIRE_SECRET": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "REGISTRATION_APPROVAL_SECRET": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "TRAINER_PASSWORD": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    }
+  },
+  "simghef-multisite-api": {
+    "NODE_ENV": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "MAIL_WORKER_ENABLED": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "DATABASE_URL": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SESSION_COOKIE_SECURE": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "APP_PUBLIC_BASE_URL": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "CORS_ALLOWED_ORIGINS": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_HOST": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_PORT": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_SECURE": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_USER": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_PASS": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_FROM_EMAIL": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_REQUIRE_TLS": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SMTP_TLS_REJECT_UNAUTHORIZED": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "GENERATED_DOCUMENTS_ROOT": {
+      "presence": "présent",
+      "conformite": "conforme",
+      "action": "aucune modification"
+    },
+    "SESSION_SECRET": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "FOLLOW_UP_QUESTIONNAIRE_SECRET": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "REGISTRATION_APPROVAL_SECRET": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    },
+    "TRAINER_PASSWORD": {
+      "presence": "absent",
+      "conformite": "non conforme",
+      "action": "modification nécessaire"
+    }
+  }
+}
