@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck:full",
     "typecheck:full": "tsc -b --pretty false",
     "typecheck:report": "node scripts/typecheck-report.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:release": "bash scripts/check-release.sh"
   },
   "dependencies": {
     "date-fns": "^3.3.1",

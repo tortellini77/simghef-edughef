@@ -16,6 +16,8 @@ dist-ssr
 .bolt
 *.local
 .env
+.env.*
+!.env.example
 *.tar.gz
 Thumbs.db
 
@@ -29,3 +31,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Local Python test artifacts
+__pycache__/
