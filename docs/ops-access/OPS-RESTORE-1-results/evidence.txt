@@ -1,0 +1,111 @@
+FINAL_ORIGINAL_VALUES_UNCHANGED
+SQL_FILES_SHA256
+server/db/migrations/001_training_catalog.sql: OK
+server/db/migrations/002_registrations.sql: OK
+server/db/migrations/003_user_accounts.sql: OK
+server/db/migrations/004_user_account_profile.sql: OK
+server/db/migrations/005_document_delivery_logs.sql: OK
+server/db/migrations/006_admin_templates_state.sql: OK
+server/db/migrations/007_check_in_records.sql: OK
+server/db/migrations/008_admin_accounts.sql: OK
+server/db/migrations/009_admin_qualiopi_state.sql: OK
+server/db/migrations/010_check_in_drafts.sql: OK
+server/db/migrations/011_activity_logs.sql: OK
+server/db/migrations/012_uploaded_assets.sql: OK
+server/db/migrations/013_check_out_statuses.sql: OK
+server/db/migrations/014_check_in_extended_forms.sql: OK
+server/db/migrations/015_outbound_mail_jobs.sql: OK
+server/db/migrations/016_session_generated_documents.sql: OK
+server/db/migrations/017_check_in_live_media.sql: OK
+server/db/migrations/018_training_program_check_in_journey.sql: OK
+server/db/migrations/019_check_in_trainer_attendance.sql: OK
+server/db/migrations/020_admin_access_profiles.sql: OK
+server/db/migrations/021_check_in_live_media_audience.sql: OK
+server/db/migrations/022_check_in_live_media_multi_audience.sql: OK
+server/db/migrations/023_training_program_is_active.sql: OK
+server/db/migrations/024_follow_up_questionnaire_responses.sql: OK
+server/db/migrations/025_follow_up_questionnaire_campaigns.sql: OK
+server/db/migrations/026_training_program_questionnaire_ai.sql: OK
+server/db/migrations/027_auth_and_session_lookup_indexes.sql: OK
+server/db/migrations/028_mail_job_kinds_and_questionnaire_mail_defaults.sql: OK
+server/db/migrations/029_qualiopi_evidence_items.sql: OK
+server/db/migrations/029_training_program_site_variant.sql: OK
+server/db/migrations/030_fix_site_variant_backfill.sql: OK
+server/db/migrations/030_qualiopi_evidence_stale_flag.sql: OK
+server/db/migrations/031_qualiopi_audit_campaigns.sql: OK
+server/db/migrations/032_check_in_session_candidate_roster.sql: OK
+server/db/migrations/033_rename_soirees_to_conferences.sql: OK
+server/db/migrations/034_trainer_accounts_and_assignments.sql: OK
+server/db/migrations/035_training_sessions_meal_included.sql: OK
+server/db/migrations/036_outbound_mail_jobs_idempotency_and_retry.sql: OK
+server/db/migrations/037_repair_trainer_accounts_and_assignments.sql: OK
+server/db/migrations/038_outbound_mail_jobs_processing_lease.sql: OK
+server/db/migrations/039_uploaded_asset_document_visibility.sql: OK
+SHELL_TESTS
+ok - the repository contains all 41 SQL migrations
+ok - duplicate 029 prefixes retain full filenames and lexical order
+ok - duplicate 030 prefixes retain full filenames and lexical order
+ok - forward discovery orders 035 through a future 040 and includes 039
+Skip 035_training_sessions_meal_included.sql (already applied)
+Apply 036_outbound_mail_jobs_idempotency_and_retry.sql
+Apply 037_repair_trainer_accounts_and_assignments.sql
+Apply 038_outbound_mail_jobs_processing_lease.sql
+Apply 039_uploaded_asset_document_visibility.sql
+Apply 040_future_contract.sql
+ok - already applied migrations are skipped and filenames are recorded after execution
+Skip 035_training_sessions_meal_included.sql (already applied)
+Skip 036_outbound_mail_jobs_idempotency_and_retry.sql (already applied)
+Skip 037_repair_trainer_accounts_and_assignments.sql (already applied)
+Skip 038_outbound_mail_jobs_processing_lease.sql (already applied)
+Skip 039_uploaded_asset_document_visibility.sql (already applied)
+Skip 040_future_contract.sql (already applied)
+ok - a second run does not execute any recorded migration
+ok - a recorded migration after an unrecorded one blocks ambiguous tracking
+ok - an untracked known schema effect blocks re-execution
+ok - a complete tracked state is accepted without re-execution
+ok - SQL failure propagates without being masked
+ok - failed migration is never recorded
+ok - migration processing stops at the first SQL failure before any restart callback
+All multisite migration safety tests passed.
+POSTGRES_TESTS
+ok - legacy base applies 039 once
+ok - 039 creates its complete document visibility schema
+ok - tracked 035-038 are not replayed when only 039 is missing
+ok - a complete recorded state is idempotent
+ok - a 035+ tracking gap is blocked without repair
+ok - a partial untracked 039 schema is blocked
+ok - a SQL failure propagates and prevents any later deploy step
+ok - a failed migration is not recorded
+All PostgreSQL multisite migration review scenarios passed.
+BUSINESS_COUNTS
+activity_logs|872
+admin_access_profiles|2
+admin_accounts|3
+admin_qualiopi_state|1
+admin_templates_state|2
+check_in_drafts|43
+check_in_live_media|1
+check_in_records|1
+check_in_session_candidate_roster|0
+check_in_session_statuses|0
+check_in_trainer_attendance|2
+document_delivery_logs|5
+follow_up_questionnaire_campaigns|0
+follow_up_questionnaire_responses|0
+outbound_mail_jobs|35
+qualiopi_audit_campaigns|0
+qualiopi_evidence_items|7
+registrations|2
+session_generated_documents|0
+trainer_session_feedback|0
+training_programs|8
+training_session_trainers|0
+training_sessions|16
+uploaded_assets|47
+user_accounts|6
+TEMPORARY_DATABASES_REMAINING
+0
+PRODUCTION_LEDGER_COUNT_READ_ONLY
+32
+BACKUP_SHA256
+8a776b4a08f7b3dc3fedae41bda83b93698f1820dbf275231ec8769ef3ae1914  /srv/simghef/backups/simghef-postgres-2026-10-29_02-00-01.sql.gz
