@@ -53,7 +53,7 @@ export default function registerCoreRoutes(app, deps) {
       const trainerContext = await resolveTrainerSessionFromRequest(req);
       const visitorContext = readVisitorContextFromRequest(req);
 
-      if (!userContext && getCookieValue(req, SESSION_COOKIE_NAME)) {
+      if (!userContext && !adminContext && getCookieValue(req, SESSION_COOKIE_NAME)) {
         clearSessionCookie(res, req);
       }
 
