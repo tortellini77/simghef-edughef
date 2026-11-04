@@ -315,6 +315,7 @@ export default function AppRoutes({
           path="/jour-j/etape/:stepId"
           element={<CheckInStepPage programs={programs} registrations={registrations} templates={templates} onSubmit={onCheckInSubmit} />}
         />
+        <Route path="*" element={<main className="mx-auto max-w-3xl px-6 py-16"><h1 className="text-3xl font-bold">Page introuvable</h1><p className="mt-4">Cette adresse ne correspond à aucune page du site.</p><a href="/" className="mt-6 inline-block underline">Revenir à l’accueil</a></main>} />
         <Route path="/jour-j/merci" element={<CheckInThankYouPage />} />
         <Route path="/admin" element={renderAdminPage('dashboard')} />
         <Route path="/admin/contenu" element={renderAdminPage('content')} />

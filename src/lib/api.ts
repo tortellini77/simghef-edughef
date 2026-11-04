@@ -103,6 +103,7 @@ interface TrainingProgramApiResponse {
 interface RegistrationsApiResponse {
   ok: boolean;
   registrations?: RegistrationRecord[];
+  nextCursor?: string | null;
 }
 
 interface CheckInsApiResponse {
@@ -3169,30 +3170,23 @@ export async function deleteServerTrainingProgram(
 }
 
 export async function fetchRegistrations(signal?: AbortSignal): Promise<RegistrationRecord[] | null> {
-  const request = createTimedRequestSignal(signal);
-
-  try {
-    const response = await fetch('/api/registrations', {
-      headers: { Accept: 'application/json' },
-      signal: request.signal,
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const payload = (await response.json()) as RegistrationsApiResponse;
-
-    if (!payload.ok || !isRegistrationList(payload.registrations)) {
-      return null;
-    }
-
-    return payload.registrations.map(normalizeRegistration);
-  } catch {
-    return null;
-  } finally {
-    request.clear();
-  }
+  const records: RegistrationRecord[] = [];
+  let cursor: string | null = null;
+  do {
+    const request = createTimedRequestSignal(signal);
+    try {
+      const response = await fetch(`/api/registrations?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, {
+        headers: { Accept: 'application/json' }, signal: request.signal,
+      });
+      if (!response.ok) return null;
+      const payload = (await response.json()) as RegistrationsApiResponse;
+      if (!payload.ok || !isRegistrationList(payload.registrations)) return null;
+      records.push(...payload.registrations.map(normalizeRegistration));
+      cursor = payload.nextCursor ?? null;
+    } catch { return null; }
+    finally { request.clear(); }
+  } while (cursor && !signal?.aborted);
+  return signal?.aborted ? null : records;
 }
 
 export async function fetchCheckIns(signal?: AbortSignal): Promise<CheckInRecord[] | null> {

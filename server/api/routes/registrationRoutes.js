@@ -1,3 +1,5 @@
+import { prepareRegistration, canRequestCancellation } from '../registrationPolicy.js';
+
 export default function registerRegistrationRoutes(app, deps) {
   const {
     asyncRoute,
@@ -23,6 +25,8 @@ export default function registerRegistrationRoutes(app, deps) {
     buildPublicRegistrationApprovalUrl,
     readPublicRegistrationApprovalToken,
     requireAdminSessionContext,
+    resolveUserSessionFromRequest,
+    resolveAdminSessionFromRequest,
   } = deps;
 
   function normalizeParticipantCancellationStatus(value) {
@@ -226,7 +230,7 @@ export default function registerRegistrationRoutes(app, deps) {
       },
     });
 
-    void appendActivityLog(queryable, {
+    await appendActivityLog(queryable, {
       actorRole: 'system',
       actorLabel: 'Serveur mail',
       actionKey: 'mail_job_queued',
@@ -241,7 +245,7 @@ export default function registerRegistrationRoutes(app, deps) {
       },
     }).catch((activityError) => console.error('activity_log_error', activityError));
 
-    triggerOutboundMailProcessing();
+    if (queryable === pool) triggerOutboundMailProcessing();
 
     return queuedJob;
   }
@@ -252,7 +256,7 @@ export default function registerRegistrationRoutes(app, deps) {
     publicBaseUrl,
     eventKind = 'submitted'
   ) {
-    const recipients = await resolveAdministrativeNotificationRecipients(pool, complaintRecipientEmail);
+    const recipients = await resolveAdministrativeNotificationRecipients(queryable, complaintRecipientEmail);
     if (recipients.length === 0) {
       return [];
     }
@@ -308,7 +312,7 @@ export default function registerRegistrationRoutes(app, deps) {
     );
 
     if (queuedJobs.length > 0) {
-      void appendActivityLog(queryable, {
+      await appendActivityLog(queryable, {
         actorRole: 'system',
         actorLabel: 'Serveur mail',
         actionKey: 'mail_job_queued',
@@ -325,7 +329,7 @@ export default function registerRegistrationRoutes(app, deps) {
           registrationId: registration.id,
         },
       }).catch((activityError) => console.error('activity_log_error', activityError));
-      triggerOutboundMailProcessing();
+      if (queryable === pool) triggerOutboundMailProcessing();
     }
 
     return queuedJobs;
@@ -730,31 +734,49 @@ export default function registerRegistrationRoutes(app, deps) {
       if (!(await requireAdminSessionContext(req, res))) {
         return;
       }
+      const rawCursor = req.query?.cursor;
+      let cursor = null;
+      if (rawCursor) {
+        try {
+          cursor = JSON.parse(Buffer.from(String(rawCursor), 'base64url').toString());
+          if (!Array.isArray(cursor) || cursor.length !== 2 || !Number.isFinite(Date.parse(cursor[0])) || typeof cursor[1] !== 'string') throw new Error();
+        } catch { res.status(400).json({ ok: false, error: 'invalid_cursor' }); return; }
+      }
+      const limit = Math.max(1, Math.min(200, Number.parseInt(req.query?.limit, 10) || 100));
       const result = await pool.query(`
-        select *
-        from registrations
-        order by submitted_at desc
-      `);
-
-      res.json({ ok: true, registrations: result.rows.map(normalizeRegistrationRow) });
+        select *, to_char(submitted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_submitted_at from registrations
+        where ($1::timestamptz is null or (submitted_at, id) < ($1::timestamptz, $2::text))
+        order by submitted_at desc, id desc limit $3
+      `, [cursor?.[0] ?? null, cursor?.[1] ?? null, limit + 1]);
+      const rows = result.rows.slice(0, limit);
+      const last = rows.at(-1);
+      const nextCursor = result.rows.length > limit
+        ? Buffer.from(JSON.stringify([last.cursor_submitted_at, last.id])).toString('base64url') : null;
+      res.json({ ok: true, registrations: rows.map(normalizeRegistrationRow), nextCursor });
     })
   );
 
   app.post(
     '/registrations',
     asyncRoute(async (req, res) => {
-      const validationError = validateRegistrationPayload(req.body);
-
-      if (validationError) {
-        res.status(400).json({ ok: false, error: validationError });
-        return;
-      }
-
+      const user = await resolveUserSessionFromRequest(req);
+      const admin = await resolveAdminSessionFromRequest(req);
+      if (admin && !(await requireAdminSessionContext(req, res))) return;
       const client = await pool.connect();
 
       try {
         await client.query('begin');
-
+        // Serialize empty-roster creations without reversing the established
+        // registration -> seats lock order used by confirmation/cancellation.
+        await client.query('select pg_advisory_xact_lock(hashtext($1))', [String(req.body?.sessionId || '')]);
+        const session = await client.query('select id, program_id from training_sessions where id = $1', [req.body?.sessionId]);
+        if (!session.rows[0] || session.rows[0].program_id !== req.body?.programId) {
+          throw createRouteError(400, 'session_program_mismatch', 'Session introuvable pour cette formation.');
+        }
+        const program = await client.query('select id, site_variant, is_active from training_programs where id = $1', [req.body.programId]);
+        const input = prepareRegistration(req.body, { user, admin, program: program.rows[0] });
+        const validationError = validateRegistrationPayload(input);
+        if (validationError) throw createRouteError(400, validationError, 'Inscription incomplète.');
         const existingRegistrationsResult = await client.query(
           `
             select *
@@ -762,48 +784,44 @@ export default function registerRegistrationRoutes(app, deps) {
             where program_id = $1 and session_id = $2
             for update
           `,
-          [req.body.programId, req.body.sessionId]
+          [input.programId, input.sessionId]
         );
 
-        const duplicateError = findDuplicateRegistration(existingRegistrationsResult.rows, req.body);
+        const retry = existingRegistrationsResult.rows.find((row) => row.id === input.id);
+        if (retry && user?.session?.userId === retry.requester_user_id) {
+          const previous = normalizeRegistrationRow(retry);
+          const sameParticipants = previous.participants.length === input.participants.length && previous.participants.every((person, index) =>
+            ['firstName','lastName','email','role','site','service'].every((key) => (person[key] || '') === (input.participants[index][key] || '')));
+          if (sameParticipants) {
+            await client.query('rollback');
+            res.json({ ok: true, registration: previous });
+            return;
+          }
+        }
+        const duplicateError = findDuplicateRegistration(existingRegistrationsResult.rows, input);
         if (duplicateError) {
           throw duplicateError;
         }
 
-        if (req.body.workflowStatus === 'confirmed') {
-          await adjustSessionSeats(client, req.body.sessionId, req.body.profile, -getReservedSeatCount(req.body));
+        if (input.workflowStatus === 'confirmed') {
+          await adjustSessionSeats(client, input.sessionId, input.profile, -getReservedSeatCount(input));
         }
 
-        const registration = await insertRegistration(client, req.body);
-        await client.query('commit');
+        const registration = await insertRegistration(client, input);
 
-        const actor = normalizeActivityActor(
-          req.body?.actor,
-          'user',
-          registration.requesterName || registration.requesterEmail
-        );
-        void queueRegistrationStatusMailJob(
-          pool,
-          registration,
-          registration.workflowStatus === 'confirmed' ? 'confirmed' : 'submitted',
-          getRequestPublicBaseUrl(req)
-        ).catch((mailError) => console.error('registration_status_mail_queue_error', mailError));
+        const actor = { role: admin ? 'admin' : 'user', label: admin?.session?.username || user?.session?.userId || 'Inscription invitée' };
+        // The mail queue is the transactional outbox: no committed registration
+        // can lose its notification between commit and enqueue.
+        await queueRegistrationStatusMailJob(client, registration, registration.workflowStatus === 'confirmed' ? 'confirmed' : 'submitted', getRequestPublicBaseUrl(req));
         if (registration.workflowStatus === 'confirmed') {
-          void queueRegistrationLifecycleMailJobs(pool, registration, actor, getRequestPublicBaseUrl(req)).catch(
-            (mailError) => console.error('registration_mail_queue_error', mailError)
-          );
+          await queueRegistrationLifecycleMailJobs(client, registration, actor, getRequestPublicBaseUrl(req));
         }
-        void queueManagerApprovalMailJob(pool, registration, getRequestPublicBaseUrl(req)).catch((mailError) =>
-          console.error('registration_manager_mail_queue_error', mailError)
-        );
+        await queueManagerApprovalMailJob(client, registration, getRequestPublicBaseUrl(req));
         if (registration.workflowStatus === 'pending_manager_approval') {
-          void queueAdministrativeRegistrationNotification(
-            pool,
-            registration,
-            getRequestPublicBaseUrl(req),
-            'submitted'
-          ).catch((mailError) => console.error('registration_admin_notification_queue_error', mailError));
+          await queueAdministrativeRegistrationNotification(client, registration, getRequestPublicBaseUrl(req), 'submitted');
         }
+        await client.query('commit');
+        try { triggerOutboundMailProcessing(); } catch (error) { console.error('registration_mail_trigger_error', error); }
         void appendActivityLog(pool, {
           actorRole: actor.role,
           actorLabel: actor.label,
@@ -1081,6 +1099,10 @@ export default function registerRegistrationRoutes(app, deps) {
   app.patch(
     '/registrations/:id/cancellation-request',
     asyncRoute(async (req, res) => {
+      const user = await resolveUserSessionFromRequest(req);
+      const admin = await resolveAdminSessionFromRequest(req);
+      if (!user && !admin) { res.status(401).json({ ok: false, error: 'authentication_required' }); return; }
+      if (admin && !(await requireAdminSessionContext(req, res))) return;
       const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
       const participantIndex = normalizeParticipantIndex(req.body?.participantIndex);
       const client = await pool.connect();
@@ -1104,6 +1126,11 @@ export default function registerRegistrationRoutes(app, deps) {
         }
 
         const registration = normalizeRegistrationRow(registrationResult.rows[0]);
+        if (!canRequestCancellation(registration, user, admin)) {
+          await client.query('rollback');
+          res.status(403).json({ ok: false, error: 'forbidden' });
+          return;
+        }
         const participants = Array.isArray(registration.participants) ? [...registration.participants] : [];
         const requestedAt = new Date().toISOString();
         const touchedParticipants = [];
@@ -1169,11 +1196,7 @@ export default function registerRegistrationRoutes(app, deps) {
         await client.query('commit');
 
         const updatedRegistration = normalizeRegistrationRow(result.rows[0]);
-        const actor = normalizeActivityActor(
-          req.body?.actor,
-          'user',
-          updatedRegistration.requesterName || updatedRegistration.requesterEmail
-        );
+        const actor = { role: admin ? 'admin' : 'user', label: admin?.session?.username || user.session.userId };
         try {
           const mailRecipients = await resolveAdministrativeNotificationRecipients(pool, complaintRecipientEmail);
           if (mailRecipients.length > 0) {

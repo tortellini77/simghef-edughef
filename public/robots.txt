@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /compte
+Disallow: /formateur
+Disallow: /jour-j
+Disallow: /questionnaire-distance

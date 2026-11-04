@@ -46,8 +46,9 @@ export default function registerProgramRoutes(app, deps) {
       const programsResult = await pool.query(`
         select *
         from training_programs
+        where ($1::boolean or is_active = true)
         order by title asc
-      `);
+      `, [includeInternalAssignments]);
 
       const sessionsResult = await pool.query(`
         select
@@ -92,10 +93,10 @@ export default function registerProgramRoutes(app, deps) {
         `
           select *
           from training_programs
-          where slug = $1
+          where slug = $1 and ($2::boolean or is_active = true)
           limit 1
         `,
-        [req.params.slug]
+        [req.params.slug, includeInternalAssignments]
       );
 
       if (programResult.rowCount === 0) {

@@ -1,75 +1,24 @@
-import * as XLSX from 'xlsx';
+import type { ParsedSessionCandidateImportEntry } from './sessionCandidateImportParser';
+export type { ParsedSessionCandidateImportEntry } from './sessionCandidateImportParser';
 
-export interface ParsedSessionCandidateImportEntry {
-  firstName: string;
-  lastName: string;
-  role: string;
-  site: string;
-  service: string;
-  sortOrder: number;
-}
-
-function normalizeCellValue(value: unknown) {
-  return String(value ?? '').trim();
-}
-
-function normalizeHeaderValue(value: unknown) {
-  return normalizeCellValue(value)
-    .toLocaleLowerCase('fr')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '');
-}
-
-function looksLikeHeaderRow(row: unknown[]) {
-  const [colA, colB, colC, colD, colE] = row;
-  const values = [colA, colB, colC, colD, colE].map(normalizeHeaderValue);
-  return (
-    values[0] === 'nom' &&
-    (values[1] === 'prenom' || values[1] === 'prenoms') &&
-    ['profession', 'fonction', 'role'].includes(values[2]) &&
-    values[3] === 'site' &&
-    values[4] === 'service'
-  );
-}
-
-export async function parseSessionCandidateImportFile(file: File) {
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-
-  if (!firstSheetName) {
-    throw new Error('Le fichier Excel ne contient aucune feuille exploitable.');
-  }
-
-  const sheet = workbook.Sheets[firstSheetName];
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: '',
-    raw: false,
-    blankrows: false,
+export async function parseSessionCandidateImportFile(file: File): Promise<ParsedSessionCandidateImportEntry[]> {
+  if (file.size > 5 * 1024 * 1024) throw new Error('Le fichier dépasse la limite de 5 Mo.');
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  if (!['xlsx', 'xls', 'csv'].includes(extension || '')) throw new Error('Utilisez un fichier XLSX, XLS ou CSV.');
+  if (extension === 'xlsx' && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) throw new Error('Le fichier XLSX est corrompu ou invalide.');
+  if (extension === 'xls' && !(bytes[0] === 0xd0 && bytes[1] === 0xcf)) throw new Error('Le fichier XLS est corrompu ou invalide.');
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./sessionCandidateImport.worker.ts', import.meta.url), { type: 'module' });
+    const finish = () => { clearTimeout(timer); worker.terminate(); };
+    const timer = setTimeout(() => { finish(); reject(new Error('Lecture trop longue. Vérifiez le fichier ou réduisez sa taille.')); }, 10000);
+    worker.onmessage = (event: MessageEvent<{ entries?: ParsedSessionCandidateImportEntry[]; error?: string }>) => {
+      finish();
+      if (event.data.entries) resolve(event.data.entries);
+      else reject(new Error(event.data.error || 'Fichier illisible.'));
+    };
+    worker.onerror = () => { finish(); reject(new Error('Impossible de lire ce fichier.')); };
+    worker.postMessage(buffer, [buffer]);
   });
-
-  const dataRows = looksLikeHeaderRow(rows[0] ?? []) ? rows.slice(1) : rows;
-  const entries = dataRows
-    .map((row, index) => {
-      const [lastName, firstName, role, site, service] = Array.isArray(row) ? row : [];
-      return {
-        firstName: normalizeCellValue(firstName),
-        lastName: normalizeCellValue(lastName),
-        role: normalizeCellValue(role),
-        site: normalizeCellValue(site),
-        service: normalizeCellValue(service),
-        sortOrder: index,
-      };
-    })
-    .filter((entry) => entry.firstName || entry.lastName || entry.role || entry.site || entry.service)
-    .filter((entry) => entry.firstName || entry.lastName);
-
-  if (entries.length === 0) {
-    throw new Error(
-      'Aucune ligne candidat exploitable n’a été trouvée. Vérifiez les colonnes A à E : Nom, Prénom, profession, site, service.'
-    );
-  }
-
-  return entries;
 }

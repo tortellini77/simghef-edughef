@@ -4,6 +4,8 @@ services:
       context: ../../server/api
       dockerfile: Dockerfile
     container_name: simghef-multisite-api
+    mem_limit: ${API_MEMORY_LIMIT:-1g}
+    cpus: ${API_CPU_LIMIT:-1.0}
     restart: unless-stopped
     env_file:
       - ${SIMGHEF_API_ENV_FILE:-./api.env}
@@ -27,6 +29,8 @@ services:
       args:
         VITE_SITE_VARIANT: simghef
     container_name: simghef-multisite-simghef-web
+    mem_limit: ${WEB_MEMORY_LIMIT:-128m}
+    cpus: ${WEB_CPU_LIMIT:-0.5}
     restart: unless-stopped
     environment:
       NGINX_API_UPSTREAM: api:3000
@@ -43,6 +47,8 @@ services:
       args:
         VITE_SITE_VARIANT: edughef
     container_name: simghef-multisite-edughef-web
+    mem_limit: ${WEB_MEMORY_LIMIT:-128m}
+    cpus: ${WEB_CPU_LIMIT:-0.5}
     restart: unless-stopped
     environment:
       NGINX_API_UPSTREAM: api:3000
@@ -59,6 +65,8 @@ services:
       args:
         VITE_SITE_VARIANT: conferences
     container_name: simghef-multisite-conferences-web
+    mem_limit: ${WEB_MEMORY_LIMIT:-128m}
+    cpus: ${WEB_CPU_LIMIT:-0.5}
     restart: unless-stopped
     environment:
       NGINX_API_UPSTREAM: api:3000

@@ -16,11 +16,42 @@ server {
     proxy_set_header X-Forwarded-Port $server_port;
   }
 
+  location = /sitemap.xml {
+    proxy_pass http://${NGINX_API_UPSTREAM}/public/sitemap.xml;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+  }
+  location = /robots.txt {
+    default_type text/plain;
+    return 200 "User-agent: *\nDisallow: /admin\nDisallow: /compte\nDisallow: /formateur\nDisallow: /jour-j\nDisallow: /questionnaire-distance\nSitemap: https://$host/sitemap.xml\n";
+  }
+
   location = /api {
     return 301 /api/;
   }
 
-  location / {
-    try_files $uri $uri/ /index.html;
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header X-Frame-Options SAMEORIGIN always;
+
+  location /assets/ {
+    try_files $uri =404;
+    expires 1y;
+    add_header Cache-Control "public, immutable";
   }
+  location = /index.html {
+    add_header Cache-Control "no-cache";
+  }
+  location ~ ^/(admin|compte|formateur|jour-j|jour-j-formateur|questionnaire-distance)(/|$) {
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    try_files $uri /index.html;
+  }
+  location ~ ^/(formations|conferences|formation/[^/]+|conference/[^/]+|agenda|evenements|resultats|mentions-legales)/?$ {
+    try_files $uri /index.html;
+  }
+  location = / { try_files /index.html =404; }
+  error_page 404 /404.html;
+  location / { try_files $uri $uri/ =404; }
 }

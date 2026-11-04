@@ -1,0 +1,74 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+const profile = { organization: 'external', discipline: 'paramedical', isManager: false, isIntern: false };
+async function participant(page: import('@playwright/test').Page) {
+  expect((await page.request.post('/api/auth/login', { data: { loginOrEmail:'owner', password:'audit-test-password' } })).ok()).toBeTruthy();
+  await page.request.put('/api/visitor-profile', { data: { profile, confirmed: true } });
+}
+test('public startup avoids administrative lists and unknown pages recover', async ({ page }) => {
+  const forbidden: string[] = [];
+  page.on('request', (req) => { if (/\/api\/(?:admin|registrations|check-ins)/.test(req.url())) forbidden.push(req.url()); });
+  await page.goto('/adresse-inexistante');
+  await expect(page.getByRole('heading', { name:'Page introuvable' })).toBeVisible();
+  expect(forbidden).toEqual([]);
+});
+for (const width of [390, 1280]) {
+  test(`registration modal contains and restores focus at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await participant(page);
+    await page.goto('/formation/programme-test');
+    const trigger = page.getByRole('button', { name: /Déposer une demande d.inscription/ }).first();
+    await trigger.click();
+    const dialog = page.getByRole('dialog'); await expect(dialog).toBeVisible();
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBeTruthy();
+    }
+    const accessibility = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    expect(accessibility.violations.map((v) => ({ id:v.id, nodes:v.nodes.map((n) => n.target) }))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await page.screenshot({ path: `test-results/inscription-${width}.png` });
+    await page.keyboard.press('Escape'); await expect(dialog).not.toBeVisible(); await expect(trigger).toBeFocused();
+  });
+}
+test('trainer sees assigned mission and cannot load another session', async ({ page }) => {
+  await page.request.post('/api/auth/login', { data: { loginOrEmail:'trainer', password:'audit-test-password' } });
+  await page.goto('/formateur/missions');
+  await expect(page.getByText('Programme de recette', { exact:true })).toBeVisible();
+  await page.goto('/formateur/missions/conference-session');
+  await expect(page.getByText(/Accès refusé|affect|Impossible|introuvable/i).first()).toBeVisible();
+});
+test('admin survives bootstrap and restricted secretary cannot write a formation', async ({ page }) => {
+  expect((await page.request.post('/api/admin/auth/login', { data:{ username:'admin', password:'audit-test-password' } })).ok()).toBeTruthy();
+  await page.goto('/admin/formations');
+  const context = await (await page.request.get('/api/client-context')).json(); expect(context.adminSession).toBeTruthy();
+  const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.reload(); expect((await (await page.request.get('/api/client-context')).json()).adminSession).toBeTruthy();
+  expect(errors).toEqual([]);
+  await page.request.post('/api/admin/auth/login', { data:{ username:'secretaire', password:'audit-test-password' } });
+  expect((await page.request.put('/api/formations/program', { data:{} })).status()).toBe(403);
+});
+
+test('Excel parsing uses the worker and rejects oversized or malformed files', async ({ page }) => {
+  await page.goto('/adresse-inexistante');
+  await expect(page.getByRole('heading', { name:'Page introuvable' })).toBeVisible();
+  const XLSX = await import('xlsx');
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['Nom','Prénom','Profession','Site','Service'],['Recette','Élodie','IDE','Site test','Service test']]), 'Candidats');
+  const bytes = Array.from(new Uint8Array(XLSX.write(workbook, { type:'array',bookType:'xlsx' })));
+  const legacyBytes = Array.from(new Uint8Array(XLSX.write(workbook, { type:'array',bookType:'biff8' })));
+  const csvBytes = Array.from(new Uint8Array(XLSX.write(workbook, { type:'array',bookType:'csv' })));
+  const result = await page.evaluate(async ({ data, legacyBytes, csvBytes }) => {
+    const { parseSessionCandidateImportFile } = await import('/src/lib/sessionCandidateImport.ts');
+    const entries = await parseSessionCandidateImportFile(new File([new Uint8Array(data)], 'recette.xlsx'));
+    const legacy = await parseSessionCandidateImportFile(new File([new Uint8Array(legacyBytes)], 'recette.xls'));
+    const csv = await parseSessionCandidateImportFile(new File([new Uint8Array(csvBytes)], 'recette.csv'));
+    let oversized = ''; let malformed = '';
+    try { await parseSessionCandidateImportFile(new File([new Uint8Array(6*1024*1024)],'large.xlsx')); } catch (error) { oversized = String(error); }
+    try { await parseSessionCandidateImportFile(new File([new Uint8Array([0,1,2,3])],'invalide.xlsx')); } catch (error) { malformed = String(error); }
+    return { entries, legacy, csv, oversized, malformed };
+  }, { data:bytes, legacyBytes, csvBytes });
+  expect(result.entries).toEqual([{ firstName:'Élodie',lastName:'Recette',role:'IDE',site:'Site test',service:'Service test',sortOrder:0 }]);
+  expect(result.legacy).toEqual(result.entries); expect(result.csv).toEqual(result.entries);
+  expect(result.oversized).toContain('5 Mo'); expect(result.malformed).toBeTruthy();
+});

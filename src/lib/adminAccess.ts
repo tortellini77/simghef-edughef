@@ -169,8 +169,8 @@ export function normalizeAdminPermissions(
     : [];
 
   return {
-    sections: sections.length > 0 ? sections : [...fallback.sections],
-    views: views.length > 0 ? views : [...fallback.views],
+    sections: Array.isArray(candidate.sections) ? sections : [...fallback.sections],
+    views: Array.isArray(candidate.views) ? views : [...fallback.views],
   };
 }
 

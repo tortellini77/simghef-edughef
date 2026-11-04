@@ -34,3 +34,7 @@ Thumbs.db
 
 # Local Python test artifacts
 __pycache__/
+
+# Automated browser verification artifacts
+playwright-report/
+test-results/
