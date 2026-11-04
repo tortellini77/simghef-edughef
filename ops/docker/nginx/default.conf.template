@@ -1,22 +1,65 @@
+# Preserve the ingress policy observed on the running SIMGHEF frontends.
+# DSM must replace X-Forwarded-For with one client address, never append it.
+geo $simghef_ingress_ok {
+  default 0;
+  127.0.0.1/32 1;
+  ::1/128 1;
+  ${NGINX_TRUSTED_PROXY_CIDR} 1;
+}
+geo $simghef_local_probe {
+  default 0;
+  ${NGINX_LOCAL_PROBE_CIDR} 1;
+}
+map "$simghef_ingress_ok:$simghef_local_probe" $simghef_static_ok {
+  default 0;
+  "1:0" 1;
+  "0:1" 1;
+  "1:1" 1;
+}
+map $http_x_forwarded_for $simghef_client_ip_ok {
+  default 0;
+  ~^[0-9a-fA-F:.]+$ 1;
+}
+map $http_x_forwarded_proto $simghef_https {
+  default 0;
+  https 1;
+}
+map $host $simghef_host_ok {
+  default 0;
+  simghef.tortellini.ovh 1;
+  edughef.tortellini.ovh 1;
+  edughef.conferences.tortellini.ovh 1;
+}
 server {
   listen 80;
   server_name _;
+  absolute_redirect off;
+  if ($simghef_static_ok = 0) { return 403; }
 
   root /usr/share/nginx/html;
   index index.html;
 
   location /api/ {
+    if ($simghef_ingress_ok = 0) { return 403; }
+    if ($simghef_https = 0) { return 400; }
+    if ($simghef_host_ok = 0) { return 421; }
+    if ($simghef_client_ip_ok = 0) { return 400; }
     proxy_pass http://${NGINX_API_UPSTREAM}/;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Real-IP $http_x_forwarded_for;
+    proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
     proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Port $server_port;
+    proxy_set_header X-Forwarded-Port 443;
   }
 
   location = /sitemap.xml {
+    if ($simghef_ingress_ok = 0) { return 403; }
+    if ($simghef_https = 0) { return 400; }
+    if ($simghef_host_ok = 0) { return 421; }
+    if ($simghef_client_ip_ok = 0) { return 400; }
     proxy_pass http://${NGINX_API_UPSTREAM}/public/sitemap.xml;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Host $host;
@@ -27,7 +70,11 @@ server {
   }
 
   location = /api {
-    return 301 /api/;
+    if ($simghef_ingress_ok = 0) { return 403; }
+    if ($simghef_https = 0) { return 400; }
+    if ($simghef_host_ok = 0) { return 421; }
+    if ($simghef_client_ip_ok = 0) { return 400; }
+    return 308 https://$host/api/;
   }
 
   gzip on;

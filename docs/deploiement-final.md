@@ -105,3 +105,18 @@ repris, évaluer leur perte avant toute restauration. Renseigner Notion avec la
 PR, le SHA de chaque composant, les migrations observées, tests, recette, date,
 responsable et réserves. Ne clore ni la reprise complète ni la persistance réseau
 sur la seule réussite de tests locaux.
+
+## Politique Nginx à préserver lors des reconstructions
+
+La recette de reprise a révélé que les images en service contiennent déjà une
+politique d'entrée plus stricte que l'ancien modèle du dépôt. Elle est reprise
+explicitement dans la branche de corrections : source DSM autorisée, protocole
+HTTPS déclaré, hôte public de l'une des trois variantes et une seule adresse
+cliente dans X-Forwarded-For. L'en-tête Forwarded est retiré avant l'API.
+
+Les paramètres SIMGHEF_TRUSTED_PROXY_CIDR et SIMGHEF_LOCAL_PROBE_CIDR reprennent par
+défaut les adresses observées (192.168.0.3/32 et 172.19.0.1/32). Confirmer leur
+attribution/réservation et les adapter si le réseau Docker ou le proxy change.
+Le healthcheck local reste possible. Les tests de l'image vérifient le refus
+des en-têtes absents, des hôtes inconnus et des listes d'adresses clientes.
+Ne pas remplacer cette politique par une simple confiance dans tous les proxies.

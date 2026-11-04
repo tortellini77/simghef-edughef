@@ -17,4 +17,10 @@ robots=$(docker exec "$name" wget -q -O - http://127.0.0.1/robots.txt)
 [[ "$robots" == *'Disallow: /admin'* && "$robots" == *'Sitemap: https://127.0.0.1/sitemap.xml'* ]]
 status=$(docker exec "$name" wget -S -O /dev/null http://127.0.0.1/this-page-does-not-exist 2>&1 || true)
 [[ "$status" == *'404 Not Found'* ]]
-echo 'PASS: packaged Nginx, public routes, favicon, robots and true 404.'
+status=$(docker exec "$name" wget -S -O /dev/null http://127.0.0.1/api/health 2>&1 || true)
+[[ "$status" == *'400 Bad Request'* ]]
+status=$(docker exec "$name" wget -S -O /dev/null --header 'Host: attacker.invalid' --header 'X-Forwarded-Proto: https' --header 'X-Forwarded-For: 198.51.100.10' http://127.0.0.1/api/health 2>&1 || true)
+[[ "$status" == *'421'* ]]
+status=$(docker exec "$name" wget -S -O /dev/null --header 'Host: simghef.tortellini.ovh' --header 'X-Forwarded-Proto: https' --header 'X-Forwarded-For: 198.51.100.10, 198.51.100.11' http://127.0.0.1/api/health 2>&1 || true)
+[[ "$status" == *'400 Bad Request'* ]]
+echo 'PASS: packaged Nginx, public routes, favicon, robots and true 404 and protected proxy headers.'

@@ -77,3 +77,12 @@ L’utilisateur a choisi le serveur SIMGHEF actuel pour les sauvegardes, après 
 Service de filtrage retrouvé : simghef-network-guard.service, enabled, active/exited, Result=success, ordonné avant Docker. Son chargeur exige une lecture privilégiée non disponible ; aucun reboot effectué. La présence du mécanisme persistant est établie, son comportement après reboot n’a pas été rejoué. Depuis le poste d’audit : 8081/8082/8083 expirent sans connexion ; 3000/5432 refusent la connexion. HTTPS des trois domaines répond 200 depuis la VM.
 
 Le script `scripts/verify-server-backup.sh /srv/simghef/backups/FICHIER.sql.gz` reproduit le test sur le serveur actuel. Il crée uniquement une copie PostgreSQL jetable, sans réseau ni montage de production, et échoue si la mémoire disponible est insuffisante ou si le schéma n’est pas celui attendu jusqu’à 039. Son exécution reste une opération d’exploitation explicite ; elle ne crée pas une preuve de reprise complète et ne modifie pas les sauvegardes.
+
+### Protection d'entrée retrouvée pendant la recette de reprise
+
+Le modèle Nginx du dépôt était moins strict que les images en service. La PR
+préserve maintenant leurs filtres DSM/HTTPS/hôte/adresse cliente avec des CIDR
+configurables. L'image locale reconstruite valide ces refus et conserve les
+routes, robots, favicon et vraies 404. Cette découverte interdit de considérer
+le seul tag Git d'une image comme une preuve suffisante d'équivalence de sa
+configuration avec le dépôt.

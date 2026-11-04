@@ -34,6 +34,8 @@ services:
     restart: unless-stopped
     environment:
       NGINX_API_UPSTREAM: api:3000
+      NGINX_TRUSTED_PROXY_CIDR: ${SIMGHEF_TRUSTED_PROXY_CIDR:-192.168.0.3/32}
+      NGINX_LOCAL_PROBE_CIDR: ${SIMGHEF_LOCAL_PROBE_CIDR:-172.19.0.1/32}
     depends_on:
       api:
         condition: service_healthy
@@ -52,6 +54,8 @@ services:
     restart: unless-stopped
     environment:
       NGINX_API_UPSTREAM: api:3000
+      NGINX_TRUSTED_PROXY_CIDR: ${SIMGHEF_TRUSTED_PROXY_CIDR:-192.168.0.3/32}
+      NGINX_LOCAL_PROBE_CIDR: ${SIMGHEF_LOCAL_PROBE_CIDR:-172.19.0.1/32}
     depends_on:
       api:
         condition: service_healthy
@@ -70,6 +74,8 @@ services:
     restart: unless-stopped
     environment:
       NGINX_API_UPSTREAM: api:3000
+      NGINX_TRUSTED_PROXY_CIDR: ${SIMGHEF_TRUSTED_PROXY_CIDR:-192.168.0.3/32}
+      NGINX_LOCAL_PROBE_CIDR: ${SIMGHEF_LOCAL_PROBE_CIDR:-172.19.0.1/32}
     depends_on:
       api:
         condition: service_healthy
