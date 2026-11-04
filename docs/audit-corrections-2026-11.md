@@ -22,7 +22,7 @@ https://app.notion.com/p/40ebfd4895c5815c93e7ffae5c7d8be8
 | F12 | Pagination par curseur, timeouts DB, parsing Excel hors thread UI, cache/compression des assets | Pages successives testées ; l'admin agrège encore les pages pour préserver ses calculs historiques ; volumétrie et budget terrain à mesurer |
 | F13 | Readiness PostgreSQL distincte de liveness ; healthcheck image utilise readiness | DB indisponible : 503 sans détail sensible ; liveness indépendante |
 | F14 | Limites CPU/RAM paramétrables, timeouts et procédure de surveillance/reprise | Images locales construites ; pas de haute disponibilité prétendue ; RPO/RTO à faire accepter |
-| F15 | Procédure de reprise complète DB/fichiers/configuration/images explicitée ; garde existante de preuve de restauration maintenue | VM contrôlée en lecture seule ; sauvegarde fraîche/gzip valide ; nouvelle restauration complète/hors VM non réalisée ici |
+| F15 | Procédure de reprise complète DB/fichiers/configuration/images explicitée ; garde existante de preuve de restauration maintenue | VM contrôlée en lecture seule ; sauvegarde fraîche/gzip valide ; restauration du 4 novembre réussie dans PostgreSQL isolé : 26 tables, 39 migrations, zéro contrainte/index invalide ; paquet complet configuration/images non restauré |
 | F16 | Commande verify, PostgreSQL réel, Playwright/axe, CI Node 22 avec DB dédiée | Tests locaux exécutés ; CI distante à observer sur la PR |
 | F17 | docs/deploiement-final.md créé comme procédure canonique ; suivi Notion dédié | Anciennes pages à annoter comme historiques après lien de PR ; aucun statut de production inventé |
 | F18 | Métadonnées par variante/route, canonical/social/noindex, robots et vraies 404 Nginx pour chemins inconnus | Recette route inconnue ; vérification Nginx ; sitemap dynamique limité aux fiches actives de la variante ; pré-rendu à évaluer selon objectifs de visibilité |
@@ -69,3 +69,11 @@ Cette branche est une proposition vérifiée localement, pas une preuve de
 modification en production. Le déploiement, une purge métier, une nouvelle cible
 de sauvegarde et toute modification du filtrage demandent une décision explicite.
 Le correctif admin bd6668d reste couvert par ses tests et le parcours navigateur.
+
+## Complément opérationnel autorisé
+
+L’utilisateur a choisi le serveur SIMGHEF actuel pour les sauvegardes, après explication du risque de perte de cette copie avec la machine. La copie indépendante n’est donc pas configurée. Le test de restauration PostgreSQL a ensuite été explicitement autorisé et réussi : 26 tables, 39 migrations, zéro contrainte ou index invalide, 4 secondes pour cet exercice technique (pas un RTO global). Le conteneur sans réseau, limité à 1 CPU/1 Go, et les journaux privés ont été retirés. La sauvegarde source et les identités/heures de démarrage des conteneurs de production sont inchangées. Le paquet complet configuration/images et un RPO/RTO global ne sont pas attestés.
+
+Service de filtrage retrouvé : simghef-network-guard.service, enabled, active/exited, Result=success, ordonné avant Docker. Son chargeur exige une lecture privilégiée non disponible ; aucun reboot effectué. La présence du mécanisme persistant est établie, son comportement après reboot n’a pas été rejoué. Depuis le poste d’audit : 8081/8082/8083 expirent sans connexion ; 3000/5432 refusent la connexion. HTTPS des trois domaines répond 200 depuis la VM.
+
+Le script `scripts/verify-server-backup.sh /srv/simghef/backups/FICHIER.sql.gz` reproduit le test sur le serveur actuel. Il crée uniquement une copie PostgreSQL jetable, sans réseau ni montage de production, et échoue si la mémoire disponible est insuffisante ou si le schéma n’est pas celui attendu jusqu’à 039. Son exécution reste une opération d’exploitation explicite ; elle ne crée pas une preuve de reprise complète et ne modifie pas les sauvegardes.
