@@ -120,3 +120,17 @@ attribution/réservation et les adapter si le réseau Docker ou le proxy change.
 Le healthcheck local reste possible. Les tests de l'image vérifient le refus
 des en-têtes absents, des hôtes inconnus et des listes d'adresses clientes.
 Ne pas remplacer cette politique par une simple confiance dans tous les proxies.
+
+
+## Exercice de reprise applicative sur le serveur actuel
+
+Après autorisation d’exploitation explicite :
+`ALLOW_SERVER_RECOVERY_TEST=yes bash scripts/verify-server-recovery.sh /srv/simghef/backups/FICHIER.sql.gz`.
+Le script conserve les fichiers sensibles dans un dossier privé du serveur,
+sauvegarde images/configuration/fichiers, restaure PostgreSQL et vérifie API et
+frontends sans réseau extérieur, puis supprime les services de test. Les garde-fous
+refusent une source inattendue ou des ressources insuffisantes. Les secrets ne
+sont pas affichés. Les manifestes et journaux privés ne doivent pas être publiés.
+Ce test a réussi avec la sauvegarde du 4 novembre ; il n’autorise ni un déploiement
+ni une suppression de données de production, et ne prouve pas la reprise du NAS
+ou des règles réseau privilégiées après perte de l’hôte.

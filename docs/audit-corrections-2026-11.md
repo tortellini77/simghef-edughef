@@ -86,3 +86,31 @@ configurables. L'image locale reconstruite valide ces refus et conserve les
 routes, robots, favicon et vraies 404. Cette découverte interdit de considérer
 le seul tag Git d'une image comme une preuve suffisante d'équivalence de sa
 configuration avec le dépôt.
+
+
+### Recette complémentaire achevée
+
+Le paquet privé de reprise a été créé sur le serveur choisi par l’utilisateur.
+Les images sauvegardées ont été rechargées ; PostgreSQL, l’API et chacun des trois
+frontends ont été démarrés en isolation, sans route réseau extérieure. Connexion
+administrateur synthétique, conservation du cookie pendant le bootstrap, accès
+DB, catalogue et proxy API : réussis. Le worker reste false. Les protections de
+protocole, d’hôte et d’adresse cliente ont également été exercées.
+
+26 tables, 39 migrations et zéro contrainte/index invalide sont retrouvés. La
+sauvegarde et la configuration sources sont inchangées ; les identités, images
+et heures de démarrage des conteneurs de production sont inchangées. Tous les
+conteneurs de test sont supprimés. Le paquet reste privé (dossier 700, fichiers
+600) sur le serveur ; aucun secret n’est publié dans GitHub, Notion ou les rapports.
+
+Le script gardé `scripts/verify-server-recovery.sh` permet de reproduire cet
+exercice avec une sauvegarde existante, uniquement après activation explicite de
+ALLOW_SERVER_RECOVERY_TEST=yes. Il ne tourne pas automatiquement en production.
+Un échec conserve un paquet privé marqué INCOMPLETE et nettoie les conteneurs de
+test ; il ne produit pas de preuve de succès.
+
+Limites maintenues : copie sur le même serveur conformément au choix utilisateur,
+pas de copie indépendante ; configurations privilégiées du garde réseau et proxy
+NAS hors paquet applicatif ; pas de reboot ni de mesure d’un RTO global. Le paquet
+utilisé avec la sauvegarde du 4 novembre ne doit pas remplacer la sauvegarde de
+moins d’une heure exigée avant une future mise en production. Aucun déploiement.
