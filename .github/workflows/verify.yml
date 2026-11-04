@@ -33,3 +33,5 @@ jobs:
       - run: npm run test:browser:fixture
       - run: npm audit --audit-level=moderate
       - run: npm audit --prefix server/api --omit=dev --audit-level=moderate
+      - run: docker build -f ops/docker/frontend.Dockerfile --build-arg VITE_SITE_VARIANT=simghef -t simghef-audit-web:20261104 .
+      - run: bash scripts/testing/nginx-image.sh
