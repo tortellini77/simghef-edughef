@@ -293,3 +293,15 @@ test('admin and shared Jour J trainer authentication remain accepted by their ex
     sessionPoolQuery = async () => ({ rowCount: 0, rows: [] });
   }
 });
+
+test('production public links reject an injected host and accept configured HTTPS variants', () => {
+  const previous = Object.fromEntries(['NODE_ENV','APP_PUBLIC_BASE_URL','CORS_ALLOWED_ORIGINS'].map((key) => [key, process.env[key]]));
+  try {
+    process.env.NODE_ENV='production'; process.env.APP_PUBLIC_BASE_URL='https://simghef.tortellini.ovh';
+    process.env.CORS_ALLOWED_ORIGINS='https://simghef.tortellini.ovh,https://edughef.conferences.tortellini.ovh';
+    assert.equal(sessionHelpers.getRequestPublicBaseUrl({ headers:{ 'x-forwarded-host':'attacker.invalid', 'x-forwarded-proto':'https' } }), 'https://simghef.tortellini.ovh');
+    assert.equal(sessionHelpers.getRequestPublicBaseUrl({ headers:{ 'x-forwarded-host':'edughef.conferences.tortellini.ovh', 'x-forwarded-proto':'http' } }), 'https://edughef.conferences.tortellini.ovh');
+  } finally {
+    for (const [key,value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key]=value; }
+  }
+});

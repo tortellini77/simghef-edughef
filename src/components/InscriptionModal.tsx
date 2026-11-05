@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle, Minus, Plus, Users, X } from 'lucide-react';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { fetchServerCurrentUserAccount } from '../lib/api';
@@ -65,6 +65,32 @@ export default function InscriptionModal({
   onSubmit,
   adminSession,
 }: Props & { adminSession?: import('../types').AdminSession | null }) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+    const siblings = Array.from(document.body.children).filter((element): element is HTMLElement => element instanceof HTMLElement && element !== overlay && !element.contains(overlay));
+    const previousInert = siblings.map((element) => element.inert);
+    siblings.forEach((element) => { element.inert = true; });
+    const selector = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
+    const getFocusable = () => Array.from(overlay.querySelectorAll<HTMLElement>(selector)).filter((element) => element.getClientRects().length > 0);
+    getFocusable()[0]?.focus();
+    const containFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      const first = items[0]; const last = items[items.length - 1];
+      if (!first) { event.preventDefault(); overlay.focus(); return; }
+      if (event.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', containFocus);
+    return () => {
+      document.removeEventListener('keydown', containFocus);
+      siblings.forEach((element, index) => { element.inert = previousInert[index]; });
+      if (previous?.isConnected) previous.focus();
+    };
+  }, []);
   const location = useLocation();
   const siteConfig = getSiteVariantConfig();
   const isSoireesSite = isSoireesVariant();
@@ -423,7 +449,7 @@ export default function InscriptionModal({
   const canAddMoreParticipants = canRegisterSeveral && participants.length < (currentSeat?.available ?? 0);
 
   const content = (
-    <div
+    <div ref={overlayRef} tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[color:rgba(2,6,23,0.72)] p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -808,7 +834,7 @@ export default function InscriptionModal({
 
             <PrivacyNoticePanel variant="registration" />
 
-            {error && <div className="rounded-lg bg-[var(--badge-err-bg)] px-4 py-3 text-sm text-red-700">{error}</div>}
+            {error && <div role="alert" className="rounded-lg bg-[var(--badge-err-bg)] px-4 py-3 text-sm text-red-700">{error}</div>}
 
             <div className="flex flex-col-reverse gap-3 border-t border-[var(--bd)] pt-4 sm:flex-row sm:justify-end">
               <button

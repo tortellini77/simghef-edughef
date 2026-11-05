@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AppRoutes from './components/AppRoutes';
 import FloatingToast from './components/FloatingToast';
 import Header from './components/Header';
+import RouteMetadata from './components/RouteMetadata';
 import SiteFooter from './components/SiteFooter';
 import VisitorProfileGate from './components/VisitorProfileGate';
 import { useAdminPageBridge } from './hooks/useAdminPageBridge';
@@ -378,8 +379,21 @@ function App() {
     []
   );
 
+  useEffect(() => {
+    if (!adminSession) {
+      setRegistrations([]); setActivityLogs([]); setMailJobs([]); setFollowUpCampaigns([]);
+      setUserAccounts([]); setQualiopiEvidenceItems([]); setSessionGeneratedDocuments([]);
+      setTemplates(EMPTY_ADMIN_TEMPLATES);
+    }
+    if (!adminSession && !trainerSession) {
+      setCheckIns([]); setCheckInSessionStatuses([]); setDocumentDeliveryLogs([]);
+    }
+  }, [adminSession, trainerSession]);
+
   const refreshServerCatalog = useCallback(
     async (signal?: AbortSignal) => {
+      const isAdministrative = Boolean(adminSession);
+      const canOperateAttendance = isAdministrative || Boolean(trainerSession);
       const [
         apiPrograms,
         apiRegistrations,
@@ -395,17 +409,17 @@ function App() {
         apiUserAccounts,
       ] = await Promise.all([
         fetchTrainingPrograms(signal).then((programs) => programs ?? LOCAL_DEMO_PROGRAMS),
-        fetchRegistrations(signal),
-        fetchCheckIns(signal),
-        fetchCheckInSessionStatuses(signal),
-        fetchSessionGeneratedDocuments(signal),
-        fetchDocumentDeliveryLogs(signal),
-        fetchActivityLogs(signal),
-        fetchServerMailJobs(signal),
-        fetchServerFollowUpCampaigns(signal),
-        fetchServerAdminTemplates(signal),
-        fetchServerQualiopiEvidenceItems(signal),
-        fetchServerUserAccounts(signal),
+        isAdministrative ? fetchRegistrations(signal) : Promise.resolve(null),
+        canOperateAttendance ? fetchCheckIns(signal) : Promise.resolve(null),
+        canOperateAttendance ? fetchCheckInSessionStatuses(signal) : Promise.resolve(null),
+        isAdministrative ? fetchSessionGeneratedDocuments(signal) : Promise.resolve(null),
+        canOperateAttendance ? fetchDocumentDeliveryLogs(signal) : Promise.resolve(null),
+        isAdministrative ? fetchActivityLogs(signal) : Promise.resolve(null),
+        isAdministrative ? fetchServerMailJobs(signal) : Promise.resolve(null),
+        isAdministrative ? fetchServerFollowUpCampaigns(signal) : Promise.resolve(null),
+        isAdministrative ? fetchServerAdminTemplates(signal) : Promise.resolve(null),
+        isAdministrative ? fetchServerQualiopiEvidenceItems(signal) : Promise.resolve(null),
+        isAdministrative ? fetchServerUserAccounts(signal) : Promise.resolve(null),
       ]);
 
       if (signal?.aborted) {
@@ -428,7 +442,7 @@ function App() {
       });
       return apiUserAccounts !== null;
     },
-    [applyServerCatalogState]
+    [applyServerCatalogState, adminSession, trainerSession]
   );
 
   useEffect(() => {
@@ -856,6 +870,7 @@ function App() {
 
   return (
       <div className="site-theme-dark min-h-screen bg-[var(--bg-root)]">
+      <RouteMetadata programs={programs} />
       <ScrollToHash />
       {!isCheckInRoute && (
         <Header

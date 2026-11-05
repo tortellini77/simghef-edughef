@@ -853,7 +853,7 @@ export function createServerBusinessHelpers(deps) {
       },
     });
 
-    void appendActivityLog(queryable, {
+    await appendActivityLog(queryable, {
       actorRole: 'system',
       actorLabel: 'Serveur mail',
       actionKey: 'mail_job_queued',
@@ -868,7 +868,7 @@ export function createServerBusinessHelpers(deps) {
       },
     }).catch((activityError) => console.error('activity_log_error', activityError));
 
-    triggerOutboundMailProcessing();
+    if (queryable === pool) triggerOutboundMailProcessing();
 
     return queuedJob;
   }
@@ -962,7 +962,7 @@ export function createServerBusinessHelpers(deps) {
     }
 
     if (queuedJobs.length > 0) {
-      void appendActivityLog(queryable, {
+      await appendActivityLog(queryable, {
         actorRole: 'system',
         actorLabel: 'Serveur mail',
         actionKey: 'mail_job_queued',
@@ -978,7 +978,7 @@ export function createServerBusinessHelpers(deps) {
         },
       }).catch((activityError) => console.error('activity_log_error', activityError));
 
-      triggerOutboundMailProcessing();
+      if (queryable === pool) triggerOutboundMailProcessing();
     }
 
     return queuedJobs;

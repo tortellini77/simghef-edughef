@@ -1,4 +1,4 @@
-import { PointerEvent, useEffect, useRef } from 'react';
+import { PointerEvent, useEffect, useId, useRef } from 'react';
 
 interface SignaturePadProps {
   value: string;
@@ -6,6 +6,7 @@ interface SignaturePadProps {
 }
 
 export default function SignaturePad({ value, onChange }: SignaturePadProps) {
+  const helpId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -186,10 +187,13 @@ export default function SignaturePad({ value, onChange }: SignaturePadProps) {
         </button>
       </div>
       <div className="mb-3 rounded-[1rem] border border-[var(--accent-subtle)] bg-[var(--badge-info-bg)] px-4 py-3 text-sm text-[var(--badge-info-tx)] sm:rounded-[1.1rem]">
-        Signez dans la zone ci-dessous avant de poursuivre.
+        <p id={helpId}>Signez dans la zone ci-dessous avant de poursuivre. Si vous ne pouvez pas tracer votre signature, demandez au formateur de vous accompagner pour l’émargement.</p>
       </div>
       <div ref={wrapperRef}>
         <canvas
+          role="img"
+          aria-label="Zone de signature manuscrite au doigt, au stylet ou à la souris"
+          aria-describedby={helpId}
           ref={canvasRef}
           onPointerDown={startDraw}
           onPointerMove={draw}

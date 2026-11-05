@@ -18,6 +18,7 @@ export default function registerCoreRoutes(app, deps) {
     buildVisitorContextCookiePayload,
     isSmtpConfigured,
     isMailWorkerEnabled,
+    getRequestPublicBaseUrl,
   } = deps;
 
   app.get('/health', (req, res) => {
@@ -28,6 +29,27 @@ export default function registerCoreRoutes(app, deps) {
       smtp: isSmtpConfigured() ? 'configured' : 'not_configured',
     });
   });
+
+  app.get('/public/sitemap.xml', asyncRoute(async (req, res) => {
+    const base = getRequestPublicBaseUrl(req);
+    const variant = new URL(base).hostname.startsWith('edughef.conferences.') ? 'conferences' : 'simghef';
+    const portal = new URL(base).hostname === 'edughef.tortellini.ovh';
+    const programs = portal ? { rows: [] } : await pool.query('select slug from training_programs where is_active = true and site_variant = $1 order by slug', [variant]);
+    const paths = portal ? ['/'] : ['/', variant === 'conferences' ? '/conferences' : '/formations', '/agenda', '/mentions-legales',
+      ...programs.rows.map((program) => `${variant === 'conferences' ? '/conference/' : '/formation/'}${encodeURIComponent(program.slug)}`)];
+    const escape = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + paths.map((path) => `<url><loc>${escape(base + path)}</loc></url>`).join('') + '</urlset>');
+  }));
+
+  app.get('/ready', asyncRoute(async (_req, res) => {
+    try {
+      await pool.query('select 1');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ ok: true });
+    } catch {
+      res.status(503).json({ ok: false, error: 'not_ready' });
+    }
+  }));
 
   app.get(
     '/db-health',

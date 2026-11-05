@@ -96,6 +96,7 @@ export type QualiopiSuggestionPriority = 'critical' | 'high' | 'medium' | 'low';
 export type CandidateImprovementActionStatus = 'not_feasible' | 'in_progress' | 'done';
 export type ActivityLogActorRole = 'admin' | 'secretary' | 'user' | 'system';
 export type ActivityLogActionKey =
+  | 'technical_retention_purged'
   | 'admin_login'
   | 'admin_password_updated'
   | 'user_account_created'
@@ -1249,6 +1250,7 @@ export const DOCUMENT_DELIVERY_STATUS_LABELS: Record<DocumentDeliveryStatus, str
 export type ActivityLogDisplayActionKey = ActivityLogActionKey | 'unknown';
 
 export const ACTIVITY_LOG_ACTION_LABELS: Record<ActivityLogDisplayActionKey, string> = {
+  technical_retention_purged: 'Nettoyage des données techniques expirées',
   admin_login: 'Connexion admin',
   admin_password_updated: 'Mise à jour d un mot de passe admin',
   user_account_created: 'Création de compte utilisateur',

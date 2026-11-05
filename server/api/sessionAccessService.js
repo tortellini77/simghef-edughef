@@ -1,3 +1,6 @@
+import { hasAdminRequestPermission } from './adminPermissionPolicy.js';
+import { buildAllowedOriginSet } from './runtimeUtils.js';
+
 export function createSessionAccessHelpers(deps) {
   const {
     pool,
@@ -342,6 +345,10 @@ export function createSessionAccessHelpers(deps) {
       getFirstForwardedHeaderValue(req?.headers?.['x-forwarded-proto']) ||
       (req?.secure ? 'https' : configuredBaseUrl.startsWith('https://') ? 'https' : 'http');
 
+    if (process.env.NODE_ENV === 'production') {
+      const candidate = `https://${host}`;
+      return buildAllowedOriginSet({ includeLocalDefaults: false }).has(candidate) ? candidate : configuredBaseUrl;
+    }
     if (shouldPreferRequestHost(host)) {
       return `${proto}://${host}`.replace(/\/+$/, '');
     }
@@ -673,12 +680,20 @@ export function createSessionAccessHelpers(deps) {
       return null;
     }
 
+    if (!hasAdminRequestPermission(adminContext.session, req)) {
+      sendForbiddenJson(res, 'Votre profil ne permet pas cette opération.');
+      return null;
+    }
     return adminContext;
   }
 
   async function requireTrainerOrAdminSessionContext(req, res) {
     const adminContext = await resolveAdminSessionFromRequest(req);
     if (adminContext) {
+      if (!hasAdminRequestPermission(adminContext.session, req)) {
+        sendForbiddenJson(res, 'Votre profil ne permet pas cette opération.');
+        return null;
+      }
       return {
         session: adminContext.session,
         accessKind: 'admin',

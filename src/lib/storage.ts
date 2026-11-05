@@ -1747,7 +1747,14 @@ const emptyCheckInDraft: CheckInDraft = {
 
 export function getCheckInDraft(): CheckInDraft {
   ensureCleanDataBaseline();
+  const expiryKey = `${STORAGE_KEYS.checkInDraft}_expires_at`;
+  const expiresAt = Number(getStorageItem(expiryKey));
+  if (expiresAt && expiresAt <= Date.now()) {
+    removeStorageItem(STORAGE_KEYS.checkInDraft);
+    removeStorageItem(expiryKey);
+  }
   const draft = readStorage<Partial<CheckInDraft>>(STORAGE_KEYS.checkInDraft, emptyCheckInDraft);
+  if (!expiresAt && draft?.draftId) setStorageItem(expiryKey, String(Date.now() + 30 * 86400000));
   return {
     ...emptyCheckInDraft,
     ...(draft ?? {}),
@@ -1772,6 +1779,7 @@ export function getCheckInDraft(): CheckInDraft {
 }
 
 export function saveCheckInDraft(draft: CheckInDraft) {
+  setStorageItem(`${STORAGE_KEYS.checkInDraft}_expires_at`, String(Date.now() + 30 * 86400000));
   writeStorage(STORAGE_KEYS.checkInDraft, draft);
 }
 

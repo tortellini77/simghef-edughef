@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import registerAccountRoutes from './routes/accountRoutes.js';
 import registerCheckInRoutes from './routes/checkInRoutes.js';
 import registerCoreRoutes from './routes/coreRoutes.js';
+import registerRetentionRoutes from './routes/retentionRoutes.js';
 import registerOperationsRoutes from './routes/operationsRoutes.js';
 import registerProgramRoutes from './routes/programRoutes.js';
 import registerRegistrationRoutes from './routes/registrationRoutes.js';
@@ -120,7 +121,8 @@ function normalizeProgramQuestionnaireMailSettings(value) {
 
 assertProductionRuntimeConfiguration();
 
-app.set('trust proxy', true);
+// Only local/private reverse proxies may supply forwarding metadata.
+app.set('trust proxy', process.env.TRUST_PROXY_CIDRS?.split(',').map((value) => value.trim()).filter(Boolean) || ['loopback', 'linklocal', 'uniquelocal']);
 const allowedOrigins = buildAllowedOriginSet({ includeLocalDefaults: process.env.NODE_ENV !== 'production' });
 const corsOptions = {
   origin(origin, callback) {
@@ -192,6 +194,8 @@ const pool = new Pool({
   max: parseIntegerEnv(process.env.PG_POOL_MAX, 10),
   idleTimeoutMillis: parseIntegerEnv(process.env.PG_IDLE_TIMEOUT_MS, 30_000),
   connectionTimeoutMillis: parseIntegerEnv(process.env.PG_CONNECTION_TIMEOUT_MS, 5_000),
+  statement_timeout: parseIntegerEnv(process.env.PG_STATEMENT_TIMEOUT_MS, 15_000),
+  query_timeout: parseIntegerEnv(process.env.PG_QUERY_TIMEOUT_MS, 20_000),
 });
 
 const EMPTY_ADMIN_TEMPLATES = defaultAdminTemplates;
@@ -681,6 +685,7 @@ const {
 
 registerCoreRoutes(app, {
   isMailWorkerEnabled,
+  getRequestPublicBaseUrl,
   asyncRoute,
   pool,
   resolveUserSessionFromRequest,
@@ -738,6 +743,8 @@ app.use(
   ],
   createTrainerOrAdminGuard({ requireTrainerOrAdminSessionContext })
 );
+
+registerRetentionRoutes(app, { asyncRoute, pool, requireAdminSessionContext, verifyPassword, appendActivityLog });
 
 registerAccountRoutes(app, {
   asyncRoute,
@@ -813,6 +820,8 @@ registerRegistrationRoutes(app, {
   buildPublicRegistrationApprovalUrl,
   readPublicRegistrationApprovalToken,
   requireAdminSessionContext,
+  resolveUserSessionFromRequest,
+  resolveAdminSessionFromRequest,
 });
 
 registerCheckInRoutes(app, {
@@ -906,8 +915,8 @@ app.use((error, req, res, next) => {
 
   res.status(statusCode).json({
     ok: false,
-    error: errorCode,
-    message: statusCode >= 500 ? `Erreur serveur: ${errorCode}` : errorCode,
+    error: statusCode >= 500 ? 'internal_server_error' : errorCode,
+    message: statusCode >= 500 ? 'Erreur serveur. Merci de réessayer.' : errorCode,
   });
 });
 
