@@ -218,7 +218,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 </Link>
               </div>
 
-              <div className="mt-16 flex gap-8">
+              <div className="mt-12 flex flex-wrap gap-x-5 gap-y-4 sm:mt-16 sm:gap-x-8">
                 {[
                   { value: programs.length || '—', label: isSoireesSite ? 'conférences' : catalogPlural },
                   { value: totalSessions || '—', label: isSoireesSite ? 'rendez-vous' : 'sessions' },
@@ -235,7 +235,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 ].map(({ value, label }: { value: ReactNode; label: string }) => (
                   <div key={label}>
                     <div className="text-3xl font-bold tracking-tight text-[var(--tx-1)]">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.24em] text-[var(--tx-3)]">{label}</div>
+                    <div className="mt-1 text-[11px] uppercase tracking-widest text-[var(--tx-3)] sm:text-xs">{label}</div>
                   </div>
                 ))}
               </div>
