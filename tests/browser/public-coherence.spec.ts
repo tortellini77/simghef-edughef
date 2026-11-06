@@ -9,7 +9,7 @@ for (const width of [390, 1280]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/api/**', route => route.fulfill({ status: 503, json: { ok: false } }));
+    await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({ status: 503, json: { ok: false } }));
     await page.goto('/');
     const screenshot = `visual-review/${variant}-${width}.png`;
     try {
