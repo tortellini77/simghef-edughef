@@ -27,7 +27,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix server/api
-      - run: npx playwright install --with-deps chromium
       - name: Check public design on mobile and desktop
         run: |
           for variant in simghef edughef conferences; do
@@ -39,6 +38,7 @@ jobs:
           name: public-design-review
           path: visual-review/
           if-no-files-found: ignore
+      - run: npx playwright install --with-deps chromium
       - run: bash -n scripts/verify-server-backup.sh
       - run: bash -n scripts/verify-server-recovery.sh
       - run: npm run verify
