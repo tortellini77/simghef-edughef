@@ -234,6 +234,11 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
                     <DetailItem icon={Utensils} label="Repas" value={mealLabel(mission.mealIncluded)} />
                       {mission.state === 'unknown' ? <p className="sm:col-span-2 text-sm text-amber-700 dark:text-amber-200">La date ou les horaires sont absents ou invalides, ou l’heure locale est ambiguë/inexistante au changement d’heure. La mission reste à vérifier et n’est classée ni à venir, ni en cours, ni passée.</p> : null}
                   </div>
+                  {mission.date === new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date()) ? (
+                    <Link to={`/jour-j-formateur?session=${encodeURIComponent(mission.sessionId)}`} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
+                      Ouvrir le parcours Jour J <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                    </Link>
+                  ) : null}
                 </article>
               ) : null}
             </>

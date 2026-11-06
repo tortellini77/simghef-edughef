@@ -3,7 +3,7 @@ import SyncStatusPill, { SyncStatusTone } from '../components/SyncStatusPill';
 import SignaturePad from '../components/SignaturePad';
 import { useTheme } from '../lib/useTheme';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   fetchCheckInTrainerAttendance,
+  fetchTrainerMissions,
   fetchCheckInSessionCandidateRoster,
   clearCheckInLiveMedia,
   fetchCheckInLiveMedia,
@@ -38,6 +39,7 @@ import {
   CheckInLiveMedia,
   RegistrationRecord,
   SessionCandidateRosterEntry,
+  TrainerMission,
   TrainerSession,
   TrainingProgram,
   UserSession,
@@ -269,7 +271,10 @@ function inferMediaTypeFromFile(file: File): CheckInLiveMedia['mediaType'] {
   return 'document';
 }
 
-function formatSessionLabel(program: TrainingProgram, session: TrainingProgram['sessions'][number]) {
+function formatSessionLabel(
+  program: Pick<TrainingProgram, 'title'>,
+  session: Pick<TrainingProgram['sessions'][number], 'date' | 'site' | 'room'>
+) {
   return `${program.title} · ${new Date(session.date).toLocaleDateString('fr-FR')} · ${session.site}${
     session.room ? ` · ${session.room}` : ''
   }`;
@@ -296,7 +301,9 @@ export default function CheckInInstructorPage({
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [trainerChoice, setTrainerChoice] = useState<'choose' | 'day_j'>('choose');
-  const [selectedSessionId, setSelectedSessionId] = useState('');
+  const [sessionSelection, setSelectedSessionId] = useState('');
+  const [missionResult, setMissionResult] = useState<{ userId: string; missions: TrainerMission[] | null }>();
+  const [searchParams] = useSearchParams();
   const [title, setTitle] = useState('');
   const [sourceMode, setSourceMode] = useState<BroadcastSourceMode>('file');
   const [audienceMode, setAudienceMode] = useState<BroadcastAudienceMode>('all');
@@ -338,20 +345,37 @@ export default function CheckInInstructorPage({
       ),
     [programs]
   );
+  const individualTrainerId = !adminSession && !trainerSession && userSession?.accountRole === 'trainer'
+    ? userSession.userId
+    : undefined;
+  const currentMissionResult = missionResult?.userId === individualTrainerId ? missionResult : undefined;
   const assignedTrainerSessionOptions = useMemo(
-    () =>
-      userSession
-        ? allSessionOptions.filter(({ session }) => session.trainerIds?.includes(userSession.userId))
-        : [],
-    [allSessionOptions, userSession]
+    () => (currentMissionResult?.missions ?? []).map((mission) => ({
+      program: { title: mission.program?.title || 'Formation' },
+      session: { id: mission.sessionId, date: mission.date, site: mission.site, room: mission.room },
+    })),
+    [currentMissionResult]
   );
-  const sessionOptions = useMemo(
-    () => {
-      const source = userSession ? assignedTrainerSessionOptions : allSessionOptions;
-      return sessionScope === 'all' ? source : source.filter(({ session }) => session.date === today);
-    },
-    [allSessionOptions, assignedTrainerSessionOptions, sessionScope, today, userSession]
-  );
+  const hasAssignedSessionToday = assignedTrainerSessionOptions.some(({ session }) => session.date === today);
+
+  useEffect(() => {
+    if (!individualTrainerId) return;
+    const controller = new AbortController();
+    void fetchTrainerMissions(controller.signal).then((missions) => {
+      if (!controller.signal.aborted) setMissionResult({ userId: individualTrainerId, missions });
+    });
+    return () => controller.abort();
+  }, [individualTrainerId]);
+
+  const sessionOptions = useMemo(() => {
+    const source = adminSession || trainerSession ? allSessionOptions : assignedTrainerSessionOptions;
+    return sessionScope === 'all' ? source : source.filter(({ session }) => session.date === today);
+  }, [adminSession, trainerSession, allSessionOptions, assignedTrainerSessionOptions, sessionScope, today]);
+  const selectedSessionId = individualTrainerId
+    ? (trainerChoice === 'day_j' && hasAssignedSessionToday
+        ? (sessionOptions.find(({ session }) => session.id === sessionSelection) ?? sessionOptions[0])?.session.id ?? ''
+        : '')
+    : sessionSelection;
   const selectedSessionOption = useMemo(
     () => sessionOptions.find(({ session }) => session.id === selectedSessionId) ?? null,
     [selectedSessionId, sessionOptions]
@@ -400,10 +424,10 @@ export default function CheckInInstructorPage({
         ? { kind: 'admin' as const, username: adminSession.username, displayName: adminSession.username }
         : trainerSession
           ? { kind: 'trainer' as const, username: trainerSession.username, displayName: trainerSession.displayName }
-          : userSession?.accountRole === 'trainer' && trainerChoice === 'day_j' && assignedTrainerSessionOptions.some(({ session }) => session.date === today)
+          : userSession?.accountRole === 'trainer' && trainerChoice === 'day_j' && hasAssignedSessionToday
             ? { kind: 'assigned_trainer' as const, username: userSession.login, displayName: userSession.fullName }
           : null,
-    [adminSession, assignedTrainerSessionOptions, today, trainerChoice, trainerSession, userSession]
+    [adminSession, hasAssignedSessionToday, trainerChoice, trainerSession, userSession]
   );
 
   useEffect(() => {
@@ -459,7 +483,7 @@ export default function CheckInInstructorPage({
   useEffect(() => {
     writeLocalJsonValue<PersistedTrainerConsoleState>(TRAINER_CONSOLE_STATE_KEY, {
       sessionScope,
-      selectedSessionId,
+      selectedSessionId: sessionSelection,
       title,
       sourceMode,
       audienceMode,
@@ -481,7 +505,7 @@ export default function CheckInInstructorPage({
     audienceParticipantEmails,
     broadcastHistory,
     isTrainerAttendanceValidated,
-    selectedSessionId,
+    sessionSelection,
     sessionScope,
     sourceMode,
     sourceUrl,
@@ -507,12 +531,12 @@ export default function CheckInInstructorPage({
   }, [audienceMode, audienceParticipantEmails, selectedSessionParticipantOptions]);
 
   useEffect(() => {
-    if (selectedSessionId || sessionOptions.length === 0) {
+    if (individualTrainerId || selectedSessionId || sessionOptions.length === 0) {
       return;
     }
 
     setSelectedSessionId(sessionOptions[0].session.id);
-  }, [selectedSessionId, sessionOptions]);
+  }, [individualTrainerId, selectedSessionId, sessionOptions]);
 
   useEffect(() => {
     if (!activeConsoleSession) {
@@ -1052,7 +1076,14 @@ export default function CheckInInstructorPage({
   };
 
   if (userSession?.accountRole === 'trainer' && !adminSession && !trainerSession && trainerChoice === 'choose') {
-    const hasSessionToday = assignedTrainerSessionOptions.some(({ session }) => session.date === today);
+    const requestedSession = searchParams.get('session');
+    const openDayJ = () => {
+      if (assignedTrainerSessionOptions.some(({ session }) => session.id === requestedSession && session.date === today)) {
+        setSessionScope('today');
+        setSelectedSessionId(requestedSession ?? '');
+      }
+      setTrainerChoice('day_j');
+    };
     return (
       <main className="checkin-shell site-page-enter mx-auto flex min-h-screen max-w-4xl items-center justify-center px-4 py-10">
         <section className="w-full rounded-[2rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-6 text-[var(--tx-1)] shadow-[0_16px_40px_rgba(15,23,42,0.12)] sm:p-8">
@@ -1060,10 +1091,16 @@ export default function CheckInInstructorPage({
           <h1 className="mt-3 text-3xl font-bold">Bonjour {userSession.fullName}</h1>
           <p className="mt-3 text-[var(--tx-3)]">Choisissez l’espace à ouvrir sur cette tablette.</p>
           <div className="mt-7 grid gap-4 md:grid-cols-2">
-            <button type="button" onClick={() => setTrainerChoice('day_j')} className="rounded-2xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] p-5 text-left hover:border-[var(--accent)]">
+            <button type="button" onClick={openDayJ} disabled={!currentMissionResult?.missions} className="rounded-2xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] p-5 text-left hover:border-[var(--accent)]">
               <MonitorPlay className="h-6 w-6 text-[var(--accent)]" />
               <span className="mt-4 block text-lg font-bold">Parcours Jour J formateur</span>
-              <span className="mt-2 block text-sm text-[var(--tx-3)]">{hasSessionToday ? 'Votre session du jour et votre émargement sont disponibles.' : 'Aucune formation n’est prévue pour vous aujourd’hui.'}</span>
+              <span className="mt-2 block text-sm text-[var(--tx-3)]">{!currentMissionResult
+                ? 'Chargement de vos affectations…'
+                : !currentMissionResult.missions
+                  ? 'Impossible de charger vos affectations. Rechargez la page pour réessayer.'
+                  : hasAssignedSessionToday
+                    ? 'Votre session du jour et votre émargement sont disponibles.'
+                    : 'Aucune formation n’est prévue pour vous aujourd’hui.'}</span>
             </button>
             <Link to="/compte" className="rounded-2xl border border-[var(--bd)] bg-[var(--card-bg)] p-5 hover:border-[var(--accent)]">
               <UsersRound className="h-6 w-6 text-[var(--accent)]" />
