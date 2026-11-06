@@ -193,7 +193,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 {siteHome.heroBadge}
               </div>
 
-              <h1 className="mb-6 whitespace-pre-line text-5xl font-bold leading-[1.05] tracking-tight lg:text-7xl">
+              <h1 className="public-heading mb-6 whitespace-pre-line text-4xl sm:text-5xl lg:text-7xl">
                 {renderHighlightedText(heroTitle, heroTitleHighlights)}
               </h1>
 
@@ -204,7 +204,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               <div className="flex flex-wrap gap-3">
                 <Link
                   to={catalogPath}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-black transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
+                  className="public-action public-action--primary"
                 >
                   {isSoireesSite ? 'Voir le programme' : `Voir les ${siteConfig.catalogLabelPlural.toLowerCase()}`}
                   <ArrowRight className="h-4 w-4" />
@@ -451,7 +451,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               to={catalogPath}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-8 py-3.5 font-semibold text-black transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
+              className="public-action public-action--primary"
             >
               Voir les {siteConfig.catalogLabelPlural.toLowerCase()}
               <ArrowRight className="h-4 w-4" />

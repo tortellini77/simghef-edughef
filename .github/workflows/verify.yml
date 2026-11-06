@@ -33,6 +33,17 @@ jobs:
       - run: npm run verify
       - run: npm run test:integration
       - run: npm run test:browser:fixture
+      - name: Check public design on mobile and desktop
+        run: |
+          for variant in simghef edughef conferences; do
+            VITE_SITE_VARIANT="$variant" npx playwright test public-coherence.spec.ts
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-design-review
+          path: visual-review/
+          if-no-files-found: ignore
       - run: npm audit --audit-level=moderate
       - run: npm audit --prefix server/api --omit=dev --audit-level=moderate
       - run: docker build -f ops/docker/frontend.Dockerfile --build-arg VITE_SITE_VARIANT=simghef -t simghef-audit-web:20261104 .

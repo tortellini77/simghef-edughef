@@ -2081,3 +2081,76 @@
     transform: translate3d(0, 0, 0) scale(1) !important;
   }
 }
+
+/* Shared visual roles for the public SIMGHEF and EduGHEF sites. */
+.public-heading {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.public-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.public-action--primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.public-action--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--accent-text);
+}
+
+[data-theme='light'] .public-action--primary {
+  background: #0e7490;
+  color: #fff;
+}
+
+[data-theme='light'] .public-action--primary:hover:not(:disabled) {
+  background: #155e75;
+  color: #fff;
+}
+
+.public-action--secondary,
+.public-action--primary:disabled {
+  border-color: var(--bd-hi);
+  background: var(--bg-surface);
+  color: var(--tx-2);
+}
+
+.public-action--secondary:hover {
+  background: var(--card-bg-hi);
+}
+
+.public-site-shell :is(a, button, summary, input, select):focus-visible,
+.edughef-portal-shell a:focus-visible,
+.public-action:focus-visible {
+  outline: 2px solid var(--tx-1);
+  outline-offset: 3px;
+}
+
+.public-notice {
+  border: 1px solid var(--bd-hi);
+  border-radius: 0.875rem;
+  background: var(--bg-surface);
+  color: var(--tx-2);
+  padding: 1rem;
+}
+
+.public-notice--error {
+  border-color: var(--badge-err-bd);
+  background: var(--badge-err-bg);
+  color: var(--badge-err-tx);
+}
