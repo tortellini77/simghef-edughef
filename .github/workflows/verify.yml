@@ -28,15 +28,10 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix server/api
       - run: npx playwright install --with-deps chromium
-      - run: bash -n scripts/verify-server-backup.sh
-      - run: bash -n scripts/verify-server-recovery.sh
-      - run: npm run verify
-      - run: npm run test:integration
-      - run: npm run test:browser:fixture
       - name: Check public design on mobile and desktop
         run: |
           for variant in simghef edughef conferences; do
-            VITE_SITE_VARIANT="$variant" npx playwright test public-coherence.spec.ts
+            VISUAL_REVIEW=yes VITE_SITE_VARIANT="$variant" npx playwright test public-coherence.spec.ts
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -44,6 +39,11 @@ jobs:
           name: public-design-review
           path: visual-review/
           if-no-files-found: ignore
+      - run: bash -n scripts/verify-server-backup.sh
+      - run: bash -n scripts/verify-server-recovery.sh
+      - run: npm run verify
+      - run: npm run test:integration
+      - run: npm run test:browser:fixture
       - run: npm audit --audit-level=moderate
       - run: npm audit --prefix server/api --omit=dev --audit-level=moderate
       - run: docker build -f ops/docker/frontend.Dockerfile --build-arg VITE_SITE_VARIANT=simghef -t simghef-audit-web:20261104 .
