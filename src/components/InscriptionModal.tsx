@@ -834,7 +834,7 @@ export default function InscriptionModal({
 
             <PrivacyNoticePanel variant="registration" />
 
-            {error && <div role="alert" className="rounded-lg bg-[var(--badge-err-bg)] px-4 py-3 text-sm text-red-700">{error}</div>}
+            {error && <div role="alert" className="public-notice public-notice--error text-sm">{error}</div>}
 
             <div className="flex flex-col-reverse gap-3 border-t border-[var(--bd)] pt-4 sm:flex-row sm:justify-end">
               <button

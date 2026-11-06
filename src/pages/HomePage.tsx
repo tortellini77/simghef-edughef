@@ -122,7 +122,7 @@ export default function HomePage({ programs, templates }: HomePageProps) {
               <p className="mb-3 text-sm font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">
                 {isSoireesSite ? 'Programme scientifique' : 'Catalogue'}
               </p>
-              <h1 className={`font-bold tracking-tight text-[var(--tx-1)] ${isSoireesSite ? 'text-2xl md:text-4xl' : 'text-3xl md:text-5xl'}`}>
+              <h1 className={`public-heading text-[var(--tx-1)] ${isSoireesSite ? 'text-2xl md:text-4xl' : 'text-3xl md:text-5xl'}`}>
                 {isSoireesSite
                   ? 'Des conférences scientifiques ciblées, pensées pour la pratique et la certification périodique.'
                   : `Les ${catalogPlural} du centre, organisées par domaine et accessibles en quelques clics.`}
@@ -229,8 +229,8 @@ export default function HomePage({ programs, templates }: HomePageProps) {
 
         <div className="pt-8">
         {filteredPrograms.length === 0 ? (
-          <div className="rounded-[1.8rem] border border-dashed border-[var(--bd)] bg-[var(--bg-surface)] py-20 text-center text-[var(--tx-4)]">
-            <SlidersHorizontal className="mx-auto mb-3 h-10 w-10 opacity-30" />
+          <div className="public-notice py-12 text-center">
+            <SlidersHorizontal className="mx-auto mb-3 h-6 w-6" />
             <p className="font-medium">
               {isSoireesSite ? 'Aucune conférence trouvée' : `Aucune ${siteConfig.catalogLabel.toLowerCase()} trouvée`}
             </p>
@@ -238,7 +238,7 @@ export default function HomePage({ programs, templates }: HomePageProps) {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+                className="public-action public-action--primary mt-5 text-sm"
               >
                 Voir toutes les formations
               </button>

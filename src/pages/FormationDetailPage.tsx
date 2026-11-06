@@ -132,8 +132,8 @@ export default function FormationDetailPage({
     return (
       <main className="public-site-shell public-site-shell--tinted-cards site-page-enter page-bg-gradient">
         <section className="container mx-auto px-4 py-8">
-          <div className="site-content-swap rounded-[1.8rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-8 text-center shadow-[0_18px_40px_rgba(2,6,23,0.38)]">
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--tx-1)]">
+          <div className="site-content-swap public-notice mx-auto max-w-2xl p-8 text-center">
+          <h1 className="public-heading text-3xl text-[var(--tx-1)]">
             Fiche {siteConfig.catalogLabel.toLowerCase()} introuvable
           </h1>
           <p className="mt-4 text-[var(--tx-2)]">
@@ -141,7 +141,7 @@ export default function FormationDetailPage({
           </p>
           <Link
             to={`${catalogPath}${location.search}`}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+            className="public-action public-action--primary mt-6"
           >
             <ArrowLeft className="h-4 w-4" />
             Retour au catalogue
@@ -172,7 +172,7 @@ export default function FormationDetailPage({
                   {!isSoireesVariant() ? (
                     <ProgramTags category={program.category} subcategories={program.subcategories} className="mt-4 max-w-2xl" />
                   ) : null}
-                  <h1 className="mt-4 text-3xl font-bold tracking-tight leading-tight text-[var(--tx-1)] md:text-4xl">
+                  <h1 className="public-heading mt-4 text-3xl text-[var(--tx-1)] md:text-4xl">
                     {program.title}
                   </h1>
                   <p className="mt-4 max-w-3xl text-base leading-7 text-[var(--tx-2)] md:text-lg">
@@ -192,7 +192,7 @@ export default function FormationDetailPage({
                         setModalSessionId(primarySession?.id);
                         setShowModal(true);
                       }}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] md:text-base"
+                      className="public-action public-action--primary text-sm md:text-base"
                     >
                       {isSoireesVariant() ? 'S’inscrire à cette conférence' : 'Déposer une demande d&apos;inscription'}
                       <ArrowUpRight className="h-4 w-4" />
@@ -200,7 +200,7 @@ export default function FormationDetailPage({
                   ) : hasProgrammableSessions && requiresVisitorProfile ? (
                     <Link
                       to={buildProfileGateHref(primarySession?.id)}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] md:text-base"
+                      className="public-action public-action--primary text-sm md:text-base"
                     >
                       Voir mes places et conditions d&apos;inscription
                       <ArrowUpRight className="h-4 w-4" />
@@ -212,7 +212,7 @@ export default function FormationDetailPage({
                   )}
                   <Link
                     to="/agenda"
-                    className="inline-flex items-center justify-center rounded-2xl border border-[var(--bd-hi)] bg-white/6 px-5 py-3 text-sm font-bold text-[var(--tx-3)] hover:bg-[var(--card-bg-hi)] md:text-base"
+                    className="public-action public-action--secondary text-sm md:text-base"
                   >
                     Consulter l&apos;agenda
                   </Link>
@@ -492,24 +492,10 @@ export default function FormationDetailPage({
                               </span>
                             </div>
 
-                            <div className="mt-4 grid gap-2">
-                              {Object.entries(session.seats).map(([category, availability]) => (
-                                <div
-                                  key={`${session.id}-${category}`}
-                                  className="flex items-center justify-between rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
-                                >
-                                  <span className="text-[var(--tx-2)]">{seatLabel(category)}</span>
-                                  <span className="font-semibold text-[var(--tx-1)]">
-                                    {availability.available}/{availability.total}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-
                             {requiresVisitorProfile && !profile ? (
                               <Link
                                 to={buildProfileGateHref(session.id)}
-                                className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+                                className="public-action public-action--primary mt-4 w-full text-sm"
                               >
                                 Voir mes places et conditions
                               </Link>
@@ -521,19 +507,35 @@ export default function FormationDetailPage({
                                   setShowModal(true);
                                 }}
                                 disabled={!canRegisterToSession}
-                                className={`mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--tx-1)] ${
-                                  canRegisterToSession ? 'bg-[var(--accent)] text-[var(--accent-text)] hover:bg-[var(--accent-hover)]' : 'cursor-not-allowed bg-slate-700 text-[var(--tx-2)]'
-                                }`}
+                                className="public-action public-action--primary mt-4 w-full text-sm disabled:cursor-not-allowed"
                               >
                                 {sessionSeat && sessionSeat.available > 0
                                   ? isSoireesVariant()
                                     ? 'S’inscrire à cette conférence'
                                     : "Déposer une demande d'inscription"
                                   : requiresVisitorProfile
-                                    ? 'Accès à l inscription indisponible pour ce profil'
+                                    ? 'Inscription indisponible pour votre profil'
                                     : 'Inscriptions momentanément indisponibles'}
                               </button>
                             )}
+                            <details className="mt-2 text-sm text-[var(--tx-2)]">
+                              <summary className="min-h-11 cursor-pointer rounded-lg py-3 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                                Places par catégorie
+                              </summary>
+                              <div className="grid gap-2">
+                                {Object.entries(session.seats).map(([category, availability]) => (
+                                  <div
+                                    key={`${session.id}-${category}`}
+                                    className="flex items-center justify-between rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
+                                  >
+                                    <span className="text-[var(--tx-2)]">{seatLabel(category)}</span>
+                                    <span className="font-semibold text-[var(--tx-1)]">
+                                      {availability.available}/{availability.total}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </details>
                           </div>
                         );
                         })}
@@ -551,7 +553,7 @@ export default function FormationDetailPage({
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">À découvrir</p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--tx-1)]">
+                <h2 className="mt-2 public-heading text-3xl text-[var(--tx-1)]">
                   {isSoireesSite ? 'Autres conférences à consulter' : 'Autres formations à consulter'}
                 </h2>
               </div>

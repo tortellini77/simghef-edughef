@@ -193,7 +193,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 {siteHome.heroBadge}
               </div>
 
-              <h1 className="mb-6 whitespace-pre-line text-5xl font-bold leading-[1.05] tracking-tight lg:text-7xl">
+              <h1 className="public-heading mb-6 whitespace-pre-line text-4xl sm:text-5xl lg:text-7xl">
                 {renderHighlightedText(heroTitle, heroTitleHighlights)}
               </h1>
 
@@ -204,7 +204,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               <div className="flex flex-wrap gap-3">
                 <Link
                   to={catalogPath}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-black transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
+                  className="public-action public-action--primary"
                 >
                   {isSoireesSite ? 'Voir le programme' : `Voir les ${siteConfig.catalogLabelPlural.toLowerCase()}`}
                   <ArrowRight className="h-4 w-4" />
@@ -218,7 +218,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 </Link>
               </div>
 
-              <div className="mt-16 flex gap-8">
+              <div className="mt-12 flex flex-wrap gap-x-5 gap-y-4 sm:mt-16 sm:gap-x-8">
                 {[
                   { value: programs.length || '—', label: isSoireesSite ? 'conférences' : catalogPlural },
                   { value: totalSessions || '—', label: isSoireesSite ? 'rendez-vous' : 'sessions' },
@@ -235,7 +235,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 ].map(({ value, label }: { value: ReactNode; label: string }) => (
                   <div key={label}>
                     <div className="text-3xl font-bold tracking-tight text-[var(--tx-1)]">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.24em] text-[var(--tx-3)]">{label}</div>
+                    <div className="mt-1 text-[11px] uppercase tracking-widest text-[var(--tx-3)] sm:text-xs">{label}</div>
                   </div>
                 ))}
               </div>
@@ -451,7 +451,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               to={catalogPath}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-8 py-3.5 font-semibold text-black transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
+              className="public-action public-action--primary"
             >
               Voir les {siteConfig.catalogLabelPlural.toLowerCase()}
               <ArrowRight className="h-4 w-4" />
