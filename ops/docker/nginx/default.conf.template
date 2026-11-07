@@ -1,3 +1,8 @@
+# Internal fallback to index.html must retain the original private route policy.
+map $request_uri $simghef_spa_robots {
+  default "";
+  ~^/(admin|compte|formateur|jour-j|jour-j-formateur|questionnaire-distance)(/|\?|$) "noindex, nofollow";
+}
 # Preserve the ingress policy observed on the running SIMGHEF frontends.
 # DSM must replace X-Forwarded-For with one client address, never append it.
 geo $simghef_ingress_ok {
@@ -90,6 +95,7 @@ server {
   }
   location = /index.html {
     add_header Cache-Control "no-cache";
+    add_header X-Robots-Tag $simghef_spa_robots always;
   }
   location ~ ^/(admin|compte|formateur|jour-j|jour-j-formateur|questionnaire-distance)(/|$) {
     add_header X-Robots-Tag "noindex, nofollow" always;
