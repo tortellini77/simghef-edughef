@@ -200,7 +200,11 @@ for(const width of [390,1280]){
   await page.setViewportSize({width,height:900});await page.goto('/');
   const pause=page.getByRole('button',{name:'Mettre en pause',exact:true});await expect(pause).toBeVisible();await pause.click();await expect(page.getByRole('button',{name:'Reprendre les images'})).toHaveAttribute('aria-pressed','true');
   const previous=await page.getByRole('button',{name:'Image précédente'}).boundingBox();const intro=await page.locator('.hero-body-text').first().boundingBox();expect(previous!.y).toBeGreaterThan(intro!.y+intro!.height);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:`test-results/accueil-${width}.png`,fullPage:false});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();expect(await page.getByText('satisfaction', { exact:true }).first().evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return box.right <= innerWidth && element.scrollWidth <= element.clientWidth;
+  })).toBeTruthy();
+  await page.evaluate(() => window.scrollTo(0, 0));await page.screenshot({path:`test-results/accueil-${width}.png`,fullPage:true});
  });
 }
 for(const width of [390,1280]){
@@ -210,5 +214,23 @@ for(const width of [390,1280]){
   await page.getByRole('combobox',{name:'Formateur',exact:true}).selectOption('trainer');await expect(page.getByRole('heading',{name:'2026 · Validé'})).toBeVisible();
   const audit=await new AxeBuilder({page}).include('[aria-labelledby="trainer-development-title"]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(audit.violations.map(v=>v.id)).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:`test-results/suivi-formateur-admin-${width}.png`,fullPage:true});
+ });
+}
+
+for (const theme of ['light', 'dark']) {
+ test(`polished portal is readable in ${theme} mode on tablet`, async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1000 });
+  await page.request.post('/api/auth/login', { data: { loginOrEmail:'trainer', password:'audit-test-password' } });
+  await page.goto('/formateur/progression');
+  await expect(page.getByRole('heading', { name:'Bilan & progression', exact:true })).toBeVisible();
+  await page.evaluate((theme) => document.documentElement.setAttribute('data-theme', theme), theme);
+  await expect(page.getByRole('link', { name:'Bilan & progression', exact:true })).toHaveAttribute('aria-current', 'page');
+  const upload = page.getByLabel('Ajouter un justificatif PDF').first();
+  await upload.focus();
+  await expect(upload).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  const audit = await new AxeBuilder({ page }).include('main').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+  expect(audit.violations.map(v => ({ id:v.id, nodes:v.nodes.map(n => n.target) }))).toEqual([]);
+  await page.screenshot({ path:`test-results/progression-${theme}-768.png`, fullPage:true });
  });
 }

@@ -206,7 +206,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               <div className="flex flex-wrap gap-3">
                 <Link
                   to={catalogPath}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-black transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-[var(--accent-text)] transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
                 >
                   {isSoireesSite ? 'Voir le programme' : `Voir les ${siteConfig.catalogLabelPlural.toLowerCase()}`}
                   <ArrowRight className="h-4 w-4" />
@@ -220,7 +220,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 </Link>
               </div>
 
-              <div className="mt-16 flex gap-8">
+              <div className="mt-12 grid max-w-lg grid-cols-3 gap-3 sm:mt-16 sm:gap-8">
                 {[
                   { value: programs.length || '—', label: isSoireesSite ? 'conférences' : catalogPlural },
                   { value: totalSessions || '—', label: isSoireesSite ? 'rendez-vous' : 'sessions' },
@@ -235,9 +235,9 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                     label: 'satisfaction',
                   },
                 ].map(({ value, label }: { value: ReactNode; label: string }) => (
-                  <div key={label}>
+                  <div key={label} className="min-w-0">
                     <div className="text-3xl font-bold tracking-tight text-[var(--tx-1)]">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.24em] text-[var(--tx-3)]">{label}</div>
+                    <div className="mt-1 break-words text-xs leading-5 text-[var(--tx-3)] sm:uppercase sm:tracking-[0.16em]">{label}</div>
                   </div>
                 ))}
               </div>
@@ -453,7 +453,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               to={catalogPath}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-8 py-3.5 font-semibold text-black transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-8 py-3.5 font-semibold text-[var(--accent-text)] transition-all hover:scale-[1.02] hover:bg-[var(--accent-hover)]"
             >
               Voir les {siteConfig.catalogLabelPlural.toLowerCase()}
               <ArrowRight className="h-4 w-4" />

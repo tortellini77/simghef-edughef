@@ -5,6 +5,7 @@ import {
   buttonClass,
 } from '../lib/trainerPortalUi';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { TrainerPdfUpload } from './TrainerPdfUpload';
 import { portalRequest } from '../lib/trainerDocumentsApi';
 export interface TrainerAction {
   id: string;
@@ -242,20 +243,9 @@ export function ActionCard({
           ))}
       </div>
       {onUpload ? (
-        <label className="mt-4 block text-sm font-medium">
-          Ajouter un justificatif PDF
-          <input
-            disabled={disabled}
-            type="file"
-            accept="application/pdf,.pdf"
-            className={fieldClass}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) onUpload(file);
-              event.target.value = '';
-            }}
-          />
-        </label>
+        <div className="mt-4">
+          <TrainerPdfUpload label="Ajouter un justificatif PDF" disabled={disabled} onUpload={onUpload} />
+        </div>
       ) : null}
       {documents.length ? (
         <ul className="mt-3 space-y-1">
@@ -432,7 +422,7 @@ export default function TrainerDevelopment({
                   if (success) form.reset();
                 });
               }}
-              className="mt-3 rounded-xl border border-[var(--bd)] p-4 space-y-3"
+              className="mt-3 grid gap-4 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:p-5"
             >
               <label className="block text-sm font-medium">
                 Objectif
@@ -452,7 +442,7 @@ export default function TrainerDevelopment({
                   <option value="other">Autre constat</option>
                 </select>
               </label>
-              <label className="block text-sm font-medium">
+              <label className="block text-sm font-medium sm:col-span-2">
                 Actions et éléments de suivi
                 <textarea
                   name="note"
@@ -461,7 +451,7 @@ export default function TrainerDevelopment({
                   className={fieldClass}
                 />
               </label>
-              <button disabled={busy} className={buttonClass}>
+              <button disabled={busy} className={buttonClass + " justify-self-start sm:col-span-2"}>
                 Proposer cet objectif
               </button>
             </form>
@@ -549,8 +539,8 @@ export default function TrainerDevelopment({
                   diploma: 'Nouveaux diplômes ou certificats',
                 }).map(([kind, label]) => (
                   <div key={kind}>
-                    <label className="block text-sm font-semibold">
-                      {label}
+                    <div className="text-sm font-semibold">
+                      <p>{label}</p>
                       {kind === 'diploma' && review.no_new_diploma ? (
                         <p className="mt-2 text-sm text-[var(--tx-3)]">
                           Vous avez confirmé ne pas avoir de nouveau diplôme à
@@ -558,20 +548,12 @@ export default function TrainerDevelopment({
                         </p>
                       ) : null}
                       {editable ? (
-                        <input
-                          disabled={busy}
-                          type="file"
-                          accept="application/pdf,.pdf"
-                          className={fieldClass}
-                          onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            if (file) void upload(kind, file);
-                            event.target.value = '';
-                          }}
-                        />
+                        <div className="mt-2">
+                          <TrainerPdfUpload label={`Déposer un PDF · ${label}`} disabled={busy} onUpload={(file) => void upload(kind, file)} />
+                        </div>
                       ) : null}
-                    </label>
-                    <ul className="mt-1 space-y-1">
+                    </div>
+                    <ul className="mt-2 space-y-1">
                       {data.documents
                         .filter(
                           (d) => d.year === currentYear && d.kind === kind,

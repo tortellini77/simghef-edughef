@@ -24,9 +24,9 @@
   /* Textes — 4 niveaux */
   --tx-1: rgba(255,255,255,0.97);   /* titres principaux */
   --tx-2: rgba(255,255,255,0.75);   /* corps de texte */
-  --tx-3: rgba(255,255,255,0.50);   /* secondaire/muted */
-  --tx-4: rgba(255,255,255,0.32);   /* très discret / labels */
-  --tx-placeholder: rgba(255,255,255,0.28);
+  --tx-3: rgba(255,255,255,0.64);   /* secondaire/muted */
+  --tx-4: rgba(255,255,255,0.58);   /* très discret / labels */
+  --tx-placeholder: rgba(255,255,255,0.58);
 
   /* Bordures */
   --bd:    rgba(255,255,255,0.08);
@@ -88,17 +88,17 @@
 
   --tx-1: #0f172a;
   --tx-2: #334155;
-  --tx-3: #64748b;
-  --tx-4: #94a3b8;
-  --tx-placeholder: #94a3b8;
+  --tx-3: #526176;
+  --tx-4: #526176;
+  --tx-placeholder: #526176;
 
   --bd:    rgba(15,23,42,0.10);
   --bd-hi: rgba(15,23,42,0.16);
   --bd-input: #cbd5e1;
   --bd-input-focus: #0ea5e9;
 
-  --accent:        #0891b2;
-  --accent-hover:  #0e7490;
+  --accent:        #0e7490;
+  --accent-hover:  #155e75;
   --accent-text:   #ffffff;
   --accent-subtle: rgba(8,145,178,0.08);
   --accent-border: rgba(8,145,178,0.28);
@@ -130,7 +130,7 @@
   --badge-off-bd:  #e2e8f0;
 
   --nav-active-bg: rgba(8,145,178,0.08);
-  --nav-active-tx: #0891b2;
+  --nav-active-tx: #155e75;
   --nav-idle-tx:   #64748b;
 }
 
@@ -169,17 +169,17 @@
 
   --tx-1: #102032;
   --tx-2: #334d63;
-  --tx-3: #5d7990;
-  --tx-4: #89a0b4;
-  --tx-placeholder: #98acbe;
+  --tx-3: #526b80;
+  --tx-4: #526b80;
+  --tx-placeholder: #526b80;
 
   --bd:    rgba(16,32,50,0.10);
   --bd-hi: rgba(16,32,50,0.16);
   --bd-input: rgba(34,211,238,0.18);
   --bd-input-focus: #0891b2;
 
-  --accent:        #0891b2;
-  --accent-hover:  #0e7490;
+  --accent:        #0e7490;
+  --accent-hover:  #155e75;
   --accent-text:   #ffffff;
   --accent-subtle: rgba(8,145,178,0.10);
   --accent-border: rgba(8,145,178,0.22);
@@ -199,7 +199,7 @@
   --badge-info-bd: rgba(8,145,178,0.18);
 
   --nav-active-bg: rgba(8,145,178,0.10);
-  --nav-active-tx: #0891b2;
+  --nav-active-tx: #155e75;
   --nav-idle-tx:   #5d7990;
 }
 
@@ -459,8 +459,8 @@
   }
   [data-theme='light'] .admin-theme-shell {
     --tx-3: #52677e;
-    --tx-4: #64748b;
-    --tx-placeholder: #64748b;
+    --tx-4: #526176;
+    --tx-placeholder: #526176;
   }
 
   /* Some operational screens use Tailwind status shades. Remap the pale
@@ -761,8 +761,8 @@
   }
   [data-theme='light'] :is(.public-site-shell, .checkin-shell) {
     --tx-3: #52677e;
-    --tx-4: #64748b;
-    --tx-placeholder: #64748b;
+    --tx-4: #526176;
+    --tx-placeholder: #526176;
   }
 
   /* ── Public pages light overrides ── */
