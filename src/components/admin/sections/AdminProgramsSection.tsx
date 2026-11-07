@@ -3779,6 +3779,7 @@ export default function AdminProgramsSection({
                         value={session.date}
                         onChange={(value) => updateSessionForm(session.id, 'date', value)}
                       />
+                      <Field label="Date de fin (si différente)" type="date" value={session.endDate || ''} onChange={(value)=>updateSessionForm(session.id,'endDate',value)} />
                       <Field
                         label="Debut"
                         type="time"

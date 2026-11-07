@@ -536,6 +536,10 @@ export function createPayloadNormalizationHelpers(deps) {
     const date = asTrimmedString(value.date);
     const startTime = asTrimmedString(value.startTime);
     const endTime = asTrimmedString(value.endTime);
+    if (value.endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(value.endDate) || !Number.isFinite(Date.parse(value.endDate+'T12:00:00Z')) || new Date(value.endDate+'T12:00:00Z').toISOString().slice(0,10)!==value.endDate || value.endDate < date)) {
+      throw Object.assign(new Error('La date de fin doit être valide et postérieure ou égale à la date de début.'),{statusCode:400});
+    }
+
 
     if (!id || !date || !startTime || !endTime) {
       return null;
@@ -544,6 +548,7 @@ export function createPayloadNormalizationHelpers(deps) {
     return {
       id,
       orderIndex: index,
+      ...(typeof value.endDate === 'string' ? { endDate: asTrimmedString(value.endDate) } : {}),
       date,
       startTime,
       endTime,

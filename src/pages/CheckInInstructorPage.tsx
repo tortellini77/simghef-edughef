@@ -352,11 +352,11 @@ export default function CheckInInstructorPage({
   const assignedTrainerSessionOptions = useMemo(
     () => (currentMissionResult?.missions ?? []).map((mission) => ({
       program: { title: mission.program?.title || 'Formation' },
-      session: { id: mission.sessionId, date: mission.date, site: mission.site, room: mission.room },
+      session: { id: mission.sessionId, date: mission.date, endDate:mission.endDate, site: mission.site, room: mission.room },
     })),
     [currentMissionResult]
   );
-  const hasAssignedSessionToday = assignedTrainerSessionOptions.some(({ session }) => session.date === today);
+  const hasAssignedSessionToday = assignedTrainerSessionOptions.some(({ session }) => session.date <= today && (session.endDate || session.date) >= today);
 
   useEffect(() => {
     if (!individualTrainerId) return;
@@ -369,7 +369,7 @@ export default function CheckInInstructorPage({
 
   const sessionOptions = useMemo(() => {
     const source = adminSession || trainerSession ? allSessionOptions : assignedTrainerSessionOptions;
-    return sessionScope === 'all' ? source : source.filter(({ session }) => session.date === today);
+    return sessionScope === 'all' ? source : source.filter(({ session }) => session.date <= today && (session.endDate || session.date) >= today);
   }, [adminSession, trainerSession, allSessionOptions, assignedTrainerSessionOptions, sessionScope, today]);
   const selectedSessionId = individualTrainerId
     ? (trainerChoice === 'day_j' && hasAssignedSessionToday
@@ -1078,7 +1078,7 @@ export default function CheckInInstructorPage({
   if (userSession?.accountRole === 'trainer' && !adminSession && !trainerSession && trainerChoice === 'choose') {
     const requestedSession = searchParams.get('session');
     const openDayJ = () => {
-      if (assignedTrainerSessionOptions.some(({ session }) => session.id === requestedSession && session.date === today)) {
+      if (assignedTrainerSessionOptions.some(({ session }) => session.id === requestedSession && session.date <= today && (session.endDate || session.date) >= today)) {
         setSessionScope('today');
         setSelectedSessionId(requestedSession ?? '');
       }

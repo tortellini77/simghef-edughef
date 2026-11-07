@@ -770,6 +770,7 @@ function normalizeSession(value: unknown): TrainingSession {
     date: typeof candidate.date === 'string' ? candidate.date : '',
     startTime: typeof candidate.startTime === 'string' ? candidate.startTime : '09:00',
     endTime: typeof candidate.endTime === 'string' ? candidate.endTime : '17:00',
+    ...(typeof candidate.endDate === 'string' ? { endDate:candidate.endDate } : {}),
     site: typeof candidate.site === 'string' ? candidate.site : 'Centre de simulation SIMGHEF',
     room: typeof candidate.room === 'string' ? candidate.room : '',
     seats: {

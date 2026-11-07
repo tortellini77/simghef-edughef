@@ -543,7 +543,7 @@ export function buildQuestionnaireAnswersPayload(
   rawAnswers: Record<string, string>,
   markCompleted: boolean
 ) {
-  const nextAnswers: Record<string, string> = {};
+  const nextAnswers: Record<string, string> = { definitionSignature: JSON.stringify(definition.questions.map(q => [q.id,q.kind,q.evaluationMode,q.audience,q.required,q.correctOptionValue,q.correctOptionValues,q.prompt,(q.options || []).map(o => [o.value,o.score])])) };
   let answeredCount = 0;
   let scoreTotal = 0;
   let scoreMax = 0;

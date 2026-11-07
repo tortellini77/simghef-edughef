@@ -25,6 +25,7 @@ export function createMailQueueService(deps) {
     smtpTransportFactory = nodemailer.createTransport,
     getNow = () => new Date(),
     prepareTrainerMissionOrders = async () => {},
+    isTrainerAutomationEligible = async () => true,
     deliverTrainerMissionOrder,
     quarantineTrainerMissionDeliveries = async () => {},
   } = deps;
@@ -235,6 +236,7 @@ export function createMailQueueService(deps) {
           from outbound_mail_jobs
           where status = 'queued'
             and (next_attempt_at is null or next_attempt_at <= now())
+            and (coalesce(metadata->>'targetDate','')='' or metadata->>'targetDate' <= to_char(now() at time zone 'Europe/Paris','YYYY-MM-DD'))
           order by created_at asc
           for update skip locked
           limit $1
@@ -468,6 +470,12 @@ export function createMailQueueService(deps) {
         const job = normalizeMailJobRow(row);
 
         if (!isMailJobReadyToSend(job)) {
+          await pool.query("update outbound_mail_jobs set status='queued',processing_started_at=null,next_attempt_at=now()+interval '15 minutes' where id=$1 and status='processing'", [job.id]);
+          continue;
+        }
+
+        if (!(await isTrainerAutomationEligible(job))) {
+          await updateOutboundMailJobStatus(pool, job.id, 'archived', null);
           continue;
         }
 

@@ -23,6 +23,7 @@ export interface SessionFormState {
   date: string;
   startTime: string;
   endTime: string;
+  endDate?: string;
   site: string;
   room: string;
   mealIncluded: boolean | null;

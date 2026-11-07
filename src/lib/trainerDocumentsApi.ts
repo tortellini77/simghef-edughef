@@ -1,7 +1,7 @@
 import type { TrainerMissionOrder, TrainerResource } from '../types';
 import { createTimedRequestSignal } from './api';
 
-async function request<T>(path: string, signal?: AbortSignal, method = 'GET', body?: unknown): Promise<T> {
+export async function portalRequest<T>(path: string, signal?: AbortSignal, method = 'GET', body?: unknown): Promise<T> {
   const timedRequest = createTimedRequestSignal(signal);
   try {
     const response = await fetch('/api' + path, {
@@ -27,29 +27,29 @@ async function request<T>(path: string, signal?: AbortSignal, method = 'GET', bo
 }
 
 export function fetchTrainerResources(sessionId: string, signal?: AbortSignal) {
-  return request<{ resources: TrainerResource[] }>(
+  return portalRequest<{ resources: TrainerResource[] }>(
     `/trainer/missions/${encodeURIComponent(sessionId)}/resources`,
     signal,
   );
 }
 export function fetchMissionOrders(sessionId: string, signal?: AbortSignal) {
-  return request<{ orders: TrainerMissionOrder[] }>(
+  return portalRequest<{ orders: TrainerMissionOrder[] }>(
     `/trainer/missions/${encodeURIComponent(sessionId)}/orders`,
     signal,
   );
 }
 export function confirmMissionOrder(sessionId: string, orderId: string) {
-  return request(
+  return portalRequest(
     `/trainer/missions/${encodeURIComponent(sessionId)}/orders/${encodeURIComponent(orderId)}/confirm`,
     undefined,
     'POST',
   );
 }
 export function fetchAdminMissionOrders(signal?: AbortSignal) {
-  return request<{ orders: TrainerMissionOrder[] }>('/admin/trainer-mission-orders', signal);
+  return portalRequest<{ orders: TrainerMissionOrder[] }>('/admin/trainer-mission-orders', signal);
 }
 export function generateAdminMissionOrder(orderId: string) {
-  return request(`/admin/trainer-mission-orders/${encodeURIComponent(orderId)}/generate`, undefined, 'POST');
+  return portalRequest(`/admin/trainer-mission-orders/${encodeURIComponent(orderId)}/generate`, undefined, 'POST');
 }
 
 export function missionOrderStatus(order: TrainerMissionOrder) {
@@ -64,7 +64,7 @@ export function missionOrderStatus(order: TrainerMissionOrder) {
 }
 
 export function resolveAdminMissionDelivery(orderId: string, resolution: 'sent' | 'not_sent') {
-  return request(
+  return portalRequest(
     `/admin/trainer-mission-orders/${encodeURIComponent(orderId)}/resolve-delivery`,
     undefined,
     'POST',

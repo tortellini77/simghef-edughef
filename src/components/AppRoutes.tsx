@@ -259,6 +259,8 @@ export default function AppRoutes({
           path="/formateur"
           element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />}
         />
+        <Route path="/formateur/progression" element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />} />
+        <Route path="/formateur/dossier" element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />} />
         <Route
           path="/formateur/missions"
           element={<TrainerPortalPage userSession={userSession} adminSession={adminSession} trainerSession={trainerSession} onLogout={onUserAccountLogout} />}

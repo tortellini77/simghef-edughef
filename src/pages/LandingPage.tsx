@@ -79,13 +79,14 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
     [siteMedia.landingCarouselImages]
   );
   const [activeCarouselIndex, setActiveCarouselIndex] = useState(0);
+  const [carouselPaused,setCarouselPaused]=useState(()=>typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
     setActiveCarouselIndex(0);
   }, [carouselImages]);
 
   useEffect(() => {
-    if (carouselImages.length <= 1) {
+    if (carouselImages.length <= 1 || carouselPaused) {
       return;
     }
 
@@ -94,7 +95,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
     }, 4500);
 
     return () => window.clearInterval(intervalId);
-  }, [carouselImages.length]);
+  }, [carouselImages.length,carouselPaused]);
 
   const upcomingSessions = programs
     .flatMap((program) =>
@@ -166,11 +167,12 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(103,232,249,0.10),transparent_26%),radial-gradient(circle_at_84%_20%,rgba(96,165,250,0.10),transparent_24%)]" />
         {showCarouselControls ? (
           <>
+            <button type="button" onClick={()=>setCarouselPaused(value=>!value)} aria-pressed={carouselPaused} className="landing-hero-arrow absolute bottom-6 left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">{carouselPaused?'Reprendre les images':'Mettre en pause'}</button>
             <button
               type="button"
               onClick={showPreviousCarouselImage}
               aria-label="Image précédente"
-              className="landing-hero-arrow absolute left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:left-6"
+              className="landing-hero-arrow absolute left-4 bottom-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:left-6"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -178,7 +180,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               type="button"
               onClick={showNextCarouselImage}
               aria-label="Image suivante"
-              className="landing-hero-arrow absolute right-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:right-6"
+              className="landing-hero-arrow absolute right-4 bottom-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:right-6"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -249,7 +251,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               {activeHeroImage.eyebrow}
             </p>
           ) : null}
-          <p className="landing-hero-copy-caption mt-1.5 text-sm leading-6 text-[var(--tx-3)] xl:text-[0.95rem]">
+          <p className="landing-hero-copy-caption mt-1.5 text-sm leading-6 text-white/85 xl:text-[0.95rem]">
             {activeHeroImage.caption}
           </p>
         </div>

@@ -1,3 +1,6 @@
+import TrainerMissionTimeline from '../components/TrainerMissionTimeline';
+import TrainerDevelopment, { TrainerFeedback } from '../components/TrainerDevelopment';
+import TrainerPreparation from '../components/TrainerPreparation';
 import TrainerMissionDocuments from '../components/TrainerMissionDocuments';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -24,6 +27,8 @@ interface TrainerPortalPageProps {
 const portalLinks = [
   { to: '/formateur', label: 'Accueil', icon: Home },
   { to: '/formateur/missions', label: 'Mes missions', icon: CalendarDays },
+  { to: '/formateur/progression', label: 'Bilan & progression', icon: CheckCircle2 },
+  { to: '/formateur/dossier', label: 'Mon dossier', icon: Home },
 ] as const;
 
 function formatMissionDate(value: string) {
@@ -207,18 +212,12 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
                 </Link>
               );
             })}
-            <button type="button" disabled aria-disabled="true" title="À venir" className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-[var(--tx-4)]">
-              <CheckCircle2 aria-hidden="true" className="h-4 w-4" />Bilan & progression <span className="ml-auto text-xs">À venir</span>
-            </button>
-            <button type="button" disabled aria-disabled="true" title="À venir" className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-[var(--tx-4)]">
-              <Home aria-hidden="true" className="h-4 w-4" />Mon dossier <span className="ml-auto text-xs">À venir</span>
-            </button>
           </nav>
           <button type="button" onClick={onLogout} className="mt-3 text-left text-sm font-medium text-[var(--tx-3)] hover:text-[var(--tx-1)]">Se déconnecter</button>
         </aside>
 
         <div className="min-w-0">
-          {isDetail ? (
+          {location.pathname === '/formateur/progression' || location.pathname === '/formateur/dossier' ? <TrainerDevelopment key={location.pathname} section={location.pathname.endsWith('/dossier') ? 'annual' : 'progress'} /> : isDetail ? (
             <>
               <Link to="/formateur/missions" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]"><ArrowLeft aria-hidden="true" className="h-4 w-4" />Toutes mes missions</Link>
               {isLoading ? <p className="mt-8 text-sm text-[var(--tx-3)]" role="status">Chargement de la mission…</p> : null}
@@ -228,19 +227,22 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
                   <p className="text-sm font-semibold text-[var(--accent)]">Détail de la mission</p>
                   <h1 className="mt-2 text-3xl font-bold text-[var(--tx-1)]">{mission.program?.title || 'Formation'}</h1>
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                    <DetailItem icon={CalendarDays} label="Date" value={formatMissionDate(mission.date)} />
+                    <DetailItem icon={CalendarDays} label="Date" value={mission.endDate && mission.endDate !== mission.date ? `${formatMissionDate(mission.date)} au ${formatMissionDate(mission.endDate)}` : formatMissionDate(mission.date)} />
                     <DetailItem icon={Clock3} label="Horaires" value={`${mission.startTime || 'À confirmer'} – ${mission.endTime || 'À confirmer'}`} />
                     <DetailItem icon={MapPin} label="Lieu" value={[mission.site, mission.room].filter(Boolean).join(' · ') || 'À confirmer'} />
                     {mission.location ? <DetailItem icon={MapPin} label="Adresse / précisions" value={mission.location} /> : null}
                     <DetailItem icon={Utensils} label="Repas" value={mealLabel(mission.mealIncluded)} />
                       {mission.state === 'unknown' ? <p className="sm:col-span-2 text-sm text-amber-700 dark:text-amber-200">La date ou les horaires sont absents ou invalides, ou l’heure locale est ambiguë/inexistante au changement d’heure. La mission reste à vérifier et n’est classée ni à venir, ni en cours, ni passée.</p> : null}
                   </div>
-                  {mission.date === new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date()) ? (
+                  {mission.date <= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date()) && (mission.endDate || mission.date) >= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date()) ? (
                     <Link to={`/jour-j-formateur?session=${encodeURIComponent(mission.sessionId)}`} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
                       Ouvrir le parcours Jour J <ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </Link>
                   ) : null}
+                  <TrainerMissionTimeline mission={mission} />
                   <TrainerMissionDocuments key={mission.sessionId} sessionId={mission.sessionId} />
+                  <TrainerPreparation key={`preparation:${mission.sessionId}`} sessionId={mission.sessionId} />
+                  {mission.state === 'past' ? <TrainerFeedback key={`feedback:${mission.sessionId}`} sessionId={mission.sessionId} /> : null}
                 </article>
               ) : null}
             </>

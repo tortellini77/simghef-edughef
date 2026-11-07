@@ -1,3 +1,4 @@
+import { portalRequest } from '../../../lib/trainerDocumentsApi';
 import { Dispatch, ReactNode, SetStateAction, useEffect, useId, useMemo, useState } from 'react';
 import { differenceInDays, differenceInMonths } from 'date-fns';
 import {
@@ -599,6 +600,19 @@ export default function AdminQualiopiSection({
   addMissingQualiopiDraftItemsFromTemplates,
   removeQualiopiDraftItem,
   updateQualiopiDraftItem }: AdminQualiopiSectionProps) {
+  const [trainerOptions,setTrainerOptions]=useState<{id:string;full_name:string}[]>([]);
+  const [trainerLinkMessage,setTrainerLinkMessage]=useState('');
+  const [trainerLinkBusy,setTrainerLinkBusy]=useState('');
+  useEffect(()=>{
+    const controller=new AbortController();
+    portalRequest<{trainers:{id:string;full_name:string}[]}>('/admin/qualiopi/trainer-options',controller.signal).then(r=>setTrainerOptions(r.trainers)).catch(()=>{if(!controller.signal.aborted)setTrainerLinkMessage('La liste des formateurs n’a pas pu être chargée.');});
+    return()=>controller.abort();
+  },[]);
+  async function linkTrainer(evidenceId:string,trainerId:string){
+    setTrainerLinkBusy(evidenceId);setTrainerLinkMessage('');
+    try{await portalRequest('/admin/qualiopi/trainer-evidence/'+encodeURIComponent(evidenceId),undefined,'POST',{trainerId});updateQualiopiDraftItem(evidenceId,'relatedTrainerUserId',trainerId);}
+    catch(error){setTrainerLinkMessage((error as Error).message);}finally{setTrainerLinkBusy('');}
+  }
   const siteConfig = getSiteVariantConfig();
   const isConferencesSite = siteConfig.variant === 'conferences';
   const [activeTab, setActiveTab] = useState<
@@ -3663,6 +3677,12 @@ export default function AdminQualiopiSection({
                               ...existingPrograms.map((program) => ({ value: program.id, label: program.title })),
                             ]}
                           />
+                          <label className="block text-sm font-medium text-[var(--tx-1)]">Formateur relié (optionnel)
+                            <select disabled={trainerLinkBusy===item.id} className="mt-2 w-full rounded-lg border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2" value={item.relatedTrainerUserId || ''} onChange={event=>void linkTrainer(item.id,event.target.value)}>
+                              <option value="">Aucun formateur</option>{trainerOptions.map(trainer=><option key={trainer.id} value={trainer.id}>{trainer.full_name}</option>)}
+                            </select>
+                            {trainerLinkMessage?<span role="alert" className="mt-1 block text-sm">{trainerLinkMessage}</span>:null}
+                          </label>
                           <Field
                             label="Document ou dossier relié"
                             value={item.relatedDocumentTitle ?? ''}

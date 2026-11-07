@@ -1052,6 +1052,7 @@ function normalizeProgram(program: PersistedTrainingProgram): TrainingProgram {
       date: asString(session.date),
       startTime: asString(session.startTime, '09:00'),
       endTime: asString(session.endTime, '17:00'),
+      ...(typeof session.endDate === 'string' ? { endDate:session.endDate } : {}),
       site: asString(session.site, 'Centre de simulation SIMGHEF'),
       room: asString(session.room),
       seats: normalizeSeatMatrix(session.seats, seedSessions[0]?.seats ?? seedPrograms[0].sessions[0].seats),
@@ -1416,6 +1417,7 @@ function normalizeQualiopiEvidenceItem(item: Partial<QualiopiEvidenceItem>): Qua
         ? 'to_verify'
         : 'draft',
     relatedProgramId: item.relatedProgramId ?? '',
+    ...(item.relatedTrainerUserId ? { relatedTrainerUserId:item.relatedTrainerUserId } : {}),
     relatedDocumentTitle: item.relatedDocumentTitle ?? '',
     reminderNote: item.reminderNote ?? '',
     sourceKind: item.sourceKind === 'automatic' ? 'automatic' : 'manual',

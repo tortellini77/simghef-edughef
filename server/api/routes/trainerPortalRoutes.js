@@ -1,3 +1,4 @@
+import { loadTrainerPreparation } from '../trainerPreparationService.js';
 import { loadTrainerResources } from '../trainerDocumentService.js';
 
 function toTrainerMissionDto(row, getTrainerMissionState) {
@@ -6,6 +7,7 @@ function toTrainerMissionDto(row, getTrainerMissionState) {
     sessionId: asText(row.session_id),
     program: row.program_id ? { id: asText(row.program_id), title: asText(row.program_title) } : null,
     date: asText(row.date_as_text),
+    ...(row.end_date_as_text ? { endDate:row.end_date_as_text } : {}),
     startTime: asText(row.start_time_as_text),
     endTime: asText(row.end_time_as_text),
     site: asText(row.site),
@@ -14,6 +16,7 @@ function toTrainerMissionDto(row, getTrainerMissionState) {
     mealIncluded: typeof row.meal_included === 'boolean' ? row.meal_included : null,
     state: getTrainerMissionState({
       date: row.date_as_text,
+      endDate:row.end_date_as_text,
       startTime: row.start_time_as_text,
       endTime: row.end_time_as_text,
     }),
@@ -28,6 +31,7 @@ export default function registerTrainerPortalRoutes(app, deps) {
     requireAssignedTrainerSessionContext,
     getTrainerMissionState,
     trainerMissionOrders,
+    loadGlobalAdminTemplates,
     authorizePortalAsset,
     requireAdminSessionContext,
   } = deps;
@@ -47,6 +51,12 @@ export default function registerTrainerPortalRoutes(app, deps) {
       ? context
       : null;
   }
+
+  app.get('/trainer/missions/:sessionId/preparation', asyncRoute(async (req,res) => {
+    if (!(await missionAccess(req,res))) return;
+    res.setHeader('Cache-Control','private, no-store');
+    res.json({ok:true,preparation:await loadTrainerPreparation(pool,req.params.sessionId,loadGlobalAdminTemplates)});
+  }));
 
   app.get(
     '/trainer/missions/:sessionId/resources',
@@ -227,6 +237,7 @@ export default function registerTrainerPortalRoutes(app, deps) {
             programs.title as program_title,
             programs.location as program_location,
             to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.end_date, 'YYYY-MM-DD') as end_date_as_text,
             to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
             to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
             sessions.site,
@@ -272,6 +283,7 @@ export default function registerTrainerPortalRoutes(app, deps) {
             programs.title as program_title,
             programs.location as program_location,
             to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.end_date, 'YYYY-MM-DD') as end_date_as_text,
             to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
             to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
             sessions.site,

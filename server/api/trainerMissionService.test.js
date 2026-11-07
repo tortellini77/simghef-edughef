@@ -33,3 +33,10 @@ test('mission state is unknown for nonexistent or ambiguous local times at DST t
   assert.equal(getTrainerMissionState({ date: '2026-03-29', startTime: '02:30', endTime: '03:30' }), 'unknown');
   assert.equal(getTrainerMissionState({ date: '2026-10-25', startTime: '02:30', endTime: '03:30' }), 'unknown');
 });
+test('explicit end date supports overnight and multi-day sessions without guessing',()=>{
+ const night={date:'2027-01-10',endDate:'2027-01-11',startTime:'22:00',endTime:'06:00'};
+ assert.equal(getTrainerMissionState(night,{now:new Date('2027-01-11T02:00:00Z')}),'ongoing');
+ assert.equal(getTrainerMissionState(night,{now:new Date('2027-01-11T05:00:00Z')}),'past');
+ assert.equal(getTrainerMissionState({...night,endDate:'2027-01-09'}),'unknown');
+ assert.equal(getTrainerMissionState({...night,endDate:undefined}),'unknown');
+});

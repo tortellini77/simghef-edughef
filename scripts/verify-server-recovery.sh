@@ -23,6 +23,9 @@ cleanup() {
   if [ "$pg_created" = yes ]; then docker rm -f "$pg_test" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
+recovery_started=$(date +%s)
+expected_migrations=$(docker exec simghef-postgres psql -XAt -U simghef -d simghef -c "select count(*) from schema_migrations")
+[[ "$expected_migrations" =~ ^[0-9]+$ ]]
 names=(simghef-postgres simghef-multisite-api simghef-multisite-simghef-web simghef-multisite-edughef-web simghef-multisite-conferences-web)
 docker inspect --format '{{.Name}} {{.Id}} {{.State.Running}} {{.State.StartedAt}} {{.Image}}' "${names[@]}" > "$bundle/production-before.private.txt"
 # Private runtime descriptors retain exact database/container configuration.
@@ -51,7 +54,14 @@ cp "$env_file" "$bundle/api.env"
 compose_dir=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' simghef-multisite-api)
 [[ "$compose_dir" == /srv/simghef-releases/*/ops/docker ]]
 cp "$compose_dir/docker-compose.multisite.yml" "$bundle/docker-compose.multisite.yml"
-docker exec simghef-multisite-api tar -C /app/generated-documents -czf - . > "$bundle/generated-documents.tar.gz"
+if [ "$(docker inspect --format '{{.State.Running}}' simghef-multisite-api)" = true ]; then
+  docker exec simghef-multisite-api tar -C /app/generated-documents -czf - . > "$bundle/generated-documents.tar.gz"
+else
+  # A maintenance wrapper can stop writes, dump SQL and copy the same files.
+  mkdir "$bundle/documents-copy"
+  docker cp simghef-multisite-api:/app/generated-documents/. "$bundle/documents-copy/"
+  tar -C "$bundle/documents-copy" -czf "$bundle/generated-documents.tar.gz" .
+fi
 mapfile -t images < <(docker inspect --format '{{.Image}}' "${names[@]}" | sort -u)
 docker image save "${images[@]}" | nice -n 10 gzip -1 > "$bundle/images.tar.gz"
 gzip -t "$bundle/database.sql.gz" "$bundle/generated-documents.tar.gz" "$bundle/images.tar.gz"
@@ -80,7 +90,7 @@ for attempt in $(seq 1 60); do
   sleep 1
 done
 # Use a synthetic admin only inside the restored copy. No real credential is read.
-docker exec -e AUDIT_LOGIN_PASSWORD="$password" -i "$api_test" node --input-type=module > "$bundle/api-test.private.log" 2>&1 <<'JS'
+docker exec -e AUDIT_EXPECTED_MIGRATIONS="$expected_migrations" -e AUDIT_LOGIN_PASSWORD="$password" -i "$api_test" node --input-type=module > "$bundle/api-test.private.log" 2>&1 <<'JS'
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { hashPassword } from './securityUtils.js';
@@ -89,7 +99,7 @@ try {
  const health=await (await fetch('http://127.0.0.1:3000/health')).json();
  assert.equal(health.mailWorkerEnabled,false);
  const schema=await pool.query("select (select count(*)::int from pg_tables where schemaname='public') as tables,(select count(*)::int from schema_migrations) as migrations,(select count(*)::int from pg_constraint where connamespace='public'::regnamespace and not convalidated) as invalid_constraints,(select count(*)::int from pg_index i join pg_class c on c.oid=i.indexrelid where c.relnamespace='public'::regnamespace and (not i.indisvalid or not i.indisready)) as invalid_indexes");
- assert.equal(schema.rows[0].migrations,39);assert.equal(schema.rows[0].invalid_constraints,0);assert.equal(schema.rows[0].invalid_indexes,0);
+ assert.equal(schema.rows[0].migrations,Number(process.env.AUDIT_EXPECTED_MIGRATIONS));assert.equal(schema.rows[0].invalid_constraints,0);assert.equal(schema.rows[0].invalid_indexes,0);
  await pool.query("insert into admin_accounts(username,role,label,password_hash) values($1,'admin','Recette isolée',$2) on conflict(username) do update set password_hash=excluded.password_hash",['audit-recovery-only',hashPassword(process.env.AUDIT_LOGIN_PASSWORD)]);
  const login=await fetch('http://127.0.0.1:3000/admin/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'audit-recovery-only',password:process.env.AUDIT_LOGIN_PASSWORD})});assert.equal(login.status,200);
  const cookie=login.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ');
@@ -142,7 +152,8 @@ docker rm -f "$api_test" "$pg_test" >/dev/null
 api_created=no
 pg_created=no
 chmod 600 "$bundle"/*
-python3 - "$bundle" "$source_hash" <<'PY'
+if [ -d "$bundle/documents-copy" ]; then chmod 700 "$bundle/documents-copy"; fi
+python3 - "$bundle" "$source_hash" "$recovery_started" <<'PY'
 import datetime,json,pathlib,sys,hashlib
 root=pathlib.Path(sys.argv[1]); api=None
 for line in reversed((root/'api-test.private.log').read_text().splitlines()):
@@ -156,7 +167,7 @@ for name in ['database.sql.gz','api.env','docker-compose.multisite.yml','images.
  with (root/name).open('rb') as stream:
   for chunk in iter(lambda:stream.read(1024*1024),b''):h.update(chunk)
  checksums[name]=h.hexdigest()
-manifest={'verified_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'location':str(root),'restoration':'passed','backup_sha256':sys.argv[2],'postgres_major':16,'recovery_bundle_verified':True,'source_backup_and_configuration_unchanged':True,'production_container_identities_start_times_and_images_unchanged':True,'test_containers_removed':True,'external_network':'none','cpu_limit_total':1,'memory_limit_total_mib':1024,'three_frontends_and_api_proxy':'passed','api_checks':api,'release_gate_eligible':False,'limitations':['same server, no independent copy','use a fresh database snapshot before deployment; this script does not certify release freshness','not a full business acceptance or a measured global RTO','NAS proxy and privileged host network-guard files are outside this application bundle'],'checksums':checksums}
+manifest={'verified_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'location':str(root),'restoration':'passed','logical_integrity':'passed','application_restore_seconds':int(datetime.datetime.now(datetime.timezone.utc).timestamp())-int(sys.argv[3]),'backup_sha256':sys.argv[2],'postgres_major':16,'recovery_bundle_verified':True,'source_backup_and_configuration_unchanged':True,'production_container_identities_start_times_and_images_unchanged':True,'test_containers_removed':True,'external_network':'none','cpu_limit_total':1,'memory_limit_total_mib':1024,'three_frontends_and_api_proxy':'passed','api_checks':api,'release_gate_eligible':False,'limitations':['same server, no independent copy','use a fresh database snapshot before deployment; this script does not certify release freshness','not a full business acceptance or a measured global RTO','NAS proxy and privileged host network-guard files are outside this application bundle'],'checksums':checksums}
 (root/'verification.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 (root/'INCOMPLETE').unlink()
 print(json.dumps({key:value for key,value in manifest.items() if key!='checksums'},ensure_ascii=False))
