@@ -65,7 +65,6 @@ export default function registerTrainerPortalRoutes(app, deps) {
       if (!resource) return res.status(404).json({ ok: false, message: 'Document introuvable.' });
       const allowed = await authorizePortalAsset(req, res, resource.assetId);
       if (allowed === false) return;
-      if (allowed !== true) return res.status(403).json({ ok:false, message:'Ce document ne vous est pas accessible.' });
       const result = await pool.query(
         'select binary_data,mime_type,file_name from uploaded_assets where id=$1',
         [resource.assetId],

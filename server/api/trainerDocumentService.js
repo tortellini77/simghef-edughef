@@ -64,11 +64,15 @@ export function createPortalAssetAuthorization({
       cross join lateral jsonb_array_elements(coalesce(t.payload->'documents','[]'::jsonb)) d(item)
       where d.item->>'id'=a.item->>'documentId'
         and (d.item->'sourceFile'->>'assetId'=$1 or substring(d.item->'sourceFile'->>'url' from '/api/uploads/([^/?#]+)')=$1)
-        and a.item->>'audience' in ('trainer','both')
+        and a.item->>'audience' in ('participant','trainer','both')
     `,
       [assetId],
     );
     if (!orders.rowCount && !bindings.rowCount) return null;
+    if (!orders.rowCount && !bindings.rows.some((binding) => binding.audience === 'trainer')) {
+      const asset = await pool.query('select document_visibility from uploaded_assets where id=$1', [assetId]);
+      if (asset.rows[0]?.document_visibility === 'public') return null;
+    }
     const admin = await resolveAdminSessionFromRequest(req);
     if (admin && hasAdminRequestPermission(admin.session, { originalUrl: '/uploads/' + assetId }))
       return true;
@@ -92,7 +96,7 @@ export function createPortalAssetAuthorization({
       const assigned = await pool.query(
         `select 1 from training_session_trainers a join training_sessions s on s.id=a.session_id
         join user_accounts u on u.id=a.user_id where a.user_id=$1 and u.account_role='trainer' and s.program_id=any($2::text[]) limit 1`,
-        [userId, bindings.rows.map((binding) => binding.program_id)],
+        [userId, bindings.rows.filter((binding) => binding.audience !== 'participant').map((binding) => binding.program_id)],
       );
       allowed = assigned.rowCount > 0;
     } else if (!bindings.rows.some((binding) => binding.audience === 'trainer')) {

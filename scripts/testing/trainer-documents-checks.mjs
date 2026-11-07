@@ -152,6 +152,13 @@ export async function verifyTrainerDocuments({ pool, request, trainer, owner, ad
   assert.equal((await request('/uploads/trainer-support')).status, 401);
   // The requester has a confirmed registration in the integration fixture.
   assert.equal((await request('/uploads/shared-support', { cookie: owner })).status, 200);
+  await pool.query("update training_programs set document_assignments=jsonb_set(document_assignments,'{1,audience}','\"participant\"') where id='program'");
+  assert.equal((await request('/uploads/shared-support', { cookie: owner })).status,200);
+  assert.equal((await request('/uploads/shared-support', { cookie: trainer })).status,403);
+  await pool.query("update uploaded_assets set document_visibility='public' where id='shared-support'");
+  assert.equal((await request('/uploads/shared-support')).status,200);
+  await pool.query("update uploaded_assets set document_visibility='admin_private' where id='shared-support'");
+  await pool.query("update training_programs set document_assignments=jsonb_set(document_assignments,'{1,audience}','\"both\"') where id='program'");
   const catalog = await (await request('/formations')).json();
   const assignments = catalog.programs.find((program) => program.id === 'program').documentAssignments;
   assert.ok(!assignments.some((assignment) => assignment.documentId === 'trainer-support'));
