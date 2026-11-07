@@ -4,6 +4,7 @@ import {
   fetchAdminMissionOrders,
   generateAdminMissionOrder,
   missionOrderStatus,
+  resolveAdminMissionDelivery,
 } from '../../lib/trainerDocumentsApi';
 
 export default function TrainerMissionOrdersPanel() {
@@ -28,11 +29,12 @@ export default function TrainerMissionOrdersPanel() {
       });
     return () => controller.abort();
   }, [revision]);
-  const generate = async (id: string) => {
+  const generate = async (id: string, resolution?: 'sent' | 'not_sent') => {
     setPendingId(id);
     setError('');
     try {
-      await generateAdminMissionOrder(id);
+      if (resolution) await resolveAdminMissionDelivery(id, resolution);
+      else await generateAdminMissionOrder(id);
       setRevision((value) => value + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Génération impossible. Réessayez.');
@@ -94,7 +96,33 @@ export default function TrainerMissionOrdersPanel() {
                     PDF v{order.version}
                   </a>
                 ) : null}
-                {!order.revokedAt && (!order.generatedAt || order.mailStatus === 'failed') ? (
+                {order.deliveryUncertain ? (
+                  <div className="max-w-lg space-y-3">
+                    <p className="text-sm text-[var(--tx-2)]">
+                      Vérifiez le dossier Envoyés de la messagerie avant de choisir.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        className="btn-secondary px-3 py-2"
+                        disabled={Boolean(pendingId)}
+                        onClick={() => void generate(order.id, 'sent')}
+                      >
+                        Envoi vérifié dans la messagerie
+                      </button>
+                      {!order.revokedAt ? (
+                        <button
+                          type="button"
+                          className="btn-secondary px-3 py-2"
+                          disabled={Boolean(pendingId)}
+                          onClick={() => void generate(order.id, 'not_sent')}
+                        >
+                          Absence d’envoi vérifiée — reprendre
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : !order.revokedAt && (!order.generatedAt || order.mailStatus === 'failed') ? (
                   <button
                     type="button"
                     disabled={Boolean(pendingId)}

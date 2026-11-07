@@ -1,21 +1,24 @@
 import type { TrainerMissionOrder, TrainerResource } from '../types';
 import { createTimedRequestSignal } from './api';
 
-async function request<T>(path: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
+async function request<T>(path: string, signal?: AbortSignal, method = 'GET', body?: unknown): Promise<T> {
   const timedRequest = createTimedRequestSignal(signal);
   try {
     const response = await fetch('/api' + path, {
       method,
       credentials: 'same-origin',
       signal: timedRequest.signal,
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
     });
     const payload = await response.json();
     if (!response.ok || !payload.ok) throw new Error(payload.message || 'Chargement impossible. Réessayez.');
     return payload;
   } catch (error) {
     if (!signal?.aborted && (timedRequest.signal.aborted || error instanceof TypeError)) {
-      throw Object.assign(new Error('Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.'), { cause:error });
+      throw Object.assign(new Error('Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.'), {
+        cause: error,
+      });
     }
     throw error;
   } finally {
@@ -52,9 +55,19 @@ export function generateAdminMissionOrder(orderId: string) {
 export function missionOrderStatus(order: TrainerMissionOrder) {
   if (order.revokedAt) return 'Remplacé ou retiré';
   if (order.version === 0) return 'Affectation antérieure — aucun envoi automatique';
+  if (order.deliveryUncertain) return 'Envoi à vérifier';
   if (order.confirmedAt) return 'Mission confirmée';
   if (order.errorMessage || order.mailStatus === 'failed') return 'Échec à reprendre';
   if (!order.generatedAt) return 'PDF en préparation';
   if (order.mailStatus === 'sent') return 'Envoyé — confirmation attendue';
   return 'En attente d’envoi';
+}
+
+export function resolveAdminMissionDelivery(orderId: string, resolution: 'sent' | 'not_sent') {
+  return request(
+    `/admin/trainer-mission-orders/${encodeURIComponent(orderId)}/resolve-delivery`,
+    undefined,
+    'POST',
+    { resolution },
+  );
 }

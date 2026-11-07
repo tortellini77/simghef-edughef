@@ -86,7 +86,7 @@ export async function verifyTrainerDocuments({ pool, request, trainer, owner, ad
   assert.equal(current.errorMessage, null);
   await pool.query("update training_sessions set meal_included=true where id='session'");
   assert.equal((await orders())[0].id, current.id);
-  await verifyTrainerMail({ pool, orderId: current.id });
+  await verifyTrainerMail({ pool, orderId: current.id, request, admin });
   await pool.query("update training_sessions set meal_included=false where id='session'");
   await generate((await orders())[0].id);
   current = (await orders())[0];

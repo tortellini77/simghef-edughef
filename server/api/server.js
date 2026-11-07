@@ -494,6 +494,7 @@ const {
   normalizeLogin,
   prepareTrainerMissionOrders: () => trainerMissionOrders.processPendingOrders(),
   deliverTrainerMissionOrder: (...args) => trainerMissionOrders.deliverOrder(...args),
+  quarantineTrainerMissionDeliveries: (deadline) => trainerMissionOrders.quarantineUncertainDeliveries(deadline),
   defaultMailProcessIntervalMs,
   defaultMailProcessBatchSize,
   getCurrentDateInTimeZone: getCurrentDateInServerTimeZone,

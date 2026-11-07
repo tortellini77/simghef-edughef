@@ -357,6 +357,7 @@ export interface TrainerMissionOrder {
   assetId: string | null;
   mailStatus: string | null;
   mailError: string | null;
+  deliveryUncertain?: boolean;
 }
 
 export interface QualiopiCriterion {

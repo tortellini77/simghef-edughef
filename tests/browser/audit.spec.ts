@@ -114,10 +114,23 @@ test('document administration shows mission history and confirmation', async ({ 
   const panel = page.locator('section[aria-labelledby="admin-mission-orders"]');
   await expect(panel.getByRole('heading',{name:'Ordres de mission formateurs'})).toBeVisible();
   await expect(panel.getByText(/Confirmation le/).first()).toBeVisible();
+  const uncertain = panel.getByRole('listitem').filter({has:page.getByRole('button',{name:'Absence d’envoi vérifiée — reprendre'})});
   for (const width of [390,1280]) {
     await page.setViewportSize({width,height:1000});
-    await panel.screenshot({path:`test-results/lot3-administration-${width}.png`});
+    await uncertain.scrollIntoViewIfNeeded();
+    await expect(uncertain.getByRole('button',{name:'Envoi vérifié dans la messagerie'})).toBeVisible();
+    await expect(uncertain.getByRole('button',{name:'Absence d’envoi vérifiée — reprendre'})).toBeVisible();
+    expect(await uncertain.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBeTruthy();
+    await page.screenshot({path:`test-results/lot3-administration-${width}.png`});
   }
+  await expect(uncertain).toContainText('Envoi à vérifier');
+  await expect(uncertain.getByRole('button',{name:'Reprendre l’envoi',exact:true})).toHaveCount(0);
+  await uncertain.getByRole('button',{name:'Absence d’envoi vérifiée — reprendre'}).click();
+  await expect(panel.getByRole('button',{name:'Absence d’envoi vérifiée — reprendre'})).toHaveCount(0);
+  const result = await (await page.request.get('/api/admin/trainer-mission-orders')).json();
+  const latest = result.orders.find((order: {sessionId:string}) => order.sessionId==='smtp-session');
+  expect(latest.mailStatus).toBe('queued');
+  expect(latest.deliveryUncertain).toBeFalsy();
 });
 
 test('admin survives bootstrap and restricted secretary cannot write a formation', async ({ page }) => {

@@ -35,7 +35,8 @@ export default function registerTrainerPortalRoutes(app, deps) {
   const orderSelection = `select o.id,o.session_id as "sessionId",o.trainer_user_id as "trainerUserId",
     o.version,o.snapshot,o.generated_at as "generatedAt",o.confirmed_at as "confirmedAt",
     o.revoked_at as "revokedAt",o.error_message as "errorMessage",d.uploaded_asset_id as "assetId",
-    m.status as "mailStatus",m.error_message as "mailError",m.last_attempt_at as "lastAttemptAt"
+    m.status as "mailStatus",m.error_message as "mailError",m.last_attempt_at as "lastAttemptAt",
+    (m.status='failed' and m.metadata ? 'smtpDeliveryStartedAt') as "deliveryUncertain"
     from trainer_mission_orders o left join session_generated_documents d on d.id=o.generated_document_id
     left join outbound_mail_jobs m on m.idempotency_key='trainer-mission-order:' || o.id`;
 
@@ -109,12 +110,10 @@ export default function registerTrainerPortalRoutes(app, deps) {
         );
         await client.query('commit');
         if (!result.rowCount)
-          return res
-            .status(409)
-            .json({
-              ok: false,
-              message: 'Cet ordre a changé ou ne peut plus être confirmé. Rechargez la mission.',
-            });
+          return res.status(409).json({
+            ok: false,
+            message: 'Cet ordre a changé ou ne peut plus être confirmé. Rechargez la mission.',
+          });
         res.json({ ok: true, confirmedAt: result.rows[0].confirmed_at });
       } catch (error) {
         await client.query('rollback');
@@ -166,9 +165,22 @@ export default function registerTrainerPortalRoutes(app, deps) {
           );
           orderId = latest.rows[0]?.id;
         }
+        const uncertain = await client.query(
+          `select 1 from outbound_mail_jobs
+          where idempotency_key='trainer-mission-order:' || $1 and status='failed'
+          and metadata ? 'smtpDeliveryStartedAt'`,
+          [orderId],
+        );
+        if (uncertain.rowCount) {
+          throw Object.assign(
+            new Error('Vérifiez le résultat de cet envoi dans la messagerie avant toute reprise.'),
+            { statusCode: 409 },
+          );
+        }
         await client.query(
           `update outbound_mail_jobs set status='queued',attempt_count=0,next_attempt_at=now(),error_message=null
         where idempotency_key='trainer-mission-order:' || $1 and status='failed'
+        and not (metadata ? 'smtpDeliveryStartedAt')
         and exists(select 1 from trainer_mission_orders where id=$1 and revoked_at is null
           and snapshot=trainer_mission_snapshot(session_id,trainer_user_id))`,
           [orderId],
@@ -181,6 +193,20 @@ export default function registerTrainerPortalRoutes(app, deps) {
         client.release();
       }
       if (orderId) await trainerMissionOrders.processPendingOrders(orderId);
+      res.json({ ok: true });
+    }),
+  );
+
+  app.post(
+    '/admin/trainer-mission-orders/:orderId/resolve-delivery',
+    asyncRoute(async (req, res) => {
+      const admin = await requireAdminSessionContext(req, res);
+      if (!admin) return;
+      await trainerMissionOrders.resolveDelivery(
+        req.params.orderId,
+        req.body?.resolution,
+        admin.session.username,
+      );
       res.json({ ok: true });
     }),
   );

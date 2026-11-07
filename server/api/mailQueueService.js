@@ -26,6 +26,7 @@ export function createMailQueueService(deps) {
     getNow = () => new Date(),
     prepareTrainerMissionOrders = async () => {},
     deliverTrainerMissionOrder,
+    quarantineTrainerMissionDeliveries = async () => {},
   } = deps;
 
   let smtpTransporter = null;
@@ -447,6 +448,8 @@ export function createMailQueueService(deps) {
 
     outboundMailProcessingPromise = (async () => {
       await prepareTrainerMissionOrders();
+      const { batchSize, processingLeaseMs } = getMailProcessingSettings();
+      await quarantineTrainerMissionDeliveries(new Date(getNow().getTime() - processingLeaseMs));
       if (!isSmtpConfigured()) {
         return;
       }
@@ -456,7 +459,6 @@ export function createMailQueueService(deps) {
         return;
       }
 
-      const { batchSize, processingLeaseMs } = getMailProcessingSettings();
       await reclaimExpiredMailJobLeases(pool, processingLeaseMs);
       const rows = await claimReadyOutboundMailJobs(pool, batchSize);
 
@@ -487,8 +489,13 @@ export function createMailQueueService(deps) {
           if (job.metadata?.trainerMissionOrderId) {
             if (!deliverTrainerMissionOrder) throw new Error('trainer_mission_delivery_unavailable');
             await deliverTrainerMissionOrder(job, async (client) => {
-              const attachments = await resolveMailAttachments(client, job);
-              await transporter.sendMail({
+              let attachments;
+              try { attachments = await resolveMailAttachments(client, job); }
+              catch (error) {
+                throw Object.assign(new Error('Pièce jointe indisponible.', {cause:error}), {smtpDefinitelyNotSent:true});
+              }
+              return transporter.sendMail({
+                messageId: '<trainer-mission-' + job.id + '@simghef.tortellini.ovh>',
                 from: buildMailFromHeader(smtpConfig),
                 to: { name: job.recipientName || undefined, address: job.recipientEmail },
                 subject: job.subject,
@@ -539,6 +546,10 @@ export function createMailQueueService(deps) {
             },
           }).catch((activityError) => console.error('activity_log_error', activityError));
         } catch (error) {
+          if (job.metadata?.trainerMissionOrderId) {
+            console.error('trainer_mission_delivery_pending_verification', error);
+            continue;
+          }
           const errorMessage =
             typeof error?.message === 'string' && error.message.trim().length > 0
               ? error.message.trim()
