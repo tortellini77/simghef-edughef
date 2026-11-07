@@ -130,7 +130,7 @@ export default function Header({ adminSession, userSession, templates, profile, 
           </Link>
 
           {!isPortalVariant ? (
-            <nav className="hidden flex-1 items-center gap-1 md:flex">
+            <nav className="hidden flex-1 items-center gap-1 xl:flex">
             {primaryNavItems.map(({ href, label, icon: Icon, isActive }) => {
               const active = isActive(location.pathname);
 
@@ -189,10 +189,10 @@ export default function Header({ adminSession, userSession, templates, profile, 
               <ArrowUpRight className="h-4 w-4" />
             </a>
             </nav>
-          ) : <div className="hidden flex-1 md:block" />}
+          ) : <div className="hidden flex-1 xl:block" />}
 
           {!isPortalVariant ? (
-          <div className="ml-auto hidden items-center gap-2 md:flex">
+          <div className="ml-auto hidden items-center gap-2 xl:flex">
             {showProfileTools ? (
               <button
                 type="button"
@@ -214,7 +214,7 @@ export default function Header({ adminSession, userSession, templates, profile, 
             ) : adminSession?.role === 'admin' || adminSession?.role === 'secretary' ? (
               <Link
                 to="/admin"
-                className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-black transition-colors hover:bg-[var(--accent-hover)]"
+                className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
               >
                 Administration
               </Link>
@@ -228,22 +228,22 @@ export default function Header({ adminSession, userSession, templates, profile, 
               </Link>
             )}
           </div>
-          ) : <div className="ml-auto hidden md:block" />}
+          ) : <div className="ml-auto hidden xl:block" />}
 
-          <ThemeToggle theme={theme} onToggle={toggleTheme} size="md" className="hidden md:inline-flex" />
-          <button
+          <ThemeToggle theme={theme} onToggle={toggleTheme} size="md" className={isPortalVariant ? "ml-auto" : "hidden xl:inline-flex"} />
+          {!isPortalVariant ? <button
             type="button"
             onClick={() => setMobileOpen((current) => !current)}
-            className="ml-auto rounded-lg p-2 text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)] md:hidden"
+            className="ml-auto rounded-lg p-2 text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)] xl:hidden"
             aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          </button> : null}
         </div>
       </div>
 
       {mobileOpen && !isPortalVariant ? (
-        <div className="space-y-1 border-t border-[var(--bd)] bg-[var(--bg-surface)] px-4 py-3 md:hidden">
+        <div className="space-y-1 border-t border-[var(--bd)] bg-[var(--bg-surface)] px-4 py-3 xl:hidden">
           {visibleNavItems.map(({ href, label, icon: Icon, isActive }) => {
             const active = isActive(location.pathname);
 

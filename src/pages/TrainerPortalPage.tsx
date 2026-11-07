@@ -207,7 +207,7 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
             {portalLinks.map(({ to, label, icon: Icon }) => {
               const active = to === '/formateur' ? location.pathname === to : location.pathname.startsWith(to);
               return (
-                <Link key={to} to={to} aria-current={active ? 'page' : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold ${active ? 'bg-[var(--accent)]/12 text-[var(--accent)]' : 'text-[var(--tx-2)] hover:bg-[var(--bg-raised)]'}`}>
+                <Link key={to} to={to} aria-current={active ? 'page' : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${active ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-tx)]' : 'text-[var(--tx-2)] hover:bg-[var(--bg-raised)]'}`}>
                   <Icon aria-hidden="true" className="h-4 w-4" />{label}
                 </Link>
               );
