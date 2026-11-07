@@ -56,6 +56,7 @@ export default function registerProgramRoutes(app, deps) {
         select
           sessions.id, sessions.program_id,
           to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.end_date, 'YYYY-MM-DD') as end_date_as_text,
           to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
           to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
           sessions.site, sessions.room, sessions.meal_included, sessions.seats,
@@ -112,6 +113,7 @@ export default function registerProgramRoutes(app, deps) {
           select
             sessions.id, sessions.program_id,
             to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.end_date, 'YYYY-MM-DD') as end_date_as_text,
             to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
             to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
             sessions.site, sessions.room, sessions.meal_included, sessions.seats,

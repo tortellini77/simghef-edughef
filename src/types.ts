@@ -273,6 +273,7 @@ export interface TrainingSession {
   date: string;
   startTime: string;
   endTime: string;
+  endDate?: string;
   site: string;
   room: string;
   mealIncluded?: boolean | null;
@@ -330,6 +331,7 @@ export interface TrainerMission {
   date: string;
   startTime: string;
   endTime: string;
+  endDate?: string;
   site: string;
   room: string;
   location: string;
@@ -396,6 +398,7 @@ export interface QualiopiEvidenceItem {
   auditWorkflowStatus: QualiopiAuditWorkflowStatus;
   auditCampaign?: string;
   relatedProgramId?: string;
+  relatedTrainerUserId?: string;
   relatedDocumentTitle?: string;
   reminderNote: string;
   expectedRenewalMonths?: number;

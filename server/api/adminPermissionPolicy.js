@@ -8,6 +8,7 @@ export function requiredAdminSection(req) {
   if (/^\/admin\/(?:user|account|access-profile)/.test(path)) return 'users';
   if (/^\/admin\/(?:qualiopi|candidate-improvement)/.test(path)) return 'qualiopi';
   if (/^\/admin\/program-questionnaire/.test(path)) return 'formations';
+  if (/^\/admin\/trainer-development/.test(path)) return 'users';
   if (/^\/admin\/trainer-mission-orders/.test(path)) return 'documents';
   if (/^\/admin\/(?:session-generated-document|generated-document-preview|upload|template-document|template-source)/.test(path)) return 'documents';
   if (/^\/admin\/ai-insights/.test(path)) return 'dashboard';

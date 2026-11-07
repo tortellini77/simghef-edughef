@@ -170,3 +170,45 @@ test('Excel parsing uses the worker and rejects oversized or malformed files', a
   expect(result.legacy).toEqual(result.entries); expect(result.csv).toEqual(result.entries);
   expect(result.oversized).toContain('5 Mo'); expect(result.malformed).toBeTruthy();
 });
+for (const width of [390,1280]) {
+ test(`trainer preparation and personal development remain usable at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  expect((await page.request.post('/api/auth/login',{data:{loginOrEmail:'trainer',password:'audit-test-password'}})).status()).toBe(200);
+  await page.goto('/formateur/missions/session');
+  await expect(page.getByRole('heading',{name:'Préparer mon intervention'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/Le groupe/})).toBeVisible();
+  await page.getByRole('link',{name:'Bilan & progression',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Bilan & progression',exact:true})).toBeVisible();
+  await page.getByLabel('Objectif',{exact:true}).fill(`Briefing mobile ${width}`);
+  await page.getByLabel('Actions et éléments de suivi').fill('Partager une trame de briefing et la réévaluer ensemble.');
+  await page.getByRole('button',{name:'Proposer cet objectif'}).click();
+  await expect(page.getByRole('heading',{name:`Briefing mobile ${width}`})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.screenshot({path:`test-results/progression-${width}.png`,fullPage:true});
+  const audit=await new AxeBuilder({page}).include('main').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+  expect(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
+  await page.getByRole('link',{name:'Mon dossier',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Mon dossier annuel'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/2026 · Validé/})).toBeVisible();
+  await expect(page.getByRole('link',{name:/cv-2026.pdf/})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.screenshot({path:`test-results/dossier-${width}.png`,fullPage:true});
+ });
+}
+for(const width of [390,1280]){
+ test(`public home controls avoid the introduction at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:900});await page.goto('/');
+  const pause=page.getByRole('button',{name:'Mettre en pause',exact:true});await expect(pause).toBeVisible();await pause.click();await expect(page.getByRole('button',{name:'Reprendre les images'})).toHaveAttribute('aria-pressed','true');
+  const previous=await page.getByRole('button',{name:'Image précédente'}).boundingBox();const intro=await page.locator('.hero-body-text').first().boundingBox();expect(previous!.y).toBeGreaterThan(intro!.y+intro!.height);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:`test-results/accueil-${width}.png`,fullPage:false});
+ });
+}
+for(const width of [390,1280]){
+ test(`administration can review trainer development at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:900});expect((await page.request.post('/api/admin/auth/login',{data:{username:'admin',password:'audit-test-password'}})).status()).toBe(200);
+  await page.goto('/admin/utilisateurs?vue=accounts');await expect(page.getByRole('heading',{name:'Suivi pédagogique des formateurs'})).toBeVisible();
+  await page.getByRole('combobox',{name:'Formateur',exact:true}).selectOption('trainer');await expect(page.getByRole('heading',{name:'2026 · Validé'})).toBeVisible();
+  const audit=await new AxeBuilder({page}).include('[aria-labelledby="trainer-development-title"]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(audit.violations.map(v=>v.id)).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:`test-results/suivi-formateur-admin-${width}.png`,fullPage:true});
+ });
+}

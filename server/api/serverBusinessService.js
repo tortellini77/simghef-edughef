@@ -2301,6 +2301,7 @@ export function createServerBusinessHelpers(deps) {
       auditWorkflowStatus: normalizedAuditWorkflowStatus,
       auditCampaign: asTrimmedString(candidate.auditCampaign),
       relatedProgramId: asTrimmedString(candidate.relatedProgramId),
+      ...(asTrimmedString(candidate.relatedTrainerUserId) ? {relatedTrainerUserId:asTrimmedString(candidate.relatedTrainerUserId)} : {}),
       relatedDocumentTitle: asTrimmedString(candidate.relatedDocumentTitle),
       reminderNote: asTrimmedString(candidate.reminderNote),
       expectedRenewalMonths:
@@ -2355,6 +2356,7 @@ export function createServerBusinessHelpers(deps) {
         select
           sessions.id, sessions.program_id,
           to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.end_date, 'YYYY-MM-DD') as end_date_as_text,
           to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
           to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
           sessions.site, sessions.room, sessions.meal_included, sessions.seats,
@@ -2552,6 +2554,7 @@ export function createServerBusinessHelpers(deps) {
             date,
             start_time,
             end_time,
+            end_date,
             site,
             room,
             meal_included,
@@ -2562,6 +2565,7 @@ export function createServerBusinessHelpers(deps) {
             $3::date,
             $4::time,
             $5::time,
+            $10::date,
             $6,
             $7,
             $8,
@@ -2573,6 +2577,7 @@ export function createServerBusinessHelpers(deps) {
             date = excluded.date,
             start_time = excluded.start_time,
             end_time = excluded.end_time,
+            end_date = case when $11 then excluded.end_date else training_sessions.end_date end,
             site = excluded.site,
             room = excluded.room,
             meal_included = excluded.meal_included,
@@ -2588,6 +2593,8 @@ export function createServerBusinessHelpers(deps) {
           session.room,
           session.mealIncluded,
           JSON.stringify(session.seats),
+          session.endDate || null,
+          Object.hasOwn(session, 'endDate'),
         ]
       );
 
@@ -2605,26 +2612,7 @@ export function createServerBusinessHelpers(deps) {
             `insert into training_session_trainers (session_id, user_id) values ($1, $2) on conflict do nothing`,
             [session.id, trainer.id]
           );
-          for (const reminder of [30, 7]) {
-            await client.query(
-              `delete from outbound_mail_jobs
-               where job_kind = 'trainer_session_reminder' and related_session_id = $1 and related_user_id = $2
-                 and coalesce(metadata->>'reminderDays', '') = $3 and status in ('queued', 'previewed')`,
-              [session.id, trainer.id, String(reminder)]
-            );
-            await queueOutboundMailJob(client, {
-              jobKind: 'trainer_session_reminder',
-              recipientEmail: trainer.email,
-              recipientName: trainer.full_name,
-              subject: `Rappel formateur - ${payload.title}`,
-              bodyText: `Bonjour ${trainer.full_name},\n\nVous etes attendu(e) pour la formation « ${payload.title} » le ${session.date} de ${session.startTime} a ${session.endTime}.\nLieu : ${session.site}${session.room ? `, ${session.room}` : ''}.\n\nCe rappel est programme ${reminder === 30 ? 'un mois' : 'une semaine'} avant la session.`,
-              relatedUserId: trainer.id,
-              relatedProgramId: payload.id,
-              relatedSessionId: session.id,
-              idempotencyKey: `trainer_session_reminder:${session.id}:${trainer.id}:${reminder}`,
-              metadata: { targetDate: (() => { const target = new Date(`${session.date}T12:00:00`); target.setDate(target.getDate() - reminder); return target.toISOString().slice(0, 10); })(), reminderDays: reminder },
-            });
-          }
+
         }
       }
     }

@@ -277,6 +277,7 @@ function normalizeQualiopiEvidenceItemRow(row) {
     auditWorkflowStatus: row.audit_workflow_status,
     auditCampaign: row.audit_campaign ?? '',
     relatedProgramId: row.related_program_id ?? '',
+    ...(row.related_trainer_user_id ? {relatedTrainerUserId:row.related_trainer_user_id} : {}),
     relatedDocumentTitle: row.related_document_title ?? '',
     reminderNote: row.reminder_note ?? '',
     expectedRenewalMonths: Number.isFinite(row.expected_renewal_months) ? Number(row.expected_renewal_months) : undefined,

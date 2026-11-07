@@ -1,3 +1,4 @@
+import { verifyTrainerCompletion } from './trainer-completion-checks.mjs';
 import { verifyTrainerDocuments } from './trainer-documents-checks.mjs';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
@@ -22,7 +23,7 @@ try {
   assert.equal((await pool.query('select current_database() as name')).rows[0].name, 'simghef_audit');
   // Exclusive local fixture only; production is never accepted by this harness.
   await pool.query('drop schema public cascade; create schema public');
-  for (const name of (await readdir('server/db/migrations')).filter((name) => name.endsWith('.sql') && name !== '040_trainer_mission_orders.sql').sort()) {
+  for (const name of (await readdir('server/db/migrations')).filter((name) => name.endsWith('.sql') && name < '040_').sort()) {
     await pool.query(await readFile('server/db/migrations/' + name, 'utf8'));
   }
   for (const id of ['owner', 'other', 'trainer']) {
@@ -35,6 +36,7 @@ try {
   await pool.query(`insert into training_session_trainers(session_id,user_id) values('session','trainer')`);
   // Upgrade an existing assignment without retroactive generation or mail.
   await pool.query(await readFile('server/db/migrations/040_trainer_mission_orders.sql','utf8'));
+  for (const name of (await readdir('server/db/migrations')).filter(name => name.endsWith('.sql') && name >= '041_').sort()) await pool.query(await readFile('server/db/migrations/'+name,'utf8'));
   await pool.query(`insert into training_programs(id,slug,title,category,site_variant) values('jour-j','jour-j-recette','Formation Jour J de recette','crisis','simghef')`);
   await pool.query(`insert into training_sessions(id,program_id,date,start_time,end_time,seats)
     values ('session-today','jour-j',(now() at time zone 'Europe/Paris')::date,'00:00','23:59',$1),
@@ -84,6 +86,7 @@ try {
   assert.equal((await request('/trainer/missions/conference-session', { cookie: trainer })).status,403);
   const context = await request('/client-context', { cookie: admin }); assert.equal(context.status,200); assert.ok((await context.json()).adminSession); assert.equal(context.headers.getSetCookie().length,0);
   await verifyTrainerDocuments({ pool, request, trainer, owner, admin, secretary });
+  await verifyTrainerCompletion({ pool, request, trainer, owner, admin, secretary });
   // Fail the transactional outbox insert. No registration or seat change may survive.
   await pool.query(`create function fail_audit_mail() returns trigger language plpgsql as $$ begin raise exception 'synthetic outbox failure'; end $$; create trigger audit_fail_mail before insert on outbound_mail_jobs for each row execute function fail_audit_mail()`);
   res = await request('/registrations', { method: 'POST', cookie: owner, body: { ...payload, id: 'outbox-failure', participants: [{ firstName: 'Panne', lastName: 'Recette', email: 'panne@example.test' }] } });

@@ -92,7 +92,7 @@ export async function buildTrainerMissionOrderPdfBuffer(snapshot, version) {
     ['Version', String(version)],
     ['Formateur', snapshot.trainerName],
     ['Formation', snapshot.programTitle],
-    ['Date', snapshot.date],
+    ['Date', snapshot.endDate && snapshot.endDate !== snapshot.date ? `${snapshot.date} au ${snapshot.endDate}` : snapshot.date],
     ['Horaires', [snapshot.startTime, snapshot.endTime].filter(Boolean).join(' - ')],
     ['Lieu', [snapshot.site, snapshot.room, snapshot.location].filter(Boolean).join(' · ')],
     ['Repas', meal],

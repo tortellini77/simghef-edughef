@@ -1,3 +1,5 @@
+import { createTrainerAutomationService } from './trainerAutomationService.js';
+import registerTrainerDevelopmentRoutes from './routes/trainerDevelopmentRoutes.js';
 import { createTrainerMissionOrderService } from './trainerMissionOrderService.js';
 import { createPortalAssetAuthorization } from './trainerDocumentService.js';
 import './loadEnvironment.js';
@@ -265,6 +267,7 @@ function normalizeSessionRow(row) {
   return {
     id: row.id,
     date: row.date_as_text,
+    ...(row.end_date_as_text ? { endDate:row.end_date_as_text } : {}),
     startTime: row.start_time_as_text,
     endTime: row.end_time_as_text,
     site: row.site,
@@ -492,7 +495,8 @@ const {
   parseBooleanEnv,
   parseIntegerEnv,
   normalizeLogin,
-  prepareTrainerMissionOrders: () => trainerMissionOrders.processPendingOrders(),
+  prepareTrainerMissionOrders: async () => { await trainerMissionOrders.processPendingOrders(); await trainerAutomations.prepare(); },
+  isTrainerAutomationEligible: (job) => trainerAutomations.eligible(job),
   deliverTrainerMissionOrder: (...args) => trainerMissionOrders.deliverOrder(...args),
   quarantineTrainerMissionDeliveries: (deadline) => trainerMissionOrders.quarantineUncertainDeliveries(deadline),
   defaultMailProcessIntervalMs,
@@ -660,6 +664,7 @@ const {
   getCurrentDateInTimeZone: getCurrentDateInServerTimeZone,
 });
 
+const trainerAutomations = createTrainerAutomationService({ pool, queueOutboundMailJob, getPublicBaseUrl });
 const trainerMissionOrders = createTrainerMissionOrderService({ pool, queueOutboundMailJob, buildTrainerMissionOrderPdfBuffer, getPublicBaseUrl });
 const authorizePortalAsset = createPortalAssetAuthorization({ pool, resolveAdminSessionFromRequest, resolveUserSessionFromRequest });
 
@@ -726,7 +731,10 @@ registerProgramRoutes(app, {
   resolveAdminSessionFromRequest,
 });
 
+registerTrainerDevelopmentRoutes(app, { pool, asyncRoute, requireTrainerUserSessionContext, requireAssignedTrainerSessionContext, requireAdminSessionContext });
+
 registerTrainerPortalRoutes(app, {
+  loadGlobalAdminTemplates,
   trainerMissionOrders,
   requireAdminSessionContext,
   authorizePortalAsset,
