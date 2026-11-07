@@ -152,6 +152,7 @@ docker rm -f "$api_test" "$pg_test" >/dev/null
 api_created=no
 pg_created=no
 chmod 600 "$bundle"/*
+if [ -d "$bundle/documents-copy" ]; then chmod 700 "$bundle/documents-copy"; fi
 python3 - "$bundle" "$source_hash" "$recovery_started" <<'PY'
 import datetime,json,pathlib,sys,hashlib
 root=pathlib.Path(sys.argv[1]); api=None
