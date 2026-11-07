@@ -1,3 +1,4 @@
+import { isParticipantAssignment } from '../trainerDocumentService.js';
 import { DEFAULT_ADMIN_ACCESS_PROFILES } from '../adminAccess.js';
 
 const SYSTEM_ADMIN_ACCOUNTS = [
@@ -515,6 +516,7 @@ export default function registerAccountRoutes(app, deps) {
     const followUpDocumentId =
       Array.isArray(program.documentAssignments)
         ? program.documentAssignments.find((assignment) => {
+            if (!isParticipantAssignment(assignment)) return false;
             const document = templates.documents.find((candidate) => candidate.id === assignment.documentId);
             return document?.questionnaireStage === 'follow_up';
           })?.documentId ?? ''

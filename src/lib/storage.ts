@@ -266,6 +266,7 @@ function normalizeDocumentAssignment(
 
   return {
     documentId: assignment.documentId,
+    audience: assignment.audience,
     stage,
     deliveryTimings: timings,
     generatePdf: typeof assignment.generatePdf === 'boolean' ? assignment.generatePdf : defaultGeneratePdf,
@@ -2203,7 +2204,7 @@ export function getEffectiveSessionDocumentAssignments(
   session?: unknown
 ): ProgramDocumentAssignment[] {
   void session;
-  return program.documentAssignments;
+  return program.documentAssignments.filter((assignment) => assignment.audience !== 'trainer');
 }
 
 export function upsertProgram(program: TrainingProgram): TrainingProgram[] {

@@ -1,3 +1,4 @@
+import TrainerMissionOrdersPanel from '../TrainerMissionOrdersPanel';
 import { Dispatch, FormEvent, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Copy, Download, FileText, Mail, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload } from 'lucide-react';
 import ProgramTags from '../../../components/ProgramTags';
@@ -742,6 +743,7 @@ export default function AdminDocumentsSection({
 
   return (
     <section className="documents-theme-shell mt-8 space-y-8">
+      <TrainerMissionOrdersPanel />
       {canManageTemplates && (
         <section className="zone-panel zone-panel-amber">
           <WorkspaceHeader

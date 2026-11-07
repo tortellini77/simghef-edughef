@@ -1,3 +1,4 @@
+import TrainerMissionDocuments from '../components/TrainerMissionDocuments';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
@@ -239,6 +240,7 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
                       Ouvrir le parcours Jour J <ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </Link>
                   ) : null}
+                  <TrainerMissionDocuments key={mission.sessionId} sessionId={mission.sessionId} />
                 </article>
               ) : null}
             </>

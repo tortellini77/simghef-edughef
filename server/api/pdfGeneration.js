@@ -1,3 +1,4 @@
+import { buildTrainerMissionOrderPdfBuffer } from './trainerMissionPdf.js';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
 export function createPdfGenerationHelpers(deps) {
@@ -1683,6 +1684,7 @@ export function createPdfGenerationHelpers(deps) {
 
   return {
     wrapPdfText,
+    buildTrainerMissionOrderPdfBuffer,
     buildSessionAttendanceParticipantRows,
     createPdfPage,
     getGeneratedDocumentAppearanceSettings,

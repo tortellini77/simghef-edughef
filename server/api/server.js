@@ -1,3 +1,5 @@
+import { createTrainerMissionOrderService } from './trainerMissionOrderService.js';
+import { createPortalAssetAuthorization } from './trainerDocumentService.js';
 import './loadEnvironment.js';
 import { isMailWorkerEnabled } from './mailWorkerConfig.js';
 import cors from 'cors';
@@ -490,6 +492,9 @@ const {
   parseBooleanEnv,
   parseIntegerEnv,
   normalizeLogin,
+  prepareTrainerMissionOrders: () => trainerMissionOrders.processPendingOrders(),
+  deliverTrainerMissionOrder: (...args) => trainerMissionOrders.deliverOrder(...args),
+  quarantineTrainerMissionDeliveries: (deadline) => trainerMissionOrders.quarantineUncertainDeliveries(deadline),
   defaultMailProcessIntervalMs,
   defaultMailProcessBatchSize,
   getCurrentDateInTimeZone: getCurrentDateInServerTimeZone,
@@ -631,6 +636,7 @@ const {
   drawPdfPageHeader,
   drawWrappedParagraph,
   drawFieldList,
+  buildTrainerMissionOrderPdfBuffer,
   buildGeneratedDocumentPreviewBuffer,
   buildAttendanceSheetPdfBuffer,
   buildCandidateBundlePdfBuffer,
@@ -653,6 +659,9 @@ const {
   formatLongDateLabel,
   getCurrentDateInTimeZone: getCurrentDateInServerTimeZone,
 });
+
+const trainerMissionOrders = createTrainerMissionOrderService({ pool, queueOutboundMailJob, buildTrainerMissionOrderPdfBuffer, getPublicBaseUrl });
+const authorizePortalAsset = createPortalAssetAuthorization({ pool, resolveAdminSessionFromRequest, resolveUserSessionFromRequest });
 
 const {
   archiveSessionGeneratedDocuments,
@@ -718,6 +727,9 @@ registerProgramRoutes(app, {
 });
 
 registerTrainerPortalRoutes(app, {
+  trainerMissionOrders,
+  requireAdminSessionContext,
+  authorizePortalAsset,
   asyncRoute,
   pool,
   requireTrainerUserSessionContext,
@@ -880,6 +892,7 @@ registerOperationsRoutes(app, {
 });
 
 registerTemplateRoutes(app, {
+  authorizePortalAsset,
   asyncRoute,
   pool,
   EMPTY_ADMIN_TEMPLATES,

@@ -604,7 +604,7 @@ export type ProgramMutationResult =
 
 const REQUEST_TIMEOUT_MS = 12_000;
 
-function createTimedRequestSignal(signal?: AbortSignal) {
+export function createTimedRequestSignal(signal?: AbortSignal) {
   const controller = new AbortController();
   const handleAbort = () => controller.abort();
 

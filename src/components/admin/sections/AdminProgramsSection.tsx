@@ -3588,6 +3588,16 @@ export default function AdminProgramsSection({
                                   </div>
                                 </div>
 
+                                <label className="mt-4 block text-sm font-medium">
+                                  Destinataires du support
+                                  <select className="ml-3 rounded-md border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2" value={assignment.audience || 'participant'}
+                                    onChange={(event) => updateProgramDocumentAssignment(stage, document.id, (current) => ({ ...current, audience:event.target.value as ProgramDocumentAssignment['audience'] }))}>
+                                    <option value="participant">Participants</option>
+                                    <option value="trainer">Formateurs</option>
+                                    <option value="both">Participants et formateurs</option>
+                                  </select>
+                                </label>
+                                {assignment.audience === 'trainer' ? <p className="mt-2 text-sm text-[var(--tx-3)]">Fichier interne privé, accessible depuis les missions affectées. Les actions du parcours candidat sont ignorées.</p> : null}
                                 <div className="mt-4 flex flex-wrap gap-2">
                                   <ToggleChip
                                     label="À générer"

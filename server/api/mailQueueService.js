@@ -1,5 +1,6 @@
 import { isMailWorkerEnabled } from './mailWorkerConfig.js';
 import nodemailer from 'nodemailer';
+import { hasTrainerOnlyAssetBinding } from './trainerDocumentService.js';
 
 export function createMailQueueService(deps) {
   const {
@@ -23,6 +24,9 @@ export function createMailQueueService(deps) {
     syncSessionGeneratedDocumentFromMailJobOverride = null,
     smtpTransportFactory = nodemailer.createTransport,
     getNow = () => new Date(),
+    prepareTrainerMissionOrders = async () => {},
+    deliverTrainerMissionOrder,
+    quarantineTrainerMissionDeliveries = async () => {},
   } = deps;
 
   let smtpTransporter = null;
@@ -397,6 +401,9 @@ export function createMailQueueService(deps) {
 
     const uploadedAssetId = sourceAssetId || extractUploadedAssetIdFromUrl(sourceFileUrl);
     if (uploadedAssetId) {
+      if (await hasTrainerOnlyAssetBinding(queryable,uploadedAssetId)) {
+        throw new Error('trainer_resource_not_for_participants');
+      }
       const attachment = await loadUploadedAssetAttachment(queryable, uploadedAssetId, sourceFileName, sourceFileMimeType);
       if (!attachment) {
         throw new Error('document_attachment_not_found');
@@ -440,6 +447,9 @@ export function createMailQueueService(deps) {
     }
 
     outboundMailProcessingPromise = (async () => {
+      await prepareTrainerMissionOrders();
+      const { batchSize, processingLeaseMs } = getMailProcessingSettings();
+      await quarantineTrainerMissionDeliveries(new Date(getNow().getTime() - processingLeaseMs));
       if (!isSmtpConfigured()) {
         return;
       }
@@ -449,7 +459,6 @@ export function createMailQueueService(deps) {
         return;
       }
 
-      const { batchSize, processingLeaseMs } = getMailProcessingSettings();
       await reclaimExpiredMailJobLeases(pool, processingLeaseMs);
       const rows = await claimReadyOutboundMailJobs(pool, batchSize);
 
@@ -477,6 +486,25 @@ export function createMailQueueService(deps) {
         }
 
         try {
+          if (job.metadata?.trainerMissionOrderId) {
+            if (!deliverTrainerMissionOrder) throw new Error('trainer_mission_delivery_unavailable');
+            await deliverTrainerMissionOrder(job, async (client) => {
+              let attachments;
+              try { attachments = await resolveMailAttachments(client, job); }
+              catch (error) {
+                throw Object.assign(new Error('Pièce jointe indisponible.', {cause:error}), {smtpDefinitelyNotSent:true});
+              }
+              return transporter.sendMail({
+                messageId: '<trainer-mission-' + job.id + '@simghef.tortellini.ovh>',
+                from: buildMailFromHeader(smtpConfig),
+                to: { name: job.recipientName || undefined, address: job.recipientEmail },
+                subject: job.subject,
+                text: job.bodyText,
+                attachments,
+              });
+            }, recordMailJobAttempt);
+            continue;
+          }
           const attachments = await resolveMailAttachments(pool, job);
           const replyTo = normalizeLogin(job.metadata?.replyTo);
           await transporter.sendMail({
@@ -518,6 +546,10 @@ export function createMailQueueService(deps) {
             },
           }).catch((activityError) => console.error('activity_log_error', activityError));
         } catch (error) {
+          if (job.metadata?.trainerMissionOrderId) {
+            console.error('trainer_mission_delivery_pending_verification', error);
+            continue;
+          }
           const errorMessage =
             typeof error?.message === 'string' && error.message.trim().length > 0
               ? error.message.trim()
@@ -565,15 +597,15 @@ export function createMailQueueService(deps) {
   }
 
   function triggerOutboundMailProcessing() {
-    if (!isMailWorkerEnabled() || !isSmtpConfigured()) {
-      return;
+    if (!isMailWorkerEnabled()) {
+      return Promise.resolve();
     }
 
-    void processOutboundMailQueue();
+    return processOutboundMailQueue();
   }
 
   function startOutboundMailProcessingScheduler() {
-    if (!isMailWorkerEnabled() || !isSmtpConfigured()) {
+    if (!isMailWorkerEnabled()) {
       return null;
     }
 
