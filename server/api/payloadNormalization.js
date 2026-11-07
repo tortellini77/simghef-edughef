@@ -261,8 +261,13 @@ export function createPayloadNormalizationHelpers(deps) {
       return null;
     }
 
+    if (value.audience !== undefined && !['participant','trainer','both'].includes(value.audience)) {
+      throw Object.assign(new Error('Audience documentaire invalide.'), { statusCode:400 });
+    }
+
     return {
       documentId,
+      ...(value.audience === 'participant' || value.audience === 'trainer' || value.audience === 'both' ? { audience: value.audience } : {}),
       stage: DOCUMENT_LIFECYCLE_STAGES.has(value.stage) ? value.stage : 'before_training',
       deliveryTimings: Array.isArray(value.deliveryTimings)
         ? value.deliveryTimings.filter((item) => DOCUMENT_DELIVERY_TIMINGS.has(item))

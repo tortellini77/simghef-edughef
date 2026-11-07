@@ -21,6 +21,9 @@ function createResponseRecorder() {
 function createRoutes({ query, requireTrainerUserSessionContext, requireAssignedTrainerSessionContext }) {
   const handlers = new Map();
   const app = {
+    post(path, handler) {
+      handlers.set(path, handler);
+    },
     get(path, handler) {
       handlers.set(path, handler);
     },

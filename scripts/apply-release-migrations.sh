@@ -92,6 +92,9 @@ multisite_migration_effect_state() {
     039_uploaded_asset_document_visibility.sql)
       probe_sql="with expected(column_name) as (values ('document_visibility'), ('training_program_id'), ('training_session_id')), matched as (select count(*) as count from expected join information_schema.columns c on c.table_schema = 'public' and c.table_name = 'uploaded_assets' and c.column_name = expected.column_name) select case when count = 0 then 'absent' when count = 3 then 'present' else 'ambiguous' end from matched"
       ;;
+    040_trainer_mission_orders.sql)
+      probe_sql="select case when to_regclass('public.trainer_mission_orders') is not null then 'present' when to_regprocedure('public.trainer_mission_snapshot(text,text)') is null then 'absent' else 'ambiguous' end"
+      ;;
     *)
       # Future migrations have no project-specific schema probe. They remain
       # governed by the ordered filename ledger and are never auto-baselined.

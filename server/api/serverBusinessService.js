@@ -1,3 +1,4 @@
+import { isParticipantAssignment, validateTrainerResources } from './trainerDocumentService.js';
 import {
   hasNonEmptyCheckInAnswer,
   hasRequiredCheckInAnswers,
@@ -907,7 +908,7 @@ export function createServerBusinessHelpers(deps) {
 
     const queuedJobs = [];
     for (const assignment of Array.isArray(program.documentAssignments) ? program.documentAssignments : []) {
-      if (assignment?.sendByEmail !== true) {
+      if (!isParticipantAssignment(assignment) || assignment?.sendByEmail !== true) {
         continue;
       }
 
@@ -2109,7 +2110,7 @@ export function createServerBusinessHelpers(deps) {
 
   function resolveProgramDocument(program, templates, matcher) {
     const assignment = Array.isArray(program?.documentAssignments)
-      ? program.documentAssignments.find((candidate) => matcher(candidate))
+      ? program.documentAssignments.find((candidate) => isParticipantAssignment(candidate) && matcher(candidate))
       : null;
     if (!assignment) {
       return null;
@@ -2377,6 +2378,16 @@ export function createServerBusinessHelpers(deps) {
       throw new Error('upsertProgramWithSessions must be called inside an explicit transaction.');
     }
 
+    const existingProgram = await client.query('select document_assignments from training_programs where id=$1 for update', [payload.id]);
+    const existingAssignments = existingProgram.rows[0]?.document_assignments || [];
+    payload = {
+      ...payload,
+      documentAssignments: (payload.documentAssignments || []).map((assignment) => ({
+        ...assignment,
+        audience: assignment.audience ?? existingAssignments.find((previous) => previous.documentId === assignment.documentId)?.audience,
+      })),
+    };
+    await validateTrainerResources(client, payload);
     const heroImageUrl = await persistAssetUrl(client, {
       url: payload.heroImageUrl,
       storageKind: 'program_hero',
@@ -2580,7 +2591,10 @@ export function createServerBusinessHelpers(deps) {
         ]
       );
 
-      await client.query('delete from training_session_trainers where session_id = $1', [session.id]);
+      await client.query(
+        'delete from training_session_trainers where session_id = $1 and not (user_id = any($2::text[]))',
+        [session.id, session.trainerIds ?? []]
+      );
       if (Array.isArray(session.trainerIds) && session.trainerIds.length > 0) {
         const trainers = await client.query(
           `select id, full_name, email from user_accounts where id = any($1::text[]) and account_role = 'trainer'`,

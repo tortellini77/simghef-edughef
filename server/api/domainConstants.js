@@ -97,6 +97,7 @@ export const DOCUMENT_DELIVERY_TIMINGS = buildSet([
 ]);
 export const ACTIVITY_LOG_ACTOR_ROLES = buildSet(['admin', 'secretary', 'user', 'system']);
 export const SESSION_GENERATED_DOCUMENT_KINDS = buildSet([
+  'trainer_mission_order',
   'session_attendance_sheet',
   'candidate_bundle',
   'attendance_certificate',

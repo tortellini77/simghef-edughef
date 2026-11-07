@@ -730,6 +730,7 @@ function buildQualiopiAuditPackHtml(items) {
 
 export default function registerTemplateRoutes(app, deps) {
   const {
+    authorizePortalAsset,
     asyncRoute,
     pool,
     EMPTY_ADMIN_TEMPLATES,
@@ -984,7 +985,11 @@ export default function registerTemplateRoutes(app, deps) {
       }
 
       const asset = result.rows[0];
-      if (asset.document_visibility === 'public' || (asset.document_visibility === null && isPublicUploadedAssetStorageKind(asset.storage_kind))) {
+      const portalAccess = authorizePortalAsset ? await authorizePortalAsset(req, res, req.params.id) : null;
+      if (portalAccess === false) return;
+      if (portalAccess === true) {
+        res.setHeader('Cache-Control', 'private, no-store');
+      } else if (asset.document_visibility === 'public' || (asset.document_visibility === null && isPublicUploadedAssetStorageKind(asset.storage_kind))) {
         // Explicitly public assets and the pre-existing non-document public kinds.
       } else if (asset.document_visibility === 'training_private') {
         const adminContext = await resolveAdminSessionFromRequest(req);
@@ -1005,7 +1010,7 @@ export default function registerTemplateRoutes(app, deps) {
 
       res.setHeader('Content-Type', mimeType);
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'private, max-age=3600');
+      res.setHeader('Cache-Control', portalAccess === true ? 'private, no-store' : 'private, max-age=3600');
       res.setHeader(
         'Content-Disposition',
         `inline; filename="${fileName}"`

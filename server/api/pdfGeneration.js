@@ -1681,8 +1681,35 @@ export function createPdfGenerationHelpers(deps) {
     return buildCandidateBundlePdfBuffer(queryable, context, sampleRecord);
   }
 
+  async function buildTrainerMissionOrderPdfBuffer(snapshot, version) {
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const titleFont = await pdf.embedFont(StandardFonts.HelveticaBold);
+    let page = pdf.addPage([595.28, 841.89]);
+    let y = 780;
+    page.drawText('Ordre de mission', { x: 45, y, size: 22, font: titleFont });
+    y -= 40;
+    const meal = snapshot.mealIncluded === true ? 'Repas compris' : snapshot.mealIncluded === false ? 'Repas non compris' : 'Repas non renseigné';
+    const fields = [
+      ['Version', String(version)], ['Formateur', snapshot.trainerName], ['Formation', snapshot.programTitle],
+      ['Date', snapshot.date], ['Horaires', [snapshot.startTime, snapshot.endTime].filter(Boolean).join(' - ')],
+      ['Lieu', [snapshot.site, snapshot.room, snapshot.location].filter(Boolean).join(' · ')], ['Repas', meal],
+    ];
+    for (const [label, value] of fields) {
+      const text = (label + ' : ' + (value || 'À confirmer')).normalize('NFC');
+      for (const line of wrapPdfText(text, font, 12, 505)) {
+        if (y < 70) { page = pdf.addPage([595.28, 841.89]); y = 780; }
+        page.drawText(line, { x: 45, y, size: 12, font });
+        y -= 20;
+      }
+      y -= 12;
+    }
+    return Buffer.from(await pdf.save());
+  }
+
   return {
     wrapPdfText,
+    buildTrainerMissionOrderPdfBuffer,
     buildSessionAttendanceParticipantRows,
     createPdfPage,
     getGeneratedDocumentAppearanceSettings,

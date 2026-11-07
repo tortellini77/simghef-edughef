@@ -1,3 +1,4 @@
+import { isParticipantAssignment } from '../trainerDocumentService.js';
 export default function registerProgramRoutes(app, deps) {
   const {
     asyncRoute,
@@ -20,6 +21,7 @@ export default function registerProgramRoutes(app, deps) {
       ...program,
       // Public catalog pages use flyer links, but not Jour J workflow,
       // questionnaire definitions, mail rules, or internal scenario sources.
+      documentAssignments: (program.documentAssignments || []).filter(isParticipantAssignment),
       scenarioSources: [],
       questionnaireOverrides: {},
       questionnaireMailSettings: {

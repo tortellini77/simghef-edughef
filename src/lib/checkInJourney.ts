@@ -240,7 +240,7 @@ export function getProgramCheckInJourneySteps(
 
   const configuredSteps = normalizeConfiguredJourneySteps(program.checkInJourneySteps);
   if (configuredSteps.length > 0) {
-    return configuredSteps;
+    return configuredSteps.filter((step) => step.kind !== 'custom' || !program.documentAssignments.some((assignment) => assignment.documentId === step.documentId && assignment.audience === 'trainer'));
   }
 
   if (!templates) {

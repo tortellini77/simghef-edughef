@@ -86,6 +86,40 @@ test('shared Jour J account retains the console and stays outside the individual
   expect((await page.request.get('/api/trainer/missions')).status()).toBe(401);
 });
 
+test('trainer documents and explicit mission confirmation work on mobile and desktop', async ({ page }) => {
+  await page.request.post('/api/auth/login', { data:{ loginOrEmail:'trainer', password:'audit-test-password' } });
+  for (const width of [390,1280]) {
+    await page.setViewportSize({width,height:1000});
+    await page.goto('/formateur/missions/session');
+    await expect(page.getByRole('link',{name:'Support formateur',exact:true})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Support partagé',exact:true})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Support historique',exact:true})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'J’ai pris connaissance et je confirme ma mission'})).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await page.screenshot({path:`test-results/lot3-mission-${width}.png`,fullPage:true});
+  }
+  const download = page.waitForEvent('download');
+  await page.getByRole('link',{name:'Télécharger mon ordre de mission PDF'}).click();
+  expect((await download).suggestedFilename()).toMatch(/ordre-mission-v\d+\.pdf/);
+  await page.getByRole('button',{name:'J’ai pris connaissance et je confirme ma mission'}).click();
+  await expect(page.locator('p').filter({hasText:/Version \d+ · Mission confirmée/})).toBeVisible();
+  await page.reload();
+  await expect(page.locator('p').filter({hasText:/Version \d+ · Mission confirmée/})).toBeVisible();
+});
+
+test('document administration shows mission history and confirmation', async ({ page }) => {
+  await page.request.post('/api/admin/auth/login',{data:{username:'admin',password:'audit-test-password'}});
+  await page.goto('/admin');
+  await page.getByRole('link',{name:'Documents',exact:true}).click();
+  const panel = page.locator('section[aria-labelledby="admin-mission-orders"]');
+  await expect(panel.getByRole('heading',{name:'Ordres de mission formateurs'})).toBeVisible();
+  await expect(panel.getByText(/Confirmation le/).first()).toBeVisible();
+  for (const width of [390,1280]) {
+    await page.setViewportSize({width,height:1000});
+    await panel.screenshot({path:`test-results/lot3-administration-${width}.png`});
+  }
+});
+
 test('admin survives bootstrap and restricted secretary cannot write a formation', async ({ page }) => {
   expect((await page.request.post('/api/admin/auth/login', { data:{ username:'admin', password:'audit-test-password' } })).ok()).toBeTruthy();
   await page.goto('/admin/formations');

@@ -560,7 +560,7 @@ export default function CheckInStepPage({
     const documentsById = new Map(templates.documents.map((document) => [document.id, document]));
     return (
       selectedBundle.program.documentAssignments
-        .filter((assignment) => assignment.displayOnTablet)
+        .filter((assignment) => assignment.audience !== 'trainer' && assignment.displayOnTablet)
         .map((assignment) => documentsById.get(assignment.documentId))
         .find((document) => document?.questionnaireStage === expectedQuestionnaireStage) ?? null
     );

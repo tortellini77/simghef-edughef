@@ -1,5 +1,6 @@
 import { isMailWorkerEnabled } from './mailWorkerConfig.js';
 import nodemailer from 'nodemailer';
+import { hasTrainerOnlyAssetBinding } from './trainerDocumentService.js';
 
 export function createMailQueueService(deps) {
   const {
@@ -23,6 +24,8 @@ export function createMailQueueService(deps) {
     syncSessionGeneratedDocumentFromMailJobOverride = null,
     smtpTransportFactory = nodemailer.createTransport,
     getNow = () => new Date(),
+    prepareTrainerMissionOrders = async () => {},
+    deliverTrainerMissionOrder,
   } = deps;
 
   let smtpTransporter = null;
@@ -397,6 +400,9 @@ export function createMailQueueService(deps) {
 
     const uploadedAssetId = sourceAssetId || extractUploadedAssetIdFromUrl(sourceFileUrl);
     if (uploadedAssetId) {
+      if (await hasTrainerOnlyAssetBinding(queryable,uploadedAssetId)) {
+        throw new Error('trainer_resource_not_for_participants');
+      }
       const attachment = await loadUploadedAssetAttachment(queryable, uploadedAssetId, sourceFileName, sourceFileMimeType);
       if (!attachment) {
         throw new Error('document_attachment_not_found');
@@ -440,6 +446,7 @@ export function createMailQueueService(deps) {
     }
 
     outboundMailProcessingPromise = (async () => {
+      await prepareTrainerMissionOrders();
       if (!isSmtpConfigured()) {
         return;
       }
@@ -477,6 +484,20 @@ export function createMailQueueService(deps) {
         }
 
         try {
+          if (job.metadata?.trainerMissionOrderId) {
+            if (!deliverTrainerMissionOrder) throw new Error('trainer_mission_delivery_unavailable');
+            await deliverTrainerMissionOrder(job, async (client) => {
+              const attachments = await resolveMailAttachments(client, job);
+              await transporter.sendMail({
+                from: buildMailFromHeader(smtpConfig),
+                to: { name: job.recipientName || undefined, address: job.recipientEmail },
+                subject: job.subject,
+                text: job.bodyText,
+                attachments,
+              });
+            }, recordMailJobAttempt);
+            continue;
+          }
           const attachments = await resolveMailAttachments(pool, job);
           const replyTo = normalizeLogin(job.metadata?.replyTo);
           await transporter.sendMail({
@@ -565,15 +586,15 @@ export function createMailQueueService(deps) {
   }
 
   function triggerOutboundMailProcessing() {
-    if (!isMailWorkerEnabled() || !isSmtpConfigured()) {
-      return;
+    if (!isMailWorkerEnabled()) {
+      return Promise.resolve();
     }
 
-    void processOutboundMailQueue();
+    return processOutboundMailQueue();
   }
 
   function startOutboundMailProcessingScheduler() {
-    if (!isMailWorkerEnabled() || !isSmtpConfigured()) {
+    if (!isMailWorkerEnabled()) {
       return null;
     }
 

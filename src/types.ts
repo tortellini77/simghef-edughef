@@ -214,6 +214,7 @@ export interface SeatAvailability {
 export type SeatMatrix = Record<VisitorCategory, SeatAvailability>;
 
 export interface ProgramDocumentAssignment {
+  audience?: 'participant' | 'trainer' | 'both';
   documentId: string;
   stage: DocumentLifecycleStage;
   deliveryTimings: DocumentDeliveryTiming[];
@@ -334,6 +335,28 @@ export interface TrainerMission {
   location: string;
   mealIncluded: boolean | null;
   state: TrainerMissionState;
+}
+
+export interface TrainerResource {
+  id: string;
+  title: string;
+  fileName: string;
+  assetId: string;
+}
+
+export interface TrainerMissionOrder {
+  id: string;
+  sessionId: string;
+  trainerUserId: string;
+  version: number;
+  snapshot: { trainerName: string; programTitle: string; date: string };
+  generatedAt: string | null;
+  confirmedAt: string | null;
+  revokedAt: string | null;
+  errorMessage: string | null;
+  assetId: string | null;
+  mailStatus: string | null;
+  mailError: string | null;
 }
 
 export interface QualiopiCriterion {
@@ -760,7 +783,8 @@ export interface CheckInLiveMedia {
 export type SessionGeneratedDocumentKind =
   | 'session_attendance_sheet'
   | 'candidate_bundle'
-  | 'attendance_certificate';
+  | 'attendance_certificate'
+  | 'trainer_mission_order';
 
 export type GeneratedDocumentAppearanceKind =
   | 'session_attendance_sheet'
@@ -1310,6 +1334,7 @@ export const MAIL_JOB_STATUS_LABELS: Record<MailJobStatus, string> = {
 };
 
 export const SESSION_GENERATED_DOCUMENT_KIND_LABELS: Record<SessionGeneratedDocumentKind, string> = {
+  trainer_mission_order: 'Ordre de mission formateur',
   session_attendance_sheet: 'Feuille d emargement generale',
   candidate_bundle: 'Dossier candidat',
   attendance_certificate: 'Attestation de formation',
