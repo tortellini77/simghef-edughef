@@ -30,6 +30,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: bash -n scripts/verify-server-backup.sh
       - run: bash -n scripts/verify-server-recovery.sh
+      - run: bash -n scripts/backup/*.sh
+      - run: python3 scripts/backup/test_nas_rotation.py
       - run: npm run verify
       - run: npm run test:integration
       - run: npm run test:browser:fixture
