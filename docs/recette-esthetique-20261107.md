@@ -5,7 +5,7 @@ Périmètre : accueil public, en-tête commun, navigation et suivi pédagogique 
 ## Corrections
 
 - Les trois indicateurs d’accueil occupent une grille souple ; leurs libellés restent dans l’écran sur mobile.
-- Le menu complet s’affiche à partir de 1280 px. En dessous, le menu compact évite le débordement constaté à 768 px.
+- Le menu complet s’affiche à partir de 1280 px. En dessous, le menu compact évite le débordement constaté à 768 px. Le portail EduGHEF, sans ce menu de navigation, conserve directement sa commande d’apparence à toutes les largeurs.
 - Les textes secondaires et indications de saisie sont plus lisibles. L’accent et la rubrique active sont assombris en mode clair pour atteindre le contraste requis sur leurs fonds.
 - La navigation formateur utilise les couleurs de sélection prévues par le thème et un repère de focus clavier visible.
 - Le formulaire d’objectif dispose de deux colonnes à partir du format tablette, puis d’une colonne sur mobile. Les champs utilisent les couleurs de saisie communes.

@@ -230,15 +230,15 @@ export default function Header({ adminSession, userSession, templates, profile, 
           </div>
           ) : <div className="ml-auto hidden xl:block" />}
 
-          <ThemeToggle theme={theme} onToggle={toggleTheme} size="md" className="hidden xl:inline-flex" />
-          <button
+          <ThemeToggle theme={theme} onToggle={toggleTheme} size="md" className={isPortalVariant ? "ml-auto" : "hidden xl:inline-flex"} />
+          {!isPortalVariant ? <button
             type="button"
             onClick={() => setMobileOpen((current) => !current)}
             className="ml-auto rounded-lg p-2 text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg)] hover:text-[var(--tx-1)] xl:hidden"
             aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          </button> : null}
         </div>
       </div>
 
