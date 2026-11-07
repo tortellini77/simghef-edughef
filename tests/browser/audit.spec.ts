@@ -38,6 +38,54 @@ test('trainer sees assigned mission and cannot load another session', async ({ p
   await page.goto('/formateur/missions/conference-session');
   await expect(page.getByText(/Accès refusé|affect|Impossible|introuvable/i).first()).toBeVisible();
 });
+test('individual trainer opens the assigned Jour J session and records attendance', async ({ page }) => {
+  expect((await page.request.post('/api/auth/login', { data: { loginOrEmail:'trainer', password:'audit-test-password' } })).status()).toBe(200);
+  const { programs } = await (await page.request.get('/api/formations')).json();
+  const dayProgram = programs.find((program: { id: string }) => program.id === 'jour-j');
+  expect(dayProgram.sessions.find((session: { id: string }) => session.id === 'session-today')).not.toHaveProperty('trainerIds');
+
+  await page.goto('/formateur/missions/session-today');
+  await page.getByRole('link', { name:'Ouvrir le parcours Jour J' }).click();
+  await page.getByRole('button', { name:/Parcours Jour J formateur.*Votre session du jour/ }).click();
+  await expect(page.getByRole('heading', { name:'Émargement des formateurs' })).toBeVisible();
+  const sessionSelect = page.locator('select').filter({ has: page.locator('option[value="session-today"]') });
+  await expect(sessionSelect).toHaveValue('session-today');
+  await expect(sessionSelect.locator('option[value="second-today"]')).toHaveCount(1);
+  await expect(sessionSelect.locator('option[value="other-today"]')).toHaveCount(0);
+
+  const firstName = page.getByRole('textbox', { name:'Prénom', exact:true });
+  await expect(firstName).toHaveValue('trainer');
+  await firstName.fill('Camille');
+  await page.getByRole('textbox', { name:'Nom', exact:true }).fill('Recette');
+  const canvas = page.locator('canvas');
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 25, box.y + 35);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 90, box.y + 75, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole('button', { name:'Valider les formateurs' }).click();
+  await expect(page.getByText('Émargement formateurs enregistré pour la session.')).toBeVisible();
+
+  const attendance = await page.request.get('/api/check-in-trainer-attendance/session-today');
+  expect(attendance.status()).toBe(200);
+  expect((await attendance.json()).records).toEqual([
+    expect.objectContaining({ firstName:'Camille', lastName:'Recette', signatureDataUrl:expect.stringMatching(/^data:image\/png;base64,/) }),
+  ]);
+  expect((await page.request.get('/api/check-in-trainer-attendance/other-today')).status()).toBe(403);
+  await page.goto('/jour-j-formateur?session=other-today');
+  await page.getByRole('button', { name:/Parcours Jour J formateur.*Votre session du jour/ }).click();
+  await expect(sessionSelect).not.toHaveValue('other-today');
+});
+
+test('shared Jour J account retains the console and stays outside the individual portal', async ({ page }) => {
+  expect((await page.request.post('/api/trainer/auth/login', { data: { username:'recette-partage', password:'audit-test-password' } })).status()).toBe(200);
+  await page.goto('/jour-j-formateur');
+  await expect(page.getByRole('heading', { name:'Émargement des formateurs' })).toBeVisible();
+  await expect(page.locator('option[value="other-today"]')).toHaveCount(1);
+  expect((await page.request.get('/api/trainer/missions')).status()).toBe(401);
+});
+
 test('admin survives bootstrap and restricted secretary cannot write a formation', async ({ page }) => {
   expect((await page.request.post('/api/admin/auth/login', { data:{ username:'admin', password:'audit-test-password' } })).ok()).toBeTruthy();
   await page.goto('/admin/formations');
@@ -45,6 +93,9 @@ test('admin survives bootstrap and restricted secretary cannot write a formation
   const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.reload(); expect((await (await page.request.get('/api/client-context')).json()).adminSession).toBeTruthy();
   expect(errors).toEqual([]);
+  await page.goto('/jour-j-formateur');
+  await expect(page.getByRole('heading', { name:'Émargement des formateurs' })).toBeVisible();
+  await expect(page.locator('option[value="other-today"]')).toHaveCount(1);
   await page.request.post('/api/admin/auth/login', { data:{ username:'secretaire', password:'audit-test-password' } });
   expect((await page.request.put('/api/formations/program', { data:{} })).status()).toBe(403);
 });

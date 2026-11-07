@@ -32,10 +32,17 @@ try {
   const seats = Object.fromEntries(['external_paramedical','external_medical','ghef_paramedical','ghef_medical'].map((key) => [key, { total: 20, available: 20 }]));
   await pool.query(`insert into training_sessions(id,program_id,date,start_time,end_time,seats) values('session','program','2027-01-10','09:00','17:00',$1),('conference-session','conference','2027-01-11','09:00','17:00',$1)`, [seats]);
   await pool.query(`insert into training_session_trainers(session_id,user_id) values('session','trainer')`);
+  await pool.query(`insert into training_programs(id,slug,title,category,site_variant) values('jour-j','jour-j-recette','Formation Jour J de recette','crisis','simghef')`);
+  await pool.query(`insert into training_sessions(id,program_id,date,start_time,end_time,seats)
+    values ('session-today','jour-j',(now() at time zone 'Europe/Paris')::date,'00:00','23:59',$1),
+           ('other-today','jour-j',(now() at time zone 'Europe/Paris')::date,'09:00','17:00',$1),
+           ('second-today','jour-j',(now() at time zone 'Europe/Paris')::date,'08:00','17:00',$1)`, [seats]);
+  await pool.query(`insert into training_session_trainers(session_id,user_id) values ('session-today','trainer'),('second-today','trainer')`);
   child = spawn(process.execPath, ['server.js'], { cwd: 'server/api', env: {
     ...process.env, NODE_ENV: 'development', PORT: '31049', MAIL_WORKER_ENABLED: 'false',
     DATABASE_URL: 'postgresql://postgres:audit-local-only@127.0.0.1:55439/simghef_audit',
     SESSION_SECRET: 'isolated-audit-cookie-signature-key-only', SESSION_COOKIE_SECURE: 'false',
+    TRAINER_LOGIN: 'recette-partage', TRAINER_PASSWORD: 'audit-test-password',
     APP_PUBLIC_BASE_URL: base, CORS_ALLOWED_ORIGINS: base, SMTP_HOST: '', SMTP_FROM_EMAIL: '',
   }, stdio: ['ignore', 'ignore', 'inherit'] });
   for (let attempt = 0; attempt < 100; attempt++) {
