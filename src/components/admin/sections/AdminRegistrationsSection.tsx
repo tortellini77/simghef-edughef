@@ -923,7 +923,7 @@ export default function AdminRegistrationsSection({
             />
 
             {isRegistrationsSection && (
-              <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
                 {registrationOverviewButtons.map((item) => {
                   const isActive = adminViewMatchesOverviewButton(
                     item.view,
@@ -938,14 +938,15 @@ export default function AdminRegistrationsSection({
                       key={item.view}
                       type="button"
                       onClick={() => setAdminView(item.view)}
-                      className={`rounded-[1.2rem] border px-4 py-4 text-left transition ${
+                      aria-pressed={isActive}
+                      className={`rounded-xl border px-4 py-3 text-left transition ${
                         isActive
                           ? 'border-emerald-400/28 bg-[var(--badge-ok-bg)] shadow-sm ring-1 ring-inset ring-emerald-400/18'
                           : 'border-[var(--bd)] bg-[var(--bg-surface)] hover:border-emerald-400/24 hover:bg-[var(--bg-raised)]'
                       }`}
                     >
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--tx-3)]">{item.label}</p>
-                      <p className="mt-2 text-3xl font-bold text-[var(--tx-1)]">{item.value}</p>
+                      <p className="text-xs font-semibold text-[var(--tx-3)]">{item.label}</p>
+                      <p className="mt-1 text-2xl font-bold text-[var(--tx-1)] tabular-nums">{item.value}</p>
                     </button>
                   );
                 })}

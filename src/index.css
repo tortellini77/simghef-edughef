@@ -509,7 +509,7 @@ time,
 
   /* White stays white on saturated controls; the general light-theme mapping
      below is intended for white text left on light surfaces. */
-  :is(.admin-theme-shell, .documents-theme-shell) :is(.bg-violet-600, .bg-emerald-600).text-white {
+  :is(.admin-theme-shell, .documents-theme-shell) :is(.bg-violet-600, .bg-emerald-600, .bg-rose-600).text-white {
     color: #ffffff !important;
   }
   :is(.admin-theme-shell, .documents-theme-shell) [class*='bg-cyan-500'][class*='text-[var(--tx-1)]'] {
@@ -686,17 +686,19 @@ time,
   [data-theme='light'] .admin-theme-shell .text-white\/40 { color:var(--tx-4) !important; }
   [data-theme='light'] .admin-theme-shell .text-white\/35 { color:var(--tx-4) !important; }
   [data-theme='light'] .admin-theme-shell .text-white\/30 { color:var(--tx-4) !important; }
+  [data-theme='light'] .admin-theme-shell .btn-danger { color:#ffffff !important; }
   [data-theme='light'] .admin-theme-shell .text-cyan-400  { color:var(--accent) !important; }
   [data-theme='light'] .admin-theme-shell .text-cyan-300  { color:var(--accent) !important; }
   [data-theme='light'] .admin-theme-shell .text-cyan-200  { color:var(--accent) !important; }
-  [data-theme='light'] .admin-theme-shell .text-emerald-400 { color:#059669 !important; }
-  [data-theme='light'] .admin-theme-shell .text-emerald-300 { color:#059669 !important; }
+  [data-theme='light'] .admin-theme-shell .text-emerald-400 { color:var(--badge-ok-tx) !important; }
+  [data-theme='light'] .admin-theme-shell .text-emerald-300 { color:var(--badge-ok-tx) !important; }
   [data-theme='light'] .admin-theme-shell .text-violet-400  { color:#7c3aed !important; }
   [data-theme='light'] .admin-theme-shell .text-violet-300  { color:#7c3aed !important; }
   [data-theme='light'] .admin-theme-shell .text-amber-400   { color:#b45309 !important; }
   [data-theme='light'] .admin-theme-shell .text-amber-300   { color:#b45309 !important; }
   [data-theme='light'] .admin-theme-shell .text-rose-400    { color:#e11d48 !important; }
   [data-theme='light'] .admin-theme-shell .text-rose-300    { color:#e11d48 !important; }
+  [data-theme='light'] .admin-theme-shell .text-red-300     { color:var(--badge-err-tx) !important; }
 
   /* Fonds blancs/transparents → surface light */
   [data-theme='light'] .admin-theme-shell .bg-white\/\[0\.04\],

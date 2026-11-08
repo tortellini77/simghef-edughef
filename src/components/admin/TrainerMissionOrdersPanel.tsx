@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FileText, RefreshCw } from 'lucide-react';
 import type { TrainerMissionOrder } from '../../types';
 import {
   fetchAdminMissionOrders,
@@ -43,17 +44,26 @@ export default function TrainerMissionOrdersPanel() {
     }
   };
   return (
-    <section className="space-y-4 border-t border-[var(--bd)] pt-8" aria-labelledby="admin-mission-orders">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="admin-mission-orders" className="text-2xl font-semibold">
-          Ordres de mission formateurs
-        </h2>
+    <section className="zone-panel zone-panel-amber space-y-4" aria-labelledby="admin-mission-orders">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--bd)] pb-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="rounded-xl bg-[var(--badge-warn-bg)] p-2.5 text-[var(--badge-warn-tx)] ring-1 ring-inset ring-[var(--badge-warn-bd)]">
+            <FileText aria-hidden="true" className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-[var(--badge-warn-tx)]">Missions formateurs</p>
+            <h2 id="admin-mission-orders" className="mt-1 text-xl font-bold text-[var(--tx-1)]">
+              Ordres de mission formateurs
+            </h2>
+          </div>
+        </div>
         <button
           type="button"
-          className="btn-secondary px-3 py-2"
+          className="btn-secondary inline-flex items-center gap-2 px-3 py-2"
           disabled={isLoading || Boolean(pendingId)}
           onClick={() => setRevision((value) => value + 1)}
         >
+          <RefreshCw aria-hidden="true" className="h-4 w-4" />
           Actualiser les ordres
         </button>
       </div>
@@ -65,9 +75,9 @@ export default function TrainerMissionOrdersPanel() {
       {isLoading ? (
         <p role="status">Chargement des ordres…</p>
       ) : (
-        <ul className="divide-y divide-[var(--bd)]">
+          <ul className="divide-y divide-[var(--bd)]">
           {orders.map((order) => (
-            <li key={order.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
+            <li key={order.id} className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
               <div className="min-w-0 space-y-1">
                 <p className="font-semibold">
                   {order.snapshot.trainerName} · {order.snapshot.programTitle}
