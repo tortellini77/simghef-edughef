@@ -1,15 +1,15 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Clock, MapPin, Users } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Users } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { getPublicCatalogDetailPath, isSoireesVariant } from '../lib/siteVariant';
 import { TRAINING_CATEGORY_LABELS, TrainingCategory, TrainingProgram } from '../types';
 
 const CATEGORY_CONFIG: Record<TrainingCategory, { color: string; bg: string; dot: string }> = {
-  crisis: { color: 'text-red-400', bg: 'bg-[var(--badge-err-bg)] border-red-500/20', dot: 'bg-red-400' },
-  human_factors: { color: 'text-sky-400', bg: 'bg-sky-500/10 border-sky-500/20', dot: 'bg-sky-500' },
-  procedures: { color: 'text-emerald-400', bg: 'bg-[var(--badge-ok-bg)] border-emerald-500/20', dot: 'bg-emerald-400' },
-  regulatory: { color: 'text-amber-400', bg: 'bg-[var(--badge-warn-bg)] border-amber-500/20', dot: 'bg-amber-400' },
+  crisis: { color: 'text-[var(--badge-err-tx)]', bg: 'bg-[var(--badge-err-bg)] border-[var(--badge-err-bd)]', dot: 'bg-red-400' },
+  human_factors: { color: 'text-[var(--badge-info-tx)]', bg: 'bg-[var(--badge-info-bg)] border-[var(--badge-info-bd)]', dot: 'bg-sky-500' },
+  procedures: { color: 'text-[var(--badge-ok-tx)]', bg: 'bg-[var(--badge-ok-bg)] border-[var(--badge-ok-bd)]', dot: 'bg-emerald-400' },
+  regulatory: { color: 'text-[var(--badge-warn-tx)]', bg: 'bg-[var(--badge-warn-bg)] border-[var(--badge-warn-bd)]', dot: 'bg-amber-400' },
 };
 
 function normalizePublicTargets(value: TrainingProgram['publicTarget'] | string | undefined) {
@@ -51,7 +51,7 @@ export default function PublicProgramCard({ program }: PublicProgramCardProps) {
   return (
     <Link
       to={detailTarget}
-      className="site-lift-card group flex h-full flex-col rounded-[1.7rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-5 shadow-[0_18px_42px_rgba(2,6,23,0.3)] transition-all duration-200 hover:border-cyan-300/25 hover:bg-[var(--bg-surface)]"
+      className="site-lift-card group flex h-full flex-col rounded-[1.45rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-5 shadow-[0_12px_30px_rgba(2,6,23,0.16)] transition-all duration-200 hover:border-cyan-300/25 hover:bg-[var(--bg-surface)]"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         {showClassification ? (
@@ -110,7 +110,7 @@ export default function PublicProgramCard({ program }: PublicProgramCardProps) {
         ) : null}
         <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)] transition-colors group-hover:text-[var(--accent)]">
           Voir la fiche
-          <span className="text-base leading-none">→</span>
+          <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </div>
       </div>
     </Link>

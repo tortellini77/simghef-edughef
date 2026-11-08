@@ -532,11 +532,11 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
   };
 
   return (
-    <main className="public-site-shell public-site-shell--tinted-cards site-page-enter page-bg-gradient">
+    <main className="public-site-shell site-page-enter page-bg-gradient">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <RevealOnScroll
         as="section"
-        className="relative overflow-hidden rounded-[2rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-6 shadow-[0_24px_70px_rgba(2,6,23,0.38)] backdrop-blur sm:p-8"
+        className="relative overflow-hidden rounded-[1.5rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-5 shadow-[0_16px_42px_rgba(2,6,23,0.18)] backdrop-blur sm:p-8"
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.10),_transparent_28%)]" />
 
@@ -572,8 +572,9 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
               <button
                 type="button"
                 onClick={() => setView('month')}
+                aria-pressed={view === 'month'}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  view === 'month' ? 'bg-[var(--accent)] text-[var(--tx-1)] shadow-sm' : 'text-[var(--tx-2)] hover:bg-[var(--card-bg)]'
+                  view === 'month' ? 'bg-[var(--accent)] text-[var(--accent-text)] shadow-sm' : 'text-[var(--tx-2)] hover:bg-[var(--card-bg)]'
                 }`}
               >
                 Vue mensuelle
@@ -581,8 +582,9 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
               <button
                 type="button"
                 onClick={() => setView('year')}
+                aria-pressed={view === 'year'}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  view === 'year' ? 'bg-[var(--accent)] text-[var(--tx-1)] shadow-sm' : 'text-[var(--tx-2)] hover:bg-[var(--card-bg)]'
+                  view === 'year' ? 'bg-[var(--accent)] text-[var(--accent-text)] shadow-sm' : 'text-[var(--tx-2)] hover:bg-[var(--card-bg)]'
                 }`}
               >
                 Vue annuelle

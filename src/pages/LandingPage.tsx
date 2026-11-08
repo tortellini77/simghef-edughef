@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calendar, ChevronLeft, ChevronRight, MapPin, Shield, Star, Users, Zap } from 'lucide-react';
+import { ArrowRight, Brain, Calendar, ChevronLeft, ChevronRight, ClipboardCheck, MapPin, Shield, Siren, Star, Stethoscope, Users, Zap } from 'lucide-react';
 import { defaultSiteEvent as simghefDefaultSiteEvent, defaultSiteHome as simghefDefaultSiteHome } from '../data/formations';
 import { mergeSiteTextHighlights, renderHighlightedText } from '../lib/siteTextHighlights';
 import {
@@ -25,35 +25,35 @@ interface LandingPageProps {
 
 const CATEGORY_CONFIG: Record<
   TrainingCategory,
-  { color: string; bg: string; label: string; description: string; icon: string }
+  { color: string; bg: string; label: string; description: string; icon: typeof Siren }
 > = {
   crisis: {
-    color: 'text-red-400',
-    bg: 'bg-[var(--badge-err-bg)] border-red-500/20',
+    color: 'text-[var(--badge-err-tx)]',
+    bg: 'bg-[var(--badge-err-bg)] border-[var(--badge-err-bd)]',
     label: TRAINING_CATEGORY_LABELS.crisis,
     description: 'Gestion des urgences et des situations critiques.',
-    icon: '🚨',
+    icon: Siren,
   },
   human_factors: {
-    color: 'text-sky-400',
-    bg: 'bg-sky-500/10 border-sky-500/20',
+    color: 'text-[var(--badge-info-tx)]',
+    bg: 'bg-[var(--badge-info-bg)] border-[var(--badge-info-bd)]',
     label: TRAINING_CATEGORY_LABELS.human_factors,
     description: 'Communication, leadership et travail en équipe.',
-    icon: '🧠',
+    icon: Brain,
   },
   procedures: {
-    color: 'text-emerald-400',
-    bg: 'bg-[var(--badge-ok-bg)] border-emerald-500/20',
+    color: 'text-[var(--badge-ok-tx)]',
+    bg: 'bg-[var(--badge-ok-bg)] border-[var(--badge-ok-bd)]',
     label: TRAINING_CATEGORY_LABELS.procedures,
     description: 'Gestes techniques, procédures et entraînement ciblé.',
-    icon: '🩺',
+    icon: Stethoscope,
   },
   regulatory: {
-    color: 'text-amber-400',
-    bg: 'bg-[var(--badge-warn-bg)] border-amber-500/20',
+    color: 'text-[var(--badge-warn-tx)]',
+    bg: 'bg-[var(--badge-warn-bg)] border-[var(--badge-warn-bd)]',
     label: TRAINING_CATEGORY_LABELS.regulatory,
     description: 'Conformité, certifications et obligations réglementaires.',
-    icon: '📋',
+    icon: ClipboardCheck,
   },
 };
 
@@ -264,14 +264,16 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
             <h2 className="text-3xl font-bold tracking-tight lg:text-4xl">{domainsTitle}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {categories.map(({ key, label, count, color, bg, icon, description }) => (
+            {categories.map(({ key, label, count, color, bg, icon: Icon, description }) => (
               <Link
                 key={key}
                 to={`${catalogPath}?category=${key}`}
                 className={`group rounded-2xl border p-6 transition-all duration-300 hover:scale-[1.02] ${bg}`}
               >
                 <div className="mb-4 flex items-start justify-between">
-                  <span className="text-3xl">{icon}</span>
+                  <span className={`inline-flex rounded-xl border border-current/15 bg-white/20 p-2.5 ${color}`}>
+                    <Icon aria-hidden="true" className="h-6 w-6" />
+                  </span>
                   <ChevronRight className={`h-5 w-5 opacity-0 transition-opacity group-hover:opacity-100 ${color}`} />
                 </div>
                 <h3 className={`mb-2 text-lg font-bold ${color}`}>{label}</h3>

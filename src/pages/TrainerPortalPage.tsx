@@ -224,8 +224,7 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
               {loadError ? <p className="mt-8 border-l-4 border-amber-500 pl-4 text-sm text-[var(--tx-2)]" role="alert">{loadError}</p> : null}
               {mission ? (
                 <article className="mt-6">
-                  <p className="text-sm font-semibold text-[var(--accent)]">Détail de la mission</p>
-                  <h1 className="mt-2 text-3xl font-bold text-[var(--tx-1)]">{mission.program?.title || 'Formation'}</h1>
+                  <h1 className="text-3xl font-bold text-[var(--tx-1)]">{mission.program?.title || 'Formation'}</h1>
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">
                     <DetailItem icon={CalendarDays} label="Date" value={mission.endDate && mission.endDate !== mission.date ? `${formatMissionDate(mission.date)} au ${formatMissionDate(mission.endDate)}` : formatMissionDate(mission.date)} />
                     <DetailItem icon={Clock3} label="Horaires" value={`${mission.startTime || 'À confirmer'} – ${mission.endTime || 'À confirmer'}`} />
@@ -248,8 +247,7 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
             </>
           ) : isMissions ? (
             <>
-              <p className="text-sm font-semibold text-[var(--accent)]">Vos interventions</p>
-              <h1 className="mt-2 text-3xl font-bold text-[var(--tx-1)]">Mes missions</h1>
+              <h1 className="text-3xl font-bold text-[var(--tx-1)]">Mes missions</h1>
               <p className="mt-2 text-sm text-[var(--tx-3)]">Toutes vos sessions affectées, actuelles, à venir et passées.</p>
               {isLoading ? <p className="mt-6 text-sm text-[var(--tx-3)]" role="status">Chargement de vos missions…</p> : null}
               {loadError ? <p className="mt-6 border-l-4 border-amber-500 pl-4 text-sm text-[var(--tx-2)]" role="alert">{loadError}</p> : null}
@@ -262,8 +260,7 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold text-[var(--accent)]">Portail formateur</p>
-              <h1 className="mt-2 text-3xl font-bold text-[var(--tx-1)]">Bonjour {userSession.fullName}</h1>
+              <h1 className="text-3xl font-bold text-[var(--tx-1)]">Bonjour {userSession.fullName}</h1>
               <p className="mt-2 text-sm text-[var(--tx-3)]">Retrouvez ici les sessions qui vous sont affectées.</p>
               {isLoading ? <p className="mt-6 text-sm text-[var(--tx-3)]" role="status">Chargement de vos missions…</p> : null}
               {loadError ? <p className="mt-6 border-l-4 border-amber-500 pl-4 text-sm text-[var(--tx-2)]" role="alert">{loadError}</p> : null}
