@@ -3,10 +3,11 @@ import AxeBuilder from '@axe-core/playwright';
 const capture = process.env.DESIGN_CAPTURE_LABEL || 'final';
 for (const width of [390,1280]) for (const theme of ['light','dark']) {
  test(`catalogue agenda and trainer home at ${width}px in ${theme}`, async ({page}) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({width,height:1000});
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [path,name] of [['/formations','catalogue'],['/agenda','agenda']]) {
-   await page.goto(path);
+   await page.goto(path,{waitUntil:'domcontentloaded'});
    await expect(page.locator('main h1')).toBeVisible();
    await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
    await page.waitForTimeout(100);

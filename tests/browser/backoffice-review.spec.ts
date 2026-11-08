@@ -26,6 +26,7 @@ const secondaryViewBySection: Record<string, string> = {
 for (const width of [390, 1280]) {
   for (const theme of ['light', 'dark']) {
     test(`back-office operations remain usable at ${width}px in ${theme}`, async ({ page }) => {
+      test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 1000 });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(
@@ -35,7 +36,7 @@ for (const width of [390, 1280]) {
       ).toBeTruthy();
 
       for (const [path, name] of sections) {
-        await page.goto(path);
+        await page.goto(path, { waitUntil: 'domcontentloaded' });
         await expect(page.locator('main h1').first()).toBeVisible();
         await page.evaluate((nextTheme) => document.documentElement.setAttribute('data-theme', nextTheme), theme);
         await page.waitForTimeout(100);

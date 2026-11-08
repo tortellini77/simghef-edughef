@@ -91,6 +91,7 @@ export default function TrainerMissionDocuments({ sessionId }: { sessionId: stri
                 {currentOrder.assetId ? (
                   <a
                     className="btn-secondary inline-flex items-center gap-2 px-3 py-2"
+                    aria-label="Télécharger mon ordre de mission PDF"
                     href={'/api/uploads/' + encodeURIComponent(currentOrder.assetId)}
                   >
                     <Download aria-hidden="true" className="h-4 w-4" />Télécharger le PDF
