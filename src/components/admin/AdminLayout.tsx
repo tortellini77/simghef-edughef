@@ -139,9 +139,9 @@ export default function AdminLayout({
       </aside>
 
       <div ref={contentScrollRef} className="flex-1 overflow-auto overscroll-y-contain bg-[var(--bg-root)]">
-        <div className="mb-4 px-3 pt-3 lg:hidden">
-          <label className="block text-xs font-bold uppercase tracking-[0.16em] text-[var(--tx-3)]">
-            Rubrique du back-office
+        <div className="mb-3 px-4 pt-3 lg:hidden">
+          <label className="block text-sm font-semibold text-[var(--tx-2)]">
+            Rubrique
             <select
               value={navItems.find((item) => item.isActive)?.to ?? ''}
               onChange={(event) => handleMobileNavigation(event.target.value)}
@@ -162,17 +162,14 @@ export default function AdminLayout({
           </label>
         </div>
 
-        <main className="min-h-full bg-[var(--bg-root)] p-6">
-          <div className="mb-6 flex items-center justify-between">
-            <div className="flex min-w-0 items-start gap-4">
-              <div className="rounded-[1.1rem] bg-[var(--accent-subtle)] p-3 text-[var(--accent)] ring-1 ring-[var(--accent-border)]">
-                <CurrentSectionIcon className="h-5 w-5" />
+        <main className="min-h-full bg-[var(--bg-root)] p-4 sm:p-6">
+          <div className="mb-5 flex items-center justify-between sm:mb-6">
+            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+              <div className="rounded-xl bg-[var(--accent-subtle)] p-2.5 text-[var(--accent)] ring-1 ring-[var(--accent-border)] sm:rounded-[1.1rem] sm:p-3">
+                <CurrentSectionIcon className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--accent)]/85">
-                  {currentMeta.eyebrow}
-                </p>
-                <h1 className="mt-2 text-2xl font-bold text-[var(--tx-1)] sm:text-[2rem]">{currentMeta.title}</h1>
+                <h1 className="text-2xl font-bold text-[var(--tx-1)] sm:text-[2rem]">{currentMeta.title}</h1>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--tx-3)]">{currentMeta.description}</p>
               </div>
             </div>

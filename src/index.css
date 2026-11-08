@@ -4,6 +4,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Une indication de clavier cohérente, visible sans modifier les états souris. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+input,
+select,
+textarea {
+  caret-color: var(--accent);
+}
+
+time,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ════════════════════════════════════════════════════════════════════
    SIMGHEF — Système de thème Dark / Light
    ── Principe : les variables CSS changent selon [data-theme]

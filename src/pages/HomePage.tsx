@@ -35,10 +35,10 @@ function normalize(value: string) {
 }
 
 const CATEGORY_CONFIG: Record<TrainingCategory, { color: string; bg: string }> = {
-  crisis: { color: 'text-red-400', bg: 'bg-[var(--badge-err-bg)] border-red-500/20' },
-  human_factors: { color: 'text-sky-400', bg: 'bg-sky-500/10 border-sky-500/20' },
-  procedures: { color: 'text-emerald-400', bg: 'bg-[var(--badge-ok-bg)] border-emerald-500/20' },
-  regulatory: { color: 'text-amber-400', bg: 'bg-[var(--badge-warn-bg)] border-amber-500/20' },
+  crisis: { color: 'text-[var(--badge-err-tx)]', bg: 'bg-[var(--badge-err-bg)] border-[var(--badge-err-bd)]' },
+  human_factors: { color: 'text-[var(--badge-info-tx)]', bg: 'bg-[var(--badge-info-bg)] border-[var(--badge-info-bd)]' },
+  procedures: { color: 'text-[var(--badge-ok-tx)]', bg: 'bg-[var(--badge-ok-bg)] border-[var(--badge-ok-bd)]' },
+  regulatory: { color: 'text-[var(--badge-warn-tx)]', bg: 'bg-[var(--badge-warn-bg)] border-[var(--badge-warn-bd)]' },
 };
 
 export default function HomePage({ programs, templates }: HomePageProps) {
@@ -113,16 +113,14 @@ export default function HomePage({ programs, templates }: HomePageProps) {
   };
 
   return (
-    <main className="public-site-shell public-site-shell--tinted-cards min-h-screen page-bg-gradient text-[var(--tx-1)]">
+    <main className="public-site-shell min-h-screen page-bg-gradient text-[var(--tx-1)]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <section className={`site-content-swap relative overflow-hidden rounded-[2rem] border border-[var(--bd)] bg-[var(--bg-surface)] shadow-[0_24px_64px_rgba(2,6,23,0.38)] backdrop-blur ${isSoireesSite ? 'p-5 sm:p-6' : 'p-6 sm:p-8'}`}>
+        <section className={`site-content-swap relative overflow-hidden rounded-[1.5rem] border border-[var(--bd)] bg-[var(--bg-surface)] shadow-[0_16px_40px_rgba(2,6,23,0.18)] backdrop-blur ${isSoireesSite ? 'p-5 sm:p-6' : 'p-5 sm:p-8'}`}>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(103,232,249,0.10),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(59,130,246,0.10),_transparent_28%)]" />
           <div className="relative flex flex-col gap-5">
             <div className="max-w-3xl">
-              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">
-                {isSoireesSite ? 'Programme scientifique' : 'Catalogue'}
-              </p>
-              <h1 className={`font-bold tracking-tight text-[var(--tx-1)] ${isSoireesSite ? 'text-2xl md:text-4xl' : 'text-3xl md:text-5xl'}`}>
+              {isSoireesSite ? <p className="mb-3 text-sm font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">Programme scientifique</p> : null}
+              <h1 className={`font-bold tracking-tight text-[var(--tx-1)] ${isSoireesSite ? 'text-2xl md:text-4xl' : 'text-2xl sm:text-3xl md:text-5xl'}`}>
                 {isSoireesSite
                   ? 'Des conférences scientifiques ciblées, pensées pour la pratique et la certification périodique.'
                   : `Les ${catalogPlural} du centre, organisées par domaine et accessibles en quelques clics.`}
@@ -148,12 +146,14 @@ export default function HomePage({ programs, templates }: HomePageProps) {
         </section>
 
         {!isSoireesSite ? (
-          <section className="mt-8 rounded-[1.8rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-5 shadow-[0_18px_50px_rgba(2,6,23,0.32)] sm:p-6">
+          <section className="mt-6 rounded-[1.45rem] border border-[var(--bd)] bg-[var(--bg-surface)] p-4 shadow-[0_12px_30px_rgba(2,6,23,0.14)] sm:p-5">
             <>
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tx-4)]" />
+                  <label className="sr-only" htmlFor="catalog-search">Rechercher dans le catalogue</label>
                   <input
+                    id="catalog-search"
                     type="text"
                     value={search}
                     onChange={(event) => updateSearch(event.target.value)}
@@ -164,7 +164,7 @@ export default function HomePage({ programs, templates }: HomePageProps) {
                     <button
                       type="button"
                       onClick={() => updateSearch('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--tx-4)] transition-colors hover:text-[var(--tx-2)]"
+                      className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--tx-4)] transition-colors hover:bg-[var(--card-bg-hi)] hover:text-[var(--tx-2)]"
                       aria-label="Effacer la recherche"
                     >
                       <X className="h-4 w-4" />
@@ -181,6 +181,7 @@ export default function HomePage({ programs, templates }: HomePageProps) {
                 <button
                   type="button"
                   onClick={() => setCategory('all')}
+                  aria-pressed={selectedCategory === 'all'}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     selectedCategory === 'all'
                       ? 'bg-[var(--accent)] text-[var(--accent-text)]'
@@ -203,6 +204,7 @@ export default function HomePage({ programs, templates }: HomePageProps) {
                       key={category}
                       type="button"
                       onClick={() => setCategory(category)}
+                      aria-pressed={active}
                       className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                         active
                           ? `${config.bg} ${config.color} border-current`
