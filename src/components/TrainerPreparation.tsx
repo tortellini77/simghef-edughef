@@ -43,11 +43,16 @@ export default function TrainerPreparation({
       className="mt-8 border-t border-[var(--bd)] pt-6"
       aria-labelledby="preparation-title"
     >
-      <h2 id="preparation-title" className="text-xl font-semibold">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--bd)] pb-4">
+      <div>
+      <h2 id="preparation-title" className="text-xl font-bold text-[var(--tx-1)]">
         Préparer mon intervention
       </h2>
+      <p className="mt-1 text-sm text-[var(--tx-3)]">Une vue d’ensemble du groupe et des pré-tests disponibles.</p>
+      </div>
+      </div>
       {error ? (
-        <p role="alert" className="mt-3 text-sm">
+        <p role="alert" className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-[var(--tx-2)]">
           {error}{' '}
           <button
             className="font-semibold text-[var(--accent)]"
@@ -57,26 +62,27 @@ export default function TrainerPreparation({
           </button>
         </p>
       ) : !data ? (
-        <p role="status" className="mt-3 text-sm">
+        <p role="status" className="mt-4 text-sm text-[var(--tx-3)]">
           Chargement du groupe…
         </p>
       ) : data.state !== 'available' ? (
-        <p className="mt-3 text-sm text-[var(--tx-3)]">
+        <p className="mt-4 rounded-lg border border-[var(--bd)] bg-[var(--bg-raised)] px-4 py-3 text-sm text-[var(--tx-3)]">
           {data.state === 'expired'
             ? 'La période d’accès aux données pédagogiques est terminée (trois mois après la session).'
             : 'La fin de cette session doit être confirmée avant de consulter les données pédagogiques.'}
         </p>
       ) : (
         <>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--bd)] p-4">
-              <h3 className="font-semibold">
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            <section className="rounded-xl border border-[var(--bd)] bg-[var(--card-bg)] p-5">
+              <h3 className="font-semibold text-[var(--tx-1)]">
                 Le groupe · {data.candidates?.length || 0}
               </h3>
+              <p className="mt-1 text-sm text-[var(--tx-3)]">Participants inscrits à cette session.</p>
               {data.candidates?.length ? (
                 <ul className="mt-3 divide-y divide-[var(--bd)]">
                   {data.candidates.map((p, i) => (
-                    <li key={i} className="py-2 text-sm break-words">
+                    <li key={i} className="py-3 text-sm break-words text-[var(--tx-2)]">
                       {p.firstName} {p.lastName}
                       {p.role ? (
                         <span className="block text-[var(--tx-3)]">
@@ -91,11 +97,16 @@ export default function TrainerPreparation({
                   Aucun candidat inscrit.
                 </p>
               )}
-            </div>
-            <div className="rounded-xl border border-[var(--bd)] p-4">
-              <h3 className="font-semibold">Pré-tests du groupe</h3>
+            </section>
+            <section className="rounded-xl border border-[var(--bd)] bg-[var(--card-bg)] p-5">
+              <h3 className="font-semibold text-[var(--tx-1)]">Pré-tests du groupe</h3>
+              <p className="mt-1 text-sm text-[var(--tx-3)]">Synthèse collective, sans données individuelles.</p>
               {data.summary ? (
-                <div className="mt-3 space-y-2 text-sm text-[var(--tx-2)]">
+                <div className="mt-4 space-y-3 text-sm text-[var(--tx-2)]">
+                  <div className="grid grid-cols-2 gap-3 border-y border-[var(--bd)] py-3 text-sm">
+                    <p><strong className="block text-lg tabular-nums text-[var(--tx-1)]">{data.summary.completed}</strong>terminé(s)</p>
+                    <p><strong className="block text-lg tabular-nums text-[var(--tx-1)]">{data.summary.totalCandidates}</strong>candidat(s)</p>
+                  </div>
                   <p>
                     {data.summary.completed} questionnaire(s) terminé(s) sur{' '}
                     {data.summary.totalCandidates} candidats.
@@ -142,7 +153,7 @@ export default function TrainerPreparation({
                   </p>
                 </div>
               ) : null}
-            </div>
+            </section>
           </div>
         </>
       )}
