@@ -433,9 +433,9 @@ export function buildFlyerPosterSvg(
   const imageY = speakersY + speakersLines.length * speakersLineGap + 40;
   const imageHeight = 228;
   const bodyBoxY = imageY + imageHeight + 28;
-  const topicsHeight = 190;
+  const topicsHeight = 280;
   const ctaHeight = 58;
-  const ctaY = 1500 - 74 - ctaHeight;
+  const ctaY = 1230;
   const topicsY = ctaY - 18 - topicsHeight;
   const dateY = topicsY - 92;
   const bodyBoxHeight = Math.max(250, dateY - 26 - bodyBoxY);
