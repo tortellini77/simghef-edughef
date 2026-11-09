@@ -55,7 +55,7 @@ export default function SyncStatusPill({ state, label, detail, compact = false }
     >
       <Icon className={`h-3.5 w-3.5 ${state === 'saving' ? 'animate-spin' : ''}`} />
       <span>{label || config.defaultLabel}</span>
-      {!compact && detail ? <span className="opacity-75">· {detail}</span> : null}
+      {!compact && detail ? <span className="font-medium">· {detail}</span> : null}
     </div>
   );
 }

@@ -1380,14 +1380,12 @@ time,
   [data-theme='light'] .checkin-instructor-hero h1,
   [data-theme='light'] .checkin-instructor-hero h2,
   [data-theme='light'] .checkin-instructor-hero p,
-  [data-theme='light'] .checkin-instructor-hero span,
   [data-theme='light'] .admin-login-hero .text-\[var\(--tx-1\)\],
   [data-theme='light'] .admin-login-hero .text-\[var\(--tx-2\)\],
   [data-theme='light'] .admin-login-hero .hero-body-text,
   [data-theme='light'] .admin-login-hero h1,
   [data-theme='light'] .admin-login-hero h2,
-  [data-theme='light'] .admin-login-hero p,
-  [data-theme='light'] .admin-login-hero span {
+  [data-theme='light'] .admin-login-hero p {
     color: rgba(255,255,255,0.94) !important;
   }
   [data-theme='light'] .checkin-instructor-hero .hero-chip-text,
