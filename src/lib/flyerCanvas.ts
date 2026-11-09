@@ -424,14 +424,14 @@ export function buildFlyerPosterSvg(
       : ['Premier sujet abordé', 'Deuxième sujet abordé', 'Troisième sujet abordé'];
   const illustrationUrl = options?.illustrationUrl?.trim() || '';
 
-  const headlineY = 206;
+  const headlineY = 176;
   const headlineFontSize = fitFontSize(58, headlineLines.length, 44);
   const headlineLineGap = Math.round(headlineFontSize * 0.98);
   const speakersY = headlineY + headlineLines.length * headlineLineGap + 22;
   const speakersFontSize = fitFontSize(30, speakersLines.length, 23);
   const speakersLineGap = Math.round(speakersFontSize * 1.05);
   const imageY = speakersY + speakersLines.length * speakersLineGap + 40;
-  const imageHeight = 308;
+  const imageHeight = 228;
   const bodyBoxY = imageY + imageHeight + 28;
   const topicsHeight = 190;
   const ctaHeight = 58;
@@ -495,18 +495,18 @@ export function buildFlyerPosterSvg(
     illustrationUrl
       ? `<image href="${escapeXml(illustrationUrl)}" x="140" y="${imageY}" width="800" height="${imageHeight}" preserveAspectRatio="xMidYMid slice" clip-path="inset(0 round 36px)"/>`
       : `<g>
-          <circle cx="540" cy="${imageY + 154}" r="116" fill="url(#flyerFrame)" opacity="0.9"/>
-          <circle cx="540" cy="${imageY + 154}" r="62" fill="${theme.outer}" opacity="0.88"/>
-          <circle cx="540" cy="${imageY + 154}" r="22" fill="${theme.bgStops[0]}"/>
-          <circle cx="404" cy="${imageY + 94}" r="18" fill="${theme.orbA}"/>
-          <circle cx="676" cy="${imageY + 94}" r="18" fill="${theme.orbC}"/>
-          <circle cx="700" cy="${imageY + 222}" r="18" fill="${theme.orbB}"/>
-          <circle cx="378" cy="${imageY + 232}" r="18" fill="${theme.orbB}"/>
-          <path d="M420 ${imageY + 108}L488 ${imageY + 134}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M592 ${imageY + 134}L662 ${imageY + 104}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M596 ${imageY + 196}L680 ${imageY + 214}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M486 ${imageY + 196}L394 ${imageY + 224}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <text x="540" y="${imageY + 286}" text-anchor="middle" fill="${theme.textMuted}" font-size="28" font-family="Arial, sans-serif" font-weight="600">Illustration de la conférence</text>
+          <circle cx="540" cy="${imageY + 114}" r="86" fill="url(#flyerFrame)" opacity="0.9"/>
+          <circle cx="540" cy="${imageY + 114}" r="48" fill="${theme.outer}" opacity="0.88"/>
+          <circle cx="540" cy="${imageY + 114}" r="18" fill="${theme.bgStops[0]}"/>
+          <circle cx="426" cy="${imageY + 64}" r="14" fill="${theme.orbA}"/>
+          <circle cx="654" cy="${imageY + 64}" r="14" fill="${theme.orbC}"/>
+          <circle cx="674" cy="${imageY + 164}" r="14" fill="${theme.orbB}"/>
+          <circle cx="406" cy="${imageY + 174}" r="14" fill="${theme.orbB}"/>
+          <path d="M446 ${imageY + 76}L498 ${imageY + 96}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M582 ${imageY + 96}L636 ${imageY + 74}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M584 ${imageY + 146}L648 ${imageY + 160}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M496 ${imageY + 146}L426 ${imageY + 168}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <text x="540" y="${imageY + 208}" text-anchor="middle" fill="${theme.textMuted}" font-size="24" font-family="Arial, sans-serif" font-weight="600">Illustration de la conférence</text>
         </g>`
   }
   <rect x="140" y="${bodyBoxY}" width="800" height="${bodyBoxHeight}" rx="28" fill="${theme.bodyBg}" stroke="${theme.bodyStroke}"/>
