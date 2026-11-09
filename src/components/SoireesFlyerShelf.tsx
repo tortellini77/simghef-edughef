@@ -54,7 +54,7 @@ function resolveFlyerEntry(program: TrainingProgram, documents: DocumentTemplate
         })
       : null;
   const flyerUrl =
-    (flyerCanvas ? generatedFlyerUrl : null) ??
+    (flyerCanvas?.mode !== 'upload' && flyerCanvas ? generatedFlyerUrl : null) ??
     linkedFlyer?.externalUrl ??
     linkedFlyer?.sourceFile?.url ??
     null;
@@ -417,8 +417,14 @@ export default function SoireesFlyerShelf({ programs, documents }: SoireesFlyerS
                   </div>
                   <div className="flex flex-wrap gap-3">
                     <Link
-                      to={getPublicCatalogDetailPath(selectedEntry.program.slug)}
+                      to={`${getPublicCatalogDetailPath(selectedEntry.program.slug)}?register=1`}
                       className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-text)] transition-transform hover:scale-[1.02]"
+                    >
+                      S&apos;inscrire
+                    </Link>
+                    <Link
+                      to={getPublicCatalogDetailPath(selectedEntry.program.slug)}
+                      className="inline-flex items-center gap-2 rounded-full border border-[var(--bd)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--tx-2)] transition-colors hover:bg-[var(--card-bg-hi)] hover:text-[var(--tx-1)]"
                     >
                       Voir la conférence
                     </Link>

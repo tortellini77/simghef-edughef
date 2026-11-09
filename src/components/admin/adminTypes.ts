@@ -87,11 +87,13 @@ export interface DocumentFormState {
   description: string;
   content: string;
   flyerHeader: string;
+  flyerMode: 'canvas' | 'upload';
   flyerTheme: 'aurora' | 'horizon' | 'canopee' | 'braise' | 'noctis' | 'opaline';
   flyerHeadline: string;
   flyerSpeakers: string;
   flyerBody: string;
   flyerDateLabel: string;
+  flyerLocation: string;
   flyerTopics: string;
   linkedFlyerProgramId: string;
   externalUrl: string;

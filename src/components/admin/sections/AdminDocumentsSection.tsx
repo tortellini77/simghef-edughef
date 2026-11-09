@@ -1179,6 +1179,20 @@ export default function AdminDocumentsSection({
                   {isFlyerDocument ? (
                     <section className="grid gap-4 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4">
                       <div className="grid gap-4 md:grid-cols-2">
+                        <SelectField
+                          label="Type de flyer"
+                          value={documentForm.flyerMode}
+                          onChange={(value) =>
+                            setDocumentForm((current) => ({
+                              ...current,
+                              flyerMode: value === 'upload' ? 'upload' : 'canvas',
+                            }))
+                          }
+                          options={[
+                            { value: 'canvas', label: 'Composer un flyer' },
+                            { value: 'upload', label: 'Importer un flyer final (PDF ou image)' },
+                          ]}
+                        />
                         <Field
                           label="En-tête du flyer"
                           value={documentForm.flyerHeader}
@@ -1202,6 +1216,12 @@ export default function AdminDocumentsSection({
                           label="Date affichée"
                           value={documentForm.flyerDateLabel}
                           onChange={(value) => setDocumentForm((current) => ({ ...current, flyerDateLabel: value }))}
+                        />
+                        <Field
+                          label="Lieu affiché"
+                          value={documentForm.flyerLocation}
+                          onChange={(value) => setDocumentForm((current) => ({ ...current, flyerLocation: value }))}
+                          placeholder="Hôpital, site ou salle"
                         />
                       </div>
                       <Field
@@ -1238,6 +1258,27 @@ export default function AdminDocumentsSection({
                           ...conferenceFlyerOptions,
                         ]}
                       />
+                      {documentForm.flyerMode === 'upload' ? (
+                        <label className="block rounded-xl border border-dashed border-[var(--accent-border)] bg-[var(--accent-subtle)]/40 p-4 text-sm font-medium text-[var(--tx-2)]">
+                          Flyer final à publier
+                          <span className="mt-1 block text-xs font-normal leading-5 text-[var(--tx-3)]">
+                            Importez une image ou un PDF : ce fichier sera affiché à la place du canevas composé.
+                          </span>
+                          <span className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-semibold text-[var(--accent)]">
+                            <Upload className="h-4 w-4" /> Choisir un flyer
+                            <input
+                              type="file"
+                              accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              onChange={(event) => {
+                                void updateDocumentSourceFile(event.target.files?.[0] ?? null);
+                                event.target.value = '';
+                              }}
+                            />
+                          </span>
+                          {documentForm.sourceFileName ? <span className="mt-3 block text-xs text-[var(--tx-3)]">Fichier prêt : {documentForm.sourceFileName}</span> : null}
+                        </label>
+                      ) : null}
                       <div className="grid gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
                         <div className="space-y-3">
                           <ImageAssetField
@@ -1259,11 +1300,13 @@ export default function AdminDocumentsSection({
                         </div>
                         <FlyerCanvasPreview
                           header={documentForm.flyerHeader}
+                          mode={documentForm.flyerMode}
                           theme={documentForm.flyerTheme}
                           headline={documentForm.flyerHeadline}
                           speakers={documentForm.flyerSpeakers}
                           body={documentForm.flyerBody}
                           dateLabel={documentForm.flyerDateLabel}
+                          location={documentForm.flyerLocation}
                           topics={documentForm.flyerTopics}
                           illustrationUrl={flyerIllustrationUrl}
                         />
@@ -3422,20 +3465,24 @@ export default function AdminDocumentsSection({
 
 function FlyerCanvasPreview({
   header,
+  mode,
   theme,
   headline,
   speakers,
   body,
   dateLabel,
+  location,
   topics,
   illustrationUrl,
 }: {
   header: string;
+  mode: 'canvas' | 'upload';
   theme: FlyerCanvasThemeId;
   headline: string;
   speakers: string;
   body: string;
   dateLabel: string;
+  location: string;
   topics: string;
   illustrationUrl: string;
 }) {
@@ -3444,11 +3491,13 @@ function FlyerCanvasPreview({
       buildFlyerPosterDataUrl(
         {
           header,
+          mode,
           theme,
           headline,
           speakers,
           body,
           dateLabel,
+          location,
           topics: topics
             .split('\n')
             .map((item) => item.trim())
@@ -3458,7 +3507,7 @@ function FlyerCanvasPreview({
           illustrationUrl,
         }
       ),
-    [body, dateLabel, header, headline, illustrationUrl, speakers, theme, topics]
+    [body, dateLabel, header, headline, illustrationUrl, location, mode, speakers, theme, topics]
   );
 
   return (

@@ -2425,6 +2425,7 @@ export default function AdminPage({
         programForm.sessions[0]?.date && programForm.sessions[0]?.startTime
           ? `${formatDateLabel(programForm.sessions[0].date)} · ${programForm.sessions[0].startTime}`
           : '',
+      flyerLocation: [programForm.sessions[0]?.site, programForm.sessions[0]?.room].filter(Boolean).join(' · '),
       flyerTopics: programForm.objectives.trim(),
       linkedFlyerProgramId: programForm.id ?? '',
       usageStages: ['before_training' as const],
@@ -2701,6 +2702,19 @@ export default function AdminPage({
       setFeedback({
         tone: 'error',
         message: 'Renseignez le titre affiché sur le flyer avant l’enregistrement.',
+      });
+      return;
+    }
+
+    if (
+      documentForm.subcategory === 'flyer' &&
+      documentForm.flyerMode === 'upload' &&
+      !documentForm.sourceFileUrl.trim() &&
+      !documentForm.externalUrl.trim()
+    ) {
+      setFeedback({
+        tone: 'error',
+        message: 'Importez le PDF ou l’image du flyer avant de l’enregistrer.',
       });
       return;
     }
