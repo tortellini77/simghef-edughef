@@ -1400,6 +1400,17 @@ time,
   [data-theme='light'] .admin-login-hero .text-\[var\(--accent\)\]\/72 {
     color: rgba(224,242,254,0.9) !important;
   }
+  /* Actions et états sémantiques : ils ne doivent pas hériter du blanc du bandeau. */
+  [data-theme='light'] .checkin-instructor-hero .checkin-instructor-signout {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+    color: #9f1239 !important;
+  }
+  [data-theme='light'] .checkin-instructor-hero .checkin-instructor-signout:hover {
+    background: #ffe4e6 !important;
+    border-color: #fb7185 !important;
+    color: #881337 !important;
+  }
 
   
   /* ════════════════════════════════════════════════════════════

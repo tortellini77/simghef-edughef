@@ -1252,7 +1252,7 @@ export default function CheckInInstructorPage({
 
                   onTrainerSessionChange(null);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/15"
+                className="checkin-instructor-signout inline-flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-200 transition-colors hover:bg-rose-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <LogOut className="h-4 w-4" />
                 {activeConsoleSession.kind === 'admin' ? 'Déconnexion admin' : 'Déconnexion formateur'}
