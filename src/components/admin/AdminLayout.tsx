@@ -162,7 +162,7 @@ export default function AdminLayout({
           </label>
         </div>
 
-        <main className="min-h-full bg-[var(--bg-root)] p-4 sm:p-6">
+        <main className="min-h-full bg-[var(--bg-root)] p-4 pb-16 sm:p-6 sm:pb-20 lg:pb-24">
           <div className="mb-5 flex items-center justify-between sm:mb-6">
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
               <div className="rounded-xl bg-[var(--accent-subtle)] p-2.5 text-[var(--accent)] ring-1 ring-[var(--accent-border)] sm:rounded-[1.1rem] sm:p-3">

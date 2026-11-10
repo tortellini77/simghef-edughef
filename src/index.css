@@ -23,6 +23,17 @@ time,
   font-variant-numeric: tabular-nums;
 }
 
+/* Une fin de page doit laisser une zone de respiration, y compris sur mobile. */
+:is(.public-site-shell, .checkin-shell, .edughef-portal-shell) {
+  padding-bottom: max(3.5rem, env(safe-area-inset-bottom)) !important;
+}
+
+@media (min-width: 640px) {
+  :is(.public-site-shell, .checkin-shell, .edughef-portal-shell) {
+    padding-bottom: max(5rem, env(safe-area-inset-bottom)) !important;
+  }
+}
+
 /* ════════════════════════════════════════════════════════════════════
    SIMGHEF — Système de thème Dark / Light
    ── Principe : les variables CSS changent selon [data-theme]
