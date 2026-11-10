@@ -68,6 +68,13 @@ function wrapSvgText(text: string, maxCharsPerLine: number) {
   return lines;
 }
 
+function wrapFlyerParagraphs(text: string, maxCharsPerLine: number) {
+  return text
+    .trim()
+    .split(/\r?\n/)
+    .flatMap((paragraph) => wrapSvgText(paragraph, maxCharsPerLine));
+}
+
 function fitFontSize(base: number, lineCount: number, minimum: number) {
   return Math.max(minimum, base - Math.max(0, lineCount - 1) * 4);
 }
@@ -414,7 +421,7 @@ export function buildFlyerPosterSvg(
   const header = flyer.header.trim() || DEFAULT_FLYER_HEADER;
   const headlineLines = wrapSvgText(flyer.headline || 'Titre de la conférence', 22).slice(0, 4);
   const speakersLines = wrapSvgText(flyer.speakers || 'Auteurs / conférenciers', 36).slice(0, 3);
-  const bodyLines = wrapSvgText(
+  const bodyLines = wrapFlyerParagraphs(
     flyer.body || 'Texte de présentation de la conférence, bénéfice pour la pratique et angle retenu.',
     44
   ).slice(0, 6);
