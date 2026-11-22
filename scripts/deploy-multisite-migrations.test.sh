@@ -51,7 +51,7 @@ done
 
 all_project_migrations="$(list_all_sql_migrations "$repo_root/server/db/migrations" | sed 's#.*/##')"
 project_count="$(printf '%s\n' "$all_project_migrations" | wc -l | tr -d ' ')"
-assert_equals "45" "$project_count" "the repository contains all 45 SQL migrations"
+assert_equals "46" "$project_count" "the repository contains all 46 SQL migrations"
 assert_equals "029_qualiopi_evidence_items.sql
 029_training_program_site_variant.sql" "$(printf '%s\n' "$all_project_migrations" | grep '^029_')" "duplicate 029 prefixes retain full filenames and lexical order"
 assert_equals "030_fix_site_variant_backfill.sql

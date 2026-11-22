@@ -28,9 +28,10 @@ function profileLabel(profile: VisitorProfile | null) {
 }
 
 function formatAvailability(session: TrainingProgram['sessions'][number], profile: VisitorProfile | null) {
+  if (!profile && !isSoireesVariant()) return null;
   const availability = getDisplaySeatAvailability(session, profile) ?? getSessionTotals(session);
   const count = availability.total > 1 ? 's' : '';
-  if (!profile || isSoireesVariant()) {
+  if (isSoireesVariant()) {
     return availability.available + '/' + availability.total + ' place' + count + ' disponible' + (availability.available > 1 ? 's' : '');
   }
   return availability.available + '/' + availability.total + ' place' + count + ' pour votre profil';
@@ -58,7 +59,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
         if (categoryFilter !== 'all' && program.category !== categoryFilter) return false;
         if (programFilter !== 'all' && program.id !== programFilter) return false;
         if (siteFilter !== 'all' && session.site !== siteFilter) return false;
-        return availabilityFilter !== 'available' || (getDisplaySeatAvailability(session, profile) ?? getSessionTotals(session)).available > 0;
+        return !profile || availabilityFilter !== 'available' || (getDisplaySeatAvailability(session, profile) ?? getSessionTotals(session)).available > 0;
       })
       .sort((a, b) => a.session.date.localeCompare(b.session.date) || a.session.startTime.localeCompare(b.session.startTime) || a.program.title.localeCompare(b.program.title, 'fr')),
     [allSessions, availabilityFilter, categoryFilter, profile, programFilter, siteFilter]
@@ -137,7 +138,12 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
               </label>
               <label className="grid gap-1 text-xs font-semibold text-[var(--tx-3)]">
                 Disponibilité
-                <select value={availabilityFilter} onChange={(event) => setAvailabilityFilter(event.target.value as 'all' | 'available')} className="select min-w-52 text-sm">
+                <select
+                  value={availabilityFilter}
+                  onChange={(event) => setAvailabilityFilter(event.target.value as 'all' | 'available')}
+                  disabled={!profile && !isSoireesVariant()}
+                  className="select min-w-52 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                >
                   <option value="all">Toutes les sessions</option>
                   <option value="available">Places disponibles</option>
                 </select>
@@ -187,9 +193,15 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                         <ProgramTags category={program.category} subcategories={program.subcategories} size="xs" className="mt-2" />
                         <p className="mt-2 inline-flex items-center gap-1 text-sm text-[var(--tx-3)]"><MapPin className="h-3.5 w-3.5" />{session.site}{session.room ? ' · ' + session.room : ''}</p>
                       </div>
-                      <div className="justify-self-start rounded-xl bg-[var(--accent-subtle)] px-3 py-2 text-sm font-semibold text-[var(--accent)] ring-1 ring-[var(--accent-border)] sm:justify-self-end">
-                        {formatAvailability(session, profile)}
-                      </div>
+                      {formatAvailability(session, profile) ? (
+                        <div className="justify-self-start rounded-xl bg-[var(--accent-subtle)] px-3 py-2 text-sm font-semibold text-[var(--accent)] ring-1 ring-[var(--accent-border)] sm:justify-self-end">
+                          {formatAvailability(session, profile)}
+                        </div>
+                      ) : (
+                        <div className="justify-self-start rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-semibold text-[var(--accent)] sm:justify-self-end">
+                          Choisissez votre profil pour voir les places
+                        </div>
+                      )}
                     </Link>
                   ))}
                 </div>
