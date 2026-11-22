@@ -194,7 +194,7 @@ export default function FormationDetailPage({
                       }}
                       className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] md:text-base"
                     >
-                      {isSoireesVariant() ? 'S’inscrire à cette conférence' : 'Déposer une demande d&apos;inscription'}
+                      {isSoireesVariant() ? 'S’inscrire à cette conférence' : "Déposer une demande d'inscription"}
                       <ArrowUpRight className="h-4 w-4" />
                     </button>
                   ) : hasProgrammableSessions && requiresVisitorProfile ? (
