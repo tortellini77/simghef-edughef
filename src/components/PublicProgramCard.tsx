@@ -83,9 +83,12 @@ export default function PublicProgramCard({ program }: PublicProgramCardProps) {
 
           <div className="rounded-xl border border-[var(--bd)] bg-[var(--card-bg)] px-3 py-3">
             {nextSession ? (
-              <div className={`flex items-center gap-2 font-semibold ${config.color}`}>
-                <Calendar className="h-3.5 w-3.5" />
-                {format(parseISO(nextSession.date), 'd MMMM yyyy', { locale: fr })}
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-[var(--tx-3)]">Prochaine session</p>
+                <div className={`mt-1 flex items-center gap-2 font-semibold ${config.color}`}>
+                  <Calendar className="h-3.5 w-3.5" />
+                  {format(parseISO(nextSession.date), 'd MMMM yyyy', { locale: fr })}
+                </div>
               </div>
             ) : (
               <div className="font-medium text-[var(--tx-3)]">Aucune session à venir</div>

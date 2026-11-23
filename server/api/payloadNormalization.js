@@ -51,6 +51,8 @@ export function createPayloadNormalizationHelpers(deps) {
       requesterSite: row.requester_site,
       managerEmail: row.manager_email ?? undefined,
       managerName: row.manager_name ?? undefined,
+      serviceHeadEmail: row.service_head_email ?? undefined,
+      poleHeadEmail: row.pole_head_email ?? undefined,
       headValidationConfirmed: row.head_validation_confirmed,
       participants,
       workflowStatus: row.workflow_status,

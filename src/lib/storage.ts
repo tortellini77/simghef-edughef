@@ -427,6 +427,8 @@ function normalizeRegistrationRecord(value: unknown): RegistrationRecord | null 
     requesterSite: asString(value.requesterSite),
     managerEmail: asString(value.managerEmail) || undefined,
     managerName: asString(value.managerName) || undefined,
+    serviceHeadEmail: asString(value.serviceHeadEmail) || undefined,
+    poleHeadEmail: asString(value.poleHeadEmail) || undefined,
     headValidationConfirmed: value.headValidationConfirmed === true,
     participants,
     workflowStatus,

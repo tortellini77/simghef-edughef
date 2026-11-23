@@ -2499,6 +2499,8 @@ function normalizeRegistration(value: unknown): RegistrationRecord {
     requesterSite: typeof candidate.requesterSite === 'string' ? candidate.requesterSite : '',
     managerEmail: typeof candidate.managerEmail === 'string' ? candidate.managerEmail : undefined,
     managerName: typeof candidate.managerName === 'string' ? candidate.managerName : undefined,
+    serviceHeadEmail: typeof candidate.serviceHeadEmail === 'string' ? candidate.serviceHeadEmail : undefined,
+    poleHeadEmail: typeof candidate.poleHeadEmail === 'string' ? candidate.poleHeadEmail : undefined,
     headValidationConfirmed: candidate.headValidationConfirmed === true,
     participants: Array.isArray(candidate.participants)
       ? candidate.participants

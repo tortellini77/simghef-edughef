@@ -32,6 +32,9 @@ export function prepareRegistration(input, { user, admin, program }) {
   }
   const medicalAcknowledgement = profile.organization === 'ghef' && profile.discipline === 'medical';
   if (medicalAcknowledgement && input.headValidationConfirmed !== true) throw reject(400, 'medical_acknowledgement_required');
+  if (medicalAcknowledgement && (![input.serviceHeadEmail, input.poleHeadEmail].every((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || '')))) {
+    throw reject(400, 'medical_head_emails_required');
+  }
   const requesterEmail = admin ? input.requesterEmail : user?.session?.email ?? input.requesterEmail;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requesterEmail || '')) throw reject(400, 'email_invalid');
   return {
@@ -42,6 +45,8 @@ export function prepareRegistration(input, { user, admin, program }) {
     requesterEmail, requesterPhone: input.requesterPhone || '', requesterService: input.requesterService || '',
     requesterSite: input.requesterSite || '', profile: { ...profile },
     managerName: input.managerName || '', managerEmail: input.managerEmail || '',
+    serviceHeadEmail: medicalAcknowledgement ? String(input.serviceHeadEmail || '').trim() : '',
+    poleHeadEmail: medicalAcknowledgement ? String(input.poleHeadEmail || '').trim() : '',
     headValidationConfirmed: medicalAcknowledgement && input.headValidationConfirmed === true,
     participants: participants.map(({ firstName, lastName, email, role, site, service }) => ({
       firstName: firstName.trim(), lastName: lastName.trim(), email: email || '', role: role || '', site: site || '', service: service || '',

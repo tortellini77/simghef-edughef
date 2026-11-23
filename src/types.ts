@@ -535,6 +535,8 @@ export interface RegistrationRecord {
   requesterSite: string;
   managerEmail?: string;
   managerName?: string;
+  serviceHeadEmail?: string;
+  poleHeadEmail?: string;
   headValidationConfirmed?: boolean;
   participants: RegistrationParticipant[];
   workflowStatus: WorkflowStatus;

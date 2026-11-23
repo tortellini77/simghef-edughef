@@ -177,7 +177,7 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-[var(--bd)] bg-[var(--bg-surface)]">
                   {sessions.map(({ program, session }) => (
-                    <Link key={session.id} to={getPublicCatalogDetailPath(program.slug)} className="group grid gap-4 border-b border-[var(--bd)] p-4 transition last:border-b-0 hover:bg-[var(--bg-raised)] sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center sm:p-5">
+                    <Link key={session.id} to={`${getPublicCatalogDetailPath(program.slug)}?register=1&session=${encodeURIComponent(session.id)}`} className="group grid gap-4 border-b border-[var(--bd)] p-4 transition last:border-b-0 hover:bg-[var(--bg-raised)] sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center sm:p-5">
                       <div className="flex items-center gap-3 text-sm text-[var(--tx-2)]">
                         <CalendarDays className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                         <div>

@@ -795,6 +795,15 @@ export function createServerBusinessHelpers(deps) {
 
     lines.push(`Statut actuel : ${statusLabel}`);
     lines.push(`Participants concernes : ${participantCount}`);
+    if (registration.profile?.isManager && Array.isArray(registration.participants)) {
+      const participantLabels = registration.participants
+        .filter((participant) => participant?.cancellationStatus !== 'approved')
+        .map((participant) => `${participant?.firstName || ''} ${participant?.lastName || ''}`.trim())
+        .filter(Boolean);
+      if (participantLabels.length > 0) {
+        lines.push(`Personnes inscrites : ${participantLabels.join(', ')}`);
+      }
+    }
 
     if (formationLink) {
       lines.push('');
@@ -2777,6 +2786,8 @@ export function createServerBusinessHelpers(deps) {
           requester_site,
           manager_email,
           manager_name,
+          service_head_email,
+          pole_head_email,
           head_validation_confirmed,
           participants,
           workflow_status,
@@ -2784,7 +2795,7 @@ export function createServerBusinessHelpers(deps) {
           cancellation_requested_at,
           cancellation_reason
         ) values (
-          $1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18, $19
+          $1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21
         )
         returning *
       `,
@@ -2802,6 +2813,8 @@ export function createServerBusinessHelpers(deps) {
         registration.requesterSite || '',
         registration.managerEmail || null,
         registration.managerName || null,
+        registration.serviceHeadEmail || null,
+        registration.poleHeadEmail || null,
         registration.headValidationConfirmed === true,
         JSON.stringify(registration.participants),
         registration.workflowStatus,

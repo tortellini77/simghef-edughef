@@ -250,6 +250,50 @@ export default function registerRegistrationRoutes(app, deps) {
     return queuedJob;
   }
 
+  async function queueMedicalHeadsNotificationMailJobs(queryable, registration) {
+    if (registration.profile?.organization !== 'ghef' || registration.profile?.discipline !== 'medical') {
+      return [];
+    }
+
+    const recipients = Array.from(
+      new Set([registration.serviceHeadEmail, registration.poleHeadEmail].map(normalizeEmailForComparison).filter(Boolean))
+    );
+    if (recipients.length === 0) {
+      return [];
+    }
+
+    const mailContext = await loadRegistrationMailContext(queryable, registration);
+    const participantLabels = (Array.isArray(registration.participants) ? registration.participants : [])
+      .filter((participant) => normalizeParticipantCancellationStatus(participant?.cancellationStatus) !== 'approved')
+      .map((participant) => getParticipantLabel(participant));
+    const bodyText = [
+      "Une demande d'inscription SIMGHEF a été déposée par un médecin GHEF.",
+      '',
+      `Formation : ${mailContext.programTitle}`,
+      `Session : ${mailContext.sessionDate || 'Date à préciser'}${mailContext.sessionSite ? ` · ${mailContext.sessionSite}` : ''}${mailContext.sessionRoom ? ` · ${mailContext.sessionRoom}` : ''}`,
+      `Demandeur : ${registration.requesterName || registration.requesterEmail}`,
+      `E-mail du demandeur : ${registration.requesterEmail}`,
+      `Participant concerné : ${participantLabels.join(', ') || registration.requesterName || 'Non renseigné'}`,
+      '',
+      'Ce message vous informe de la demande d’inscription enregistrée par le médecin.',
+    ].join('\n');
+
+    const jobs = await Promise.all(recipients.map((recipientEmail) => queueOutboundMailJob(queryable, {
+      jobKind: 'manual',
+      recipientEmail,
+      subject: `[SIMGHEF] Demande d’inscription médicale - ${mailContext.programTitle}`,
+      bodyText,
+      relatedProgramId: registration.programId,
+      relatedSessionId: registration.sessionId,
+      status: 'queued',
+      idempotencyKey: `registration_medical_heads:${registration.id}:${recipientEmail}`,
+      metadata: { kind: 'registration_medical_head_notification', registrationId: registration.id },
+    })));
+
+    if (jobs.length > 0 && queryable === pool) triggerOutboundMailProcessing();
+    return jobs;
+  }
+
   async function queueAdministrativeRegistrationNotification(
     queryable,
     registration,
@@ -816,6 +860,7 @@ export default function registerRegistrationRoutes(app, deps) {
         if (registration.workflowStatus === 'confirmed') {
           await queueRegistrationLifecycleMailJobs(client, registration, actor, getRequestPublicBaseUrl(req));
         }
+        await queueMedicalHeadsNotificationMailJobs(client, registration);
         await queueManagerApprovalMailJob(client, registration, getRequestPublicBaseUrl(req));
         if (registration.workflowStatus === 'pending_manager_approval') {
           await queueAdministrativeRegistrationNotification(client, registration, getRequestPublicBaseUrl(req), 'submitted');
