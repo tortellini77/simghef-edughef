@@ -2991,7 +2991,8 @@ export async function fetchTrainingPrograms(signal?: AbortSignal): Promise<Train
 
   try {
     const response = await fetch('/api/formations', {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+      cache: 'no-store',
       signal: request.signal,
     });
 

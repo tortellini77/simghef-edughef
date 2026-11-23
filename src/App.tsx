@@ -457,6 +457,30 @@ function App() {
   }, [isPortalVariant, refreshServerCatalog]);
 
   useEffect(() => {
+    if (isPortalVariant || location.pathname !== '/agenda' || programs.length > 0) {
+      return;
+    }
+
+    let cancelled = false;
+    let attempt = 0;
+    let timeoutId: number | undefined;
+    const retryCatalogLoad = () => {
+      void refreshServerCatalog().finally(() => {
+        attempt += 1;
+        if (!cancelled && attempt < 3) {
+          timeoutId = window.setTimeout(retryCatalogLoad, 1_200 * attempt);
+        }
+      });
+    };
+
+    timeoutId = window.setTimeout(retryCatalogLoad, 500);
+    return () => {
+      cancelled = true;
+      if (timeoutId) window.clearTimeout(timeoutId);
+    };
+  }, [isPortalVariant, location.pathname, programs.length, refreshServerCatalog]);
+
+  useEffect(() => {
     if (isPortalVariant) {
       setAdminAccessProfiles([]);
       setAdminAccounts([]);
