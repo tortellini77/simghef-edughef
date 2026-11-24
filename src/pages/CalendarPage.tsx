@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowUpRight, BookOpenText, CalendarDays, Clock3, ListFilter, MapPin, UsersRound } from 'lucide-react';
+import { ArrowUpRight, BookOpenText, CalendarDays, Clock3, ListFilter, Loader2, MapPin, UsersRound } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProgramTags from '../components/ProgramTags';
@@ -14,6 +14,7 @@ import { TrainingCategory, TrainingProgram, VisitorProfile } from '../types';
 interface CalendarPageProps {
   programs: TrainingProgram[];
   profile: VisitorProfile | null;
+  isCatalogLoading: boolean;
 }
 
 interface SessionEntry {
@@ -37,7 +38,7 @@ function formatAvailability(session: TrainingProgram['sessions'][number], profil
   return availability.available + '/' + availability.total + ' place' + count + ' pour votre profil';
 }
 
-export default function CalendarPage({ programs, profile }: CalendarPageProps) {
+export default function CalendarPage({ programs, profile, isCatalogLoading }: CalendarPageProps) {
   const siteConfig = getSiteVariantConfig();
   const [categoryFilter, setCategoryFilter] = useState<TrainingCategory | 'all'>('all');
   const [programFilter, setProgramFilter] = useState('all');
@@ -102,9 +103,9 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:w-[32rem]">
-              <AgendaStat label={siteConfig.catalogLabelPlural} value={programs.length} icon={<BookOpenText className="h-4 w-4" />} />
-              <AgendaStat label="Sessions" value={allSessions.length} icon={<CalendarDays className="h-4 w-4" />} />
-              <AgendaStat label="Visibles" value={visibleSessions.length} icon={<UsersRound className="h-4 w-4" />} />
+              <AgendaStat label={siteConfig.catalogLabelPlural} value={isCatalogLoading && programs.length === 0 ? '—' : programs.length} icon={<BookOpenText className="h-4 w-4" />} />
+              <AgendaStat label="Sessions" value={isCatalogLoading && programs.length === 0 ? '—' : allSessions.length} icon={<CalendarDays className="h-4 w-4" />} />
+              <AgendaStat label="Visibles" value={isCatalogLoading && programs.length === 0 ? '—' : visibleSessions.length} icon={<UsersRound className="h-4 w-4" />} />
             </div>
           </div>
 
@@ -154,6 +155,13 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
         </RevealOnScroll>
 
         <RevealOnScroll as="section" delay={50} className="mt-7">
+          {isCatalogLoading && programs.length === 0 ? (
+            <div role="status" aria-live="polite" className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-5 py-10 text-center">
+              <Loader2 className="mx-auto h-6 w-6 animate-spin text-[var(--accent)]" aria-hidden="true" />
+              <h2 className="mt-4 text-lg font-bold text-[var(--tx-1)]">Chargement de l’agenda</h2>
+              <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[var(--tx-2)]">Les sessions sont en cours de récupération. Elles apparaîtront automatiquement, sans actualiser la page.</p>
+            </div>
+          ) : <>
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-bold text-[var(--tx-1)]">Programme des formations</h2>
@@ -209,13 +217,14 @@ export default function CalendarPage({ programs, profile }: CalendarPageProps) {
             ))}
             {sessionsByMonth.length === 0 ? <div className="rounded-2xl border border-dashed border-[var(--bd)] bg-[var(--bg-surface)] px-5 py-12 text-center text-sm leading-6 text-[var(--tx-3)]">Aucune session ne correspond aux filtres choisis.</div> : null}
           </div>
+          </>}
         </RevealOnScroll>
       </div>
     </main>
   );
 }
 
-function AgendaStat({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
+function AgendaStat({ label, value, icon }: { label: string; value: number | string; icon: ReactNode }) {
   return (
     <div className="rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-3 shadow-sm">
       <div className="flex items-center gap-2 text-[var(--accent)]">{icon}<span className="text-xs font-semibold text-[var(--tx-3)]">{label}</span></div>

@@ -85,6 +85,7 @@ function LegacyCatalogDetailRedirect() {
 
 interface AppRoutesProps {
   programs: TrainingProgram[];
+  isCatalogLoading: boolean;
   registrations: RegistrationRecord[];
   checkIns: CheckInRecord[];
   documentDeliveryLogs: DocumentDeliveryLog[];
@@ -132,6 +133,7 @@ interface AppRoutesProps {
 
 export default function AppRoutes({
   programs,
+  isCatalogLoading,
   registrations,
   checkIns,
   documentDeliveryLogs,
@@ -206,7 +208,7 @@ export default function AppRoutes({
           }
         />
         <Route path="/mentions-legales" element={<LegalNoticePage templates={templates} />} />
-        <Route path="/agenda" element={<CalendarPage programs={publicPrograms} profile={profile} />} />
+        <Route path="/agenda" element={<CalendarPage programs={publicPrograms} profile={profile} isCatalogLoading={isCatalogLoading} />} />
         <Route
           path="/evenements"
           element={templates.siteEvent.isVisible === false ? <Navigate to="/" replace /> : <EventsPage templates={templates} />}
