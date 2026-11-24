@@ -21,7 +21,6 @@ export default function CheckInPage({ programs, templates }: CheckInPageProps) {
   const siteConfig = getSiteVariantConfig();
   const isSoireesSite = siteConfig.variant === 'conferences';
   const sessionContextLabel = isSoireesSite ? 'conférence' : 'formation';
-  const sessionContextPlural = isSoireesSite ? 'conférences' : 'formations';
   const journeyLabel = isSoireesSite ? 'parcours de conférence' : 'parcours de formation';
   const welcomeLogoAlt = templates.siteMedia.checkInWelcomeLogoAlt.trim() || `Logo du ${journeyLabel}`;
   const { theme, toggleTheme } = useTheme();
@@ -193,25 +192,9 @@ export default function CheckInPage({ programs, templates }: CheckInPageProps) {
 
               <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <h1 className="max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">
-                  Bienvenue. Votre espace {sessionContextLabel} sera disponible dès l&apos;ouverture d&apos;une session.
+                  Bienvenue dans votre espace {sessionContextLabel}.
                 </h1>
                 <CheckInWelcomeBrand logoUrl={welcomeLogoUrl} logoAlt={welcomeLogoAlt} />
-              </div>
-              <p className="mt-5 max-w-3xl text-base leading-8 hero-body-text sm:text-lg">
-                Lorsqu&apos;une {sessionContextLabel} est programmée, cette page permet d&apos;accéder
-                simplement à l&apos;émargement, aux documents et aux questionnaires prévus dans votre parcours.
-              </p>
-
-              <div className="mt-8 space-y-3 text-sm text-white/85 sm:text-base">
-                <JourneyBullet icon={<CalendarDays className="h-4 w-4" />}>
-                  Les sessions affichées sont limitées aux {sessionContextPlural} ouvertes le jour même.
-                </JourneyBullet>
-                <JourneyBullet icon={<BadgeCheck className="h-4 w-4" />}>
-                  Le parcours reste volontairement simple pour vous guider pas à pas.
-                </JourneyBullet>
-                <JourneyBullet icon={<ShieldCheck className="h-4 w-4" />}>
-                  L&apos;équipe d&apos;accueil peut vous accompagner si vous êtes attendu sur une session.
-                </JourneyBullet>
               </div>
             </div>
 
