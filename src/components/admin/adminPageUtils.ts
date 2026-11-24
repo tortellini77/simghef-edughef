@@ -37,6 +37,8 @@ import {
   QuestionnaireStage,
   RegistrationRecord,
   TrainingProgram,
+  TrainingDetailSectionKey,
+  DEFAULT_TRAINING_DETAIL_SECTION_ORDER,
   TrainingProgramJourneyStep,
   TrainingSession,
   TrainerAttendanceRecord,
@@ -56,6 +58,14 @@ export const DOCUMENT_FAMILY_OPTIONS: Array<{ value: DocumentFamily; label: stri
   { value: 'pedagogical', label: DOCUMENT_FAMILY_LABELS.pedagogical },
   { value: 'administrative', label: DOCUMENT_FAMILY_LABELS.administrative },
 ];
+
+export function normalizeDetailSectionOrder(value: readonly TrainingDetailSectionKey[] | undefined): TrainingDetailSectionKey[] {
+  const selected = new Set(value ?? []);
+  return [
+    ...DEFAULT_TRAINING_DETAIL_SECTION_ORDER.filter((key) => selected.has(key)),
+    ...DEFAULT_TRAINING_DETAIL_SECTION_ORDER.filter((key) => !selected.has(key)),
+  ];
+}
 
 export const DOCUMENT_SUBCATEGORY_OPTIONS: Record<
   DocumentFamily,
@@ -516,6 +526,7 @@ export function createInitialProgramForm(): ProgramFormState {
       ? "Auto-positionnement rapide en ouverture ou clôture\nQuestionnaire de satisfaction\nRepérage des messages clés transférables dans la pratique"
       : '',
     prerequisites: isSoireesSite ? "Exercice professionnel en lien avec la thématique\nAucun prérequis technique spécifique sauf mention contraire" : '',
+    detailSectionOrder: [...DEFAULT_TRAINING_DETAIL_SECTION_ORDER],
     pricingNote: isSoireesSite ? 'Conférence pouvant être proposée à titre gracieux ou selon modalités précisées par l’organisateur.' : '',
     documentAssignments: [],
     checkInJourneySteps: createDefaultCheckInJourneySteps(),
@@ -622,6 +633,7 @@ export function buildProgramForm(program: TrainingProgram): ProgramFormState {
     methodsAndTools: joinNormalizedLines(program.methodsAndTools),
     evaluationMethods: joinNormalizedLines(program.evaluationMethods),
     prerequisites: joinNormalizedLines(program.prerequisites),
+    detailSectionOrder: normalizeDetailSectionOrder(program.detailSectionOrder),
     pricingNote: program.pricingNote,
     documentAssignments: program.documentAssignments.map((assignment) => ({
       documentId: assignment.documentId,
@@ -900,6 +912,7 @@ export function buildProgramFromForm(programForm: ProgramFormState): TrainingPro
     methodsAndTools: splitLines(programForm.methodsAndTools),
     evaluationMethods: splitLines(programForm.evaluationMethods),
     prerequisites: splitLines(programForm.prerequisites),
+    detailSectionOrder: normalizeDetailSectionOrder(programForm.detailSectionOrder),
     pricingNote: programForm.pricingNote,
     documentAssignments: programForm.documentAssignments.map((assignment) => ({
       documentId: assignment.documentId,

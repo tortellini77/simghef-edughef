@@ -235,6 +235,7 @@ function normalizeProgramRow(row, sessions = []) {
     methodsAndTools: row.methods_and_tools,
     evaluationMethods: row.evaluation_methods,
     prerequisites: row.prerequisites,
+    detailSectionOrder: Array.isArray(row.detail_section_order) ? row.detail_section_order : [],
     duration: row.duration,
     pricingNote: row.pricing_note,
     price: row.price,

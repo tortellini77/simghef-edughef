@@ -2444,11 +2444,12 @@ export function createServerBusinessHelpers(deps) {
           check_in_journey_config,
           scenario_sources,
           questionnaire_overrides,
-          questionnaire_mail_settings
+          questionnaire_mail_settings,
+          detail_section_order
         ) values (
           $1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[],
           $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25::text[], $26::text[], $27::text[], $28, $29,
-          $30, $31, $32::text[], $33::jsonb, $34::jsonb, $35::jsonb, $36::jsonb, $37::jsonb
+          $30, $31, $32::text[], $33::jsonb, $34::jsonb, $35::jsonb, $36::jsonb, $37::jsonb, $38::jsonb
         )
         on conflict (id) do update
         set
@@ -2465,6 +2466,7 @@ export function createServerBusinessHelpers(deps) {
           methods_and_tools = excluded.methods_and_tools,
           evaluation_methods = excluded.evaluation_methods,
           prerequisites = excluded.prerequisites,
+          detail_section_order = excluded.detail_section_order,
           duration = excluded.duration,
           pricing_note = excluded.pricing_note,
           price = excluded.price,
@@ -2536,6 +2538,7 @@ export function createServerBusinessHelpers(deps) {
                 postTestCorrectionDeliveryTiming: 'after_completion',
               }
         ),
+        JSON.stringify(Array.isArray(payload.detailSectionOrder) ? payload.detailSectionOrder : []),
       ]
     );
 

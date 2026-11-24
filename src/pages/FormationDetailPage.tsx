@@ -25,7 +25,15 @@ import {
   getRegistrationProfileForSite,
   isVisitorProfileRequiredForSite,
 } from '../lib/siteVariantTraining';
-import { AdminSession, RegistrationRecord, TrainingProgram, UserSession, VisitorProfile } from '../types';
+import {
+  AdminSession,
+  DEFAULT_TRAINING_DETAIL_SECTION_ORDER,
+  RegistrationRecord,
+  TrainingDetailSectionKey,
+  TrainingProgram,
+  UserSession,
+  VisitorProfile,
+} from '../types';
 
 interface FormationDetailPageProps {
   programs: TrainingProgram[];
@@ -82,6 +90,29 @@ export default function FormationDetailPage({
   const trainers = toStringList(program?.trainers);
   const primarySessionCanRegister = Boolean((!requiresVisitorProfile || profile) && primarySession && seat && seat.available > 0);
   const profileGuidance = getProfileGuidance(profile, requiresVisitorProfile, isSoireesSite);
+  const detailSections: Array<{
+    key: TrainingDetailSectionKey;
+    id?: string;
+    tone: 'blue' | 'cyan' | 'emerald' | 'slate';
+    icon: ReactNode;
+    title: string;
+    items: string[];
+  }> = program
+    ? [
+        { key: 'objectives', id: 'objectifs-pedagogiques', tone: 'blue', icon: <CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />, title: 'Objectifs pédagogiques', items: program.objectives },
+        { key: 'content', id: 'programme-formation', tone: 'cyan', icon: <BookOpen className="h-5 w-5 text-[var(--accent)]" />, title: 'Programme', items: program.content },
+        { key: 'methodsAndTools', tone: 'emerald', icon: <Wrench className="h-5 w-5 text-[var(--accent)]" />, title: 'Méthodes pédagogiques et moyens mobilisés', items: program.methodsAndTools },
+        { key: 'evaluationMethods', tone: 'slate', icon: <CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />, title: "Modalités d'évaluation", items: program.evaluationMethods },
+        { key: 'publicTarget', tone: 'blue', icon: <Users className="h-5 w-5 text-[var(--accent)]" />, title: 'Publics visés', items: program.publicTarget },
+        { key: 'prerequisites', tone: 'slate', icon: <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />, title: 'Prérequis', items: program.prerequisites },
+      ]
+    : [];
+  const detailSectionsByKey = new Map(detailSections.map((section) => [section.key, section]));
+  const seenDetailSectionKeys = new Set<TrainingDetailSectionKey>();
+  const orderedDetailSections = [...(program?.detailSectionOrder ?? []), ...DEFAULT_TRAINING_DETAIL_SECTION_ORDER]
+    .filter((key) => !seenDetailSectionKeys.has(key) && Boolean(seenDetailSectionKeys.add(key)))
+    .map((key) => detailSectionsByKey.get(key))
+    .filter((section): section is (typeof detailSections)[number] => Boolean(section));
   const quickLinks = [
     { href: '#objectifs-pedagogiques', label: 'Objectifs' },
     { href: '#programme-formation', label: 'Programme' },
@@ -328,56 +359,11 @@ export default function FormationDetailPage({
 
             <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="space-y-6">
-                <RevealOnScroll delay={20}>
-                  <DetailSection
-                    id="objectifs-pedagogiques"
-                    tone="blue"
-                    icon={<CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Objectifs pédagogiques"
-                    items={program.objectives}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={50}>
-                  <DetailSection
-                    id="programme-formation"
-                    tone="cyan"
-                    icon={<BookOpen className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Programme"
-                    items={program.content}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={80}>
-                  <DetailSection
-                    tone="emerald"
-                    icon={<Wrench className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Méthodes pédagogiques et moyens mobilisés"
-                    items={program.methodsAndTools}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={110}>
-                  <DetailSection
-                    tone="slate"
-                    icon={<CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Modalités d'évaluation"
-                    items={program.evaluationMethods}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={140}>
-                  <DetailSection
-                    tone="blue"
-                    icon={<Users className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Publics visés"
-                    items={program.publicTarget}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={170}>
-                  <DetailSection
-                    tone="slate"
-                    icon={<ShieldCheck className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Prérequis"
-                    items={program.prerequisites}
-                  />
-                </RevealOnScroll>
+                {orderedDetailSections.map((section, index) => (
+                  <RevealOnScroll key={section.key} delay={20 + index * 30}>
+                    <DetailSection {...section} />
+                  </RevealOnScroll>
+                ))}
               </div>
 
               <aside className="space-y-6 lg:sticky lg:top-32 lg:self-start">

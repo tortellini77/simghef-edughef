@@ -585,6 +585,11 @@ export function createPayloadNormalizationHelpers(deps) {
 
     const sessions = normalizedSessions.filter((session) => session !== null);
 
+    const detailSectionKeys = new Set(['objectives', 'content', 'methodsAndTools', 'evaluationMethods', 'publicTarget', 'prerequisites']);
+    const detailSectionOrder = Array.isArray(value.detailSectionOrder)
+      ? [...new Set(value.detailSectionOrder.filter((item) => detailSectionKeys.has(item)))]
+      : [];
+
     return {
       id,
       slug,
@@ -601,6 +606,7 @@ export function createPayloadNormalizationHelpers(deps) {
       methodsAndTools: normalizeStringList(value.methodsAndTools),
       evaluationMethods: normalizeStringList(value.evaluationMethods),
       prerequisites: normalizeStringList(value.prerequisites),
+      detailSectionOrder,
       duration: typeof value.duration === 'string' ? value.duration : '',
       pricingNote: typeof value.pricingNote === 'string' ? value.pricingNote : '',
       price: asTrimmedString(value.price) || null,

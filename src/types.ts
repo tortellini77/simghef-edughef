@@ -282,6 +282,19 @@ export interface TrainingSession {
   trainers?: Array<{ id: string; fullName: string; email: string }>;
 }
 
+export const TRAINING_DETAIL_SECTION_KEYS = [
+  'objectives',
+  'content',
+  'methodsAndTools',
+  'evaluationMethods',
+  'publicTarget',
+  'prerequisites',
+] as const;
+
+export type TrainingDetailSectionKey = (typeof TRAINING_DETAIL_SECTION_KEYS)[number];
+
+export const DEFAULT_TRAINING_DETAIL_SECTION_ORDER: TrainingDetailSectionKey[] = [...TRAINING_DETAIL_SECTION_KEYS];
+
 export interface TrainingProgram {
   id: string;
   slug: string;
@@ -297,6 +310,7 @@ export interface TrainingProgram {
   methodsAndTools: string[];
   evaluationMethods: string[];
   prerequisites: string[];
+  detailSectionOrder?: TrainingDetailSectionKey[];
   duration: string;
   pricingNote: string;
   price?: string;

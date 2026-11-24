@@ -14,6 +14,7 @@ import {
   ProgramScenarioSource,
   TrainingProgramJourneyStep,
   TrainingCategory,
+  TrainingDetailSectionKey,
   TrainingSubcategory,
   VisitorProfile,
 } from '../../types';
@@ -69,6 +70,7 @@ export interface ProgramFormState {
   methodsAndTools: string;
   evaluationMethods: string;
   prerequisites: string;
+  detailSectionOrder: TrainingDetailSectionKey[];
   pricingNote: string;
   documentAssignments: ProgramDocumentAssignment[];
   checkInJourneySteps: TrainingProgramJourneyStep[];
