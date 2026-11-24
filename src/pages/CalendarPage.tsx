@@ -154,7 +154,7 @@ export default function CalendarPage({ programs, profile, isCatalogLoading }: Ca
           </div>
         </RevealOnScroll>
 
-        <RevealOnScroll as="section" delay={50} className="mt-7">
+        <section className="mt-7">
           {isCatalogLoading && programs.length === 0 ? (
             <div role="status" aria-live="polite" className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-5 py-10 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-[var(--accent)]" aria-hidden="true" />
@@ -218,7 +218,7 @@ export default function CalendarPage({ programs, profile, isCatalogLoading }: Ca
             {sessionsByMonth.length === 0 ? <div className="rounded-2xl border border-dashed border-[var(--bd)] bg-[var(--bg-surface)] px-5 py-12 text-center text-sm leading-6 text-[var(--tx-3)]">Aucune session ne correspond aux filtres choisis.</div> : null}
           </div>
           </>}
-        </RevealOnScroll>
+        </section>
       </div>
     </main>
   );
