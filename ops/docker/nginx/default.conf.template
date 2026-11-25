@@ -45,6 +45,9 @@ server {
   index index.html;
 
   location /api/ {
+    # A program hero image is sent with its form as a data URL (max. 1.5 MiB
+    # before base64 encoding), which is larger than nginx's 1 MiB default.
+    client_max_body_size 4m;
     if ($simghef_ingress_ok = 0) { return 403; }
     if ($simghef_https = 0) { return 400; }
     if ($simghef_host_ok = 0) { return 421; }

@@ -3111,6 +3111,13 @@ export async function saveServerTrainingProgram(
 
     const payload = (await response.json().catch(() => null)) as TrainingProgramApiResponse | null;
 
+    if (response.status === 413) {
+      return {
+        ok: false,
+        message: "L'image rend la fiche trop volumineuse pour l'envoi. Utilisez un PNG ou JPG de moins de 1,5 Mo.",
+      };
+    }
+
     if (!response.ok || !payload?.ok || !payload.program) {
       return {
         ok: false,
