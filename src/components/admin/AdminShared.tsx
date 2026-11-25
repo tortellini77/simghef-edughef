@@ -1,5 +1,5 @@
 import { ComponentType, ReactNode, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, Plus, Trash2, Upload } from 'lucide-react';
 import { SiteTextHighlight, SiteTextHighlightTone } from '../../types';
 import {
   renderHighlightedText,
@@ -452,6 +452,7 @@ export function MultiEntryField({
   reorderable?: boolean;
 }) {
   const [draft, setDraft] = useState('');
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const items = splitMultiLineValue(value);
 
   const pushDraft = () => {
@@ -467,49 +468,48 @@ export function MultiEntryField({
     onChange(joinMultiLineValue(items.filter((_, index) => index !== indexToRemove)));
   };
 
-  const moveItem = (index: number, direction: -1 | 1) => {
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= items.length) {
+  const moveItem = (sourceIndex: number, targetIndex: number) => {
+    if (sourceIndex === targetIndex || sourceIndex < 0 || targetIndex < 0 || sourceIndex >= items.length || targetIndex >= items.length) {
       return;
     }
     const nextItems = [...items];
-    [nextItems[index], nextItems[targetIndex]] = [nextItems[targetIndex], nextItems[index]];
+    const [movedItem] = nextItems.splice(sourceIndex, 1);
+    nextItems.splice(targetIndex, 0, movedItem);
     onChange(joinMultiLineValue(nextItems));
   };
 
   return (
     <div className="space-y-3">
       <label className="label">{label}</label>
+      {reorderable ? <p className="text-sm leading-6 text-[var(--tx-3)]">Glissez une ligne pour modifier son ordre.</p> : null}
       {items.length > 0 ? (
         <div className="space-y-2">
           {items.map((item, index) => (
             <div
               key={`${label}-${index}-${item}`}
-              className="flex items-start gap-3 rounded-lg bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--tx-2)]"
+              draggable={reorderable}
+              onDragStart={(event) => {
+                if (!reorderable) return;
+                event.dataTransfer.effectAllowed = 'move';
+                setDraggedIndex(index);
+              }}
+              onDragOver={(event) => {
+                if (!reorderable || draggedIndex === null) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (reorderable && draggedIndex !== null) moveItem(draggedIndex, index);
+                setDraggedIndex(null);
+              }}
+              onDragEnd={() => setDraggedIndex(null)}
+              className={`flex items-start gap-3 rounded-lg bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--tx-2)] ${
+                reorderable ? 'cursor-grab active:cursor-grabbing' : ''
+              } ${draggedIndex === index ? 'opacity-45' : ''}`}
             >
+              {reorderable ? <GripVertical className="mt-1 h-4 w-4 shrink-0 text-[var(--tx-4)]" aria-hidden="true" /> : null}
               <span className="mt-0.5 flex-1 text-sm leading-6 text-[var(--tx-2)]">{item}</span>
-              {reorderable ? (
-                <span className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => moveItem(index, -1)}
-                    disabled={index === 0}
-                    className="rounded-lg p-1 text-[var(--tx-4)] transition hover:bg-[var(--bg-input)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35"
-                    aria-label={`Remonter ${item}`}
-                  >
-                    <ChevronUp className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveItem(index, 1)}
-                    disabled={index === items.length - 1}
-                    className="rounded-lg p-1 text-[var(--tx-4)] transition hover:bg-[var(--bg-input)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35"
-                    aria-label={`Descendre ${item}`}
-                  >
-                    <ChevronDown className="h-4 w-4" />
-                  </button>
-                </span>
-              ) : null}
               <button
                 type="button"
                 onClick={() => removeItem(index)}
