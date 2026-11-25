@@ -28,6 +28,7 @@ export interface SessionFormState {
   site: string;
   room: string;
   mealIncluded: boolean | null;
+  capacityMode: 'by_profile' | 'standard_13_split' | 'top_13_shared';
   ghefMedicalTotal: string;
   ghefMedicalAvailable: string;
   ghefParamedicalTotal: string;

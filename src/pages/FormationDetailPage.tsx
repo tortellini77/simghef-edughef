@@ -479,7 +479,19 @@ export default function FormationDetailPage({
                             </div>
 
                             <div className="mt-4 grid gap-2">
-                              {Object.entries(session.seats).map(([category, availability]) => (
+                              {(session.seats.capacityMode === 'top_13_shared'
+                                ? [['Tous professionnels', session.seats.ghef_medical] as const]
+                                : session.seats.capacityMode === 'standard_13_split'
+                                  ? [
+                                      ['Professionnels médicaux · GHEF et hors GHEF', session.seats.ghef_medical] as const,
+                                      ['Professionnels paramédicaux · GHEF et hors GHEF', session.seats.ghef_paramedical] as const,
+                                    ]
+                                  : [
+                                      ['ghef_medical', session.seats.ghef_medical] as const,
+                                      ['ghef_paramedical', session.seats.ghef_paramedical] as const,
+                                      ['external_medical', session.seats.external_medical] as const,
+                                      ['external_paramedical', session.seats.external_paramedical] as const,
+                                    ]).map(([category, availability]) => (
                                 <div
                                   key={`${session.id}-${category}`}
                                   className="flex items-center justify-between rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm"

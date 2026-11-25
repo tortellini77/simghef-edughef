@@ -40,6 +40,7 @@ import {
   QualiopiScope,
   QUESTIONNAIRE_STAGE_LABELS,
   TrainingCategory,
+  SessionCapacityMode,
   TrainingProgram,
   TrainingSubcategory,
   TRAINING_CATEGORY_LABELS,
@@ -2497,6 +2498,58 @@ export default function AdminProgramsSection({
   const programStageDayLabel = isSoireesSite ? 'pendant la conférence' : 'le jour J';
   const programStageAfterLabel = isSoireesSite ? 'après la conférence' : 'après la formation';
   const [selectedFlyerDocumentId, setSelectedFlyerDocumentId] = useState('');
+
+  const applySessionCapacityMode = (sessionId: string, capacityMode: SessionCapacityMode) => {
+    setProgramForm((current) => ({
+      ...current,
+      sessions: current.sessions.map((session) => {
+        if (session.id !== sessionId) return session;
+        if (capacityMode === 'by_profile') return { ...session, capacityMode };
+
+        const medicalQuota = capacityMode === 'top_13_shared' ? '13' : '4';
+        const paramedicalQuota = capacityMode === 'top_13_shared' ? '13' : '9';
+        return {
+          ...session,
+          capacityMode,
+          ghefMedicalTotal: medicalQuota,
+          ghefMedicalAvailable: medicalQuota,
+          externalMedicalTotal: medicalQuota,
+          externalMedicalAvailable: medicalQuota,
+          ghefParamedicalTotal: paramedicalQuota,
+          ghefParamedicalAvailable: paramedicalQuota,
+          externalParamedicalTotal: paramedicalQuota,
+          externalParamedicalAvailable: paramedicalQuota,
+        };
+      }),
+    }));
+  };
+
+  const updateSharedSeatQuota = (
+    sessionId: string,
+    discipline: 'medical' | 'paramedical' | 'all',
+    availability: 'total' | 'available',
+    value: string
+  ) => {
+    setProgramForm((current) => ({
+      ...current,
+      sessions: current.sessions.map((session) => {
+        if (session.id !== sessionId) return session;
+        const suffix = availability === 'total' ? 'Total' : 'Available';
+        const updates: Partial<SessionFormState> =
+          discipline === 'all'
+            ? {
+                [`ghefMedical${suffix}`]: value,
+                [`ghefParamedical${suffix}`]: value,
+                [`externalMedical${suffix}`]: value,
+                [`externalParamedical${suffix}`]: value,
+              }
+            : discipline === 'medical'
+              ? { [`ghefMedical${suffix}`]: value, [`externalMedical${suffix}`]: value }
+              : { [`ghefParamedical${suffix}`]: value, [`externalParamedical${suffix}`]: value };
+        return { ...session, ...updates };
+      }),
+    }));
+  };
   const flyerDocuments = useMemo(
     () => templatesDraft.documents.filter((document) => document.subcategory === 'flyer'),
     [templatesDraft.documents]
@@ -3840,36 +3893,59 @@ export default function AdminProgramsSection({
                       <p className="mt-2 text-xs text-[var(--tx-3)]">Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs formateurs. Seuls les comptes ayant le rôle Formateur apparaissent ici.</p>
                     </div>
 
-                    <div className="mt-4 grid gap-4 xl:grid-cols-2">
-                      <SeatFields
-                        title="Places GHEF medical"
-                        total={session.ghefMedicalTotal}
-                        available={session.ghefMedicalAvailable}
-                        onTotalChange={(value) => updateSessionForm(session.id, 'ghefMedicalTotal', value)}
-                        onAvailableChange={(value) => updateSessionForm(session.id, 'ghefMedicalAvailable', value)}
+                    <div className="mt-5 rounded-[1.3rem] border border-[var(--bd)] bg-[var(--card-bg)] p-4">
+                      <SelectField
+                        label="Modèle de capacité"
+                        value={session.capacityMode}
+                        onChange={(value) => applySessionCapacityMode(session.id, value as SessionCapacityMode)}
+                        options={[
+                          { value: 'standard_13_split', label: 'Standard · 13 places : 4 médicales + 9 paramédicales (GHEF et hors GHEF confondus)' },
+                          { value: 'top_13_shared', label: 'TOP · 13 places tous professionnels confondus' },
+                          { value: 'by_profile', label: 'Répartition personnalisée par profil' },
+                        ]}
                       />
-                      <SeatFields
-                        title="Places GHEF paramedical"
-                        total={session.ghefParamedicalTotal}
-                        available={session.ghefParamedicalAvailable}
-                        onTotalChange={(value) => updateSessionForm(session.id, 'ghefParamedicalTotal', value)}
-                        onAvailableChange={(value) => updateSessionForm(session.id, 'ghefParamedicalAvailable', value)}
-                      />
-                      <SeatFields
-                        title="Places hors GHEF medical"
-                        total={session.externalMedicalTotal}
-                        available={session.externalMedicalAvailable}
-                        onTotalChange={(value) => updateSessionForm(session.id, 'externalMedicalTotal', value)}
-                        onAvailableChange={(value) => updateSessionForm(session.id, 'externalMedicalAvailable', value)}
-                      />
-                      <SeatFields
-                        title="Places hors GHEF paramedical"
-                        total={session.externalParamedicalTotal}
-                        available={session.externalParamedicalAvailable}
-                        onTotalChange={(value) => updateSessionForm(session.id, 'externalParamedicalTotal', value)}
-                        onAvailableChange={(value) => updateSessionForm(session.id, 'externalParamedicalAvailable', value)}
-                      />
+                      {session.capacityMode !== 'by_profile' && (
+                        <p className="mt-3 text-sm leading-6 text-[var(--tx-3)]">
+                          Le quota est commun : une inscription GHEF ou hors GHEF réduit la même disponibilité. Choisissez ce modèle avant les inscriptions ; son application réinitialise les disponibilités du modèle.
+                        </p>
+                      )}
                     </div>
+
+                    {session.capacityMode === 'top_13_shared' ? (
+                      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                        <SeatFields
+                          title="Quota commun à tous les professionnels"
+                          total={session.ghefMedicalTotal}
+                          available={session.ghefMedicalAvailable}
+                          onTotalChange={(value) => updateSharedSeatQuota(session.id, 'all', 'total', value)}
+                          onAvailableChange={(value) => updateSharedSeatQuota(session.id, 'all', 'available', value)}
+                        />
+                      </div>
+                    ) : session.capacityMode === 'standard_13_split' ? (
+                      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                        <SeatFields
+                          title="Quota médical partagé · GHEF + hors GHEF"
+                          total={session.ghefMedicalTotal}
+                          available={session.ghefMedicalAvailable}
+                          onTotalChange={(value) => updateSharedSeatQuota(session.id, 'medical', 'total', value)}
+                          onAvailableChange={(value) => updateSharedSeatQuota(session.id, 'medical', 'available', value)}
+                        />
+                        <SeatFields
+                          title="Quota paramédical partagé · GHEF + hors GHEF"
+                          total={session.ghefParamedicalTotal}
+                          available={session.ghefParamedicalAvailable}
+                          onTotalChange={(value) => updateSharedSeatQuota(session.id, 'paramedical', 'total', value)}
+                          onAvailableChange={(value) => updateSharedSeatQuota(session.id, 'paramedical', 'available', value)}
+                        />
+                      </div>
+                    ) : (
+                      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                        <SeatFields title="Places GHEF médical" total={session.ghefMedicalTotal} available={session.ghefMedicalAvailable} onTotalChange={(value) => updateSessionForm(session.id, 'ghefMedicalTotal', value)} onAvailableChange={(value) => updateSessionForm(session.id, 'ghefMedicalAvailable', value)} />
+                        <SeatFields title="Places GHEF paramédical" total={session.ghefParamedicalTotal} available={session.ghefParamedicalAvailable} onTotalChange={(value) => updateSessionForm(session.id, 'ghefParamedicalTotal', value)} onAvailableChange={(value) => updateSessionForm(session.id, 'ghefParamedicalAvailable', value)} />
+                        <SeatFields title="Places hors GHEF médical" total={session.externalMedicalTotal} available={session.externalMedicalAvailable} onTotalChange={(value) => updateSessionForm(session.id, 'externalMedicalTotal', value)} onAvailableChange={(value) => updateSessionForm(session.id, 'externalMedicalAvailable', value)} />
+                        <SeatFields title="Places hors GHEF paramédical" total={session.externalParamedicalTotal} available={session.externalParamedicalAvailable} onTotalChange={(value) => updateSessionForm(session.id, 'externalParamedicalTotal', value)} onAvailableChange={(value) => updateSessionForm(session.id, 'externalParamedicalAvailable', value)} />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

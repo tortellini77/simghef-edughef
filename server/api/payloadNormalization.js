@@ -246,6 +246,10 @@ export function createPayloadNormalizationHelpers(deps) {
     const candidate = value && typeof value === 'object' ? value : {};
 
     return {
+      capacityMode:
+        candidate.capacityMode === 'standard_13_split' || candidate.capacityMode === 'top_13_shared'
+          ? candidate.capacityMode
+          : 'by_profile',
       ghef_medical: normalizeSeatAvailability(candidate.ghef_medical),
       ghef_paramedical: normalizeSeatAvailability(candidate.ghef_paramedical),
       external_medical: normalizeSeatAvailability(candidate.external_medical),

@@ -2735,7 +2735,19 @@ export function createServerBusinessHelpers(deps) {
     }
 
     const seats = sessionResult.rows[0].seats ?? {};
-    const seat = seats[category];
+    const capacityMode =
+      seats.capacityMode === 'standard_13_split' || seats.capacityMode === 'top_13_shared'
+        ? seats.capacityMode
+        : 'by_profile';
+    const sharedCategories =
+      capacityMode === 'top_13_shared'
+        ? ['ghef_medical', 'ghef_paramedical', 'external_medical', 'external_paramedical']
+        : capacityMode === 'standard_13_split'
+          ? category.endsWith('_medical')
+            ? ['ghef_medical', 'external_medical']
+            : ['ghef_paramedical', 'external_paramedical']
+          : [category];
+    const seat = seats[sharedCategories[0]];
 
     if (!seat) {
       const error = new Error('seat_category_not_found');
@@ -2753,14 +2765,16 @@ export function createServerBusinessHelpers(deps) {
       throw error;
     }
 
-    const nextSeats = {
-      ...seats,
-      [category]: {
-        ...seat,
-        total,
-        available: Math.min(total, nextAvailable),
-      },
-    };
+    const nextSeats = sharedCategories.reduce(
+      (next, targetCategory) => ({
+        ...next,
+        [targetCategory]: {
+          ...next[targetCategory],
+          available: Math.min(total, nextAvailable),
+        },
+      }),
+      { ...seats }
+    );
 
     await client.query(
       `

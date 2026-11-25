@@ -502,6 +502,10 @@ function normalizeSeatMatrix(value: unknown, fallback: TrainingSession['seats'])
   const seats = isObjectRecord(value) ? value : {};
 
   return {
+    capacityMode:
+      seats.capacityMode === 'standard_13_split' || seats.capacityMode === 'top_13_shared'
+        ? seats.capacityMode
+        : 'by_profile',
     ghef_medical: normalizeSeatAvailability(seats.ghef_medical, fallback.ghef_medical),
     ghef_paramedical: normalizeSeatAvailability(seats.ghef_paramedical, fallback.ghef_paramedical),
     external_medical: normalizeSeatAvailability(seats.external_medical, fallback.external_medical),
@@ -2168,6 +2172,15 @@ export function getSeatForProfile(
   if (!category) {
     return null;
   }
+
+  if (session.seats.capacityMode === 'top_13_shared') {
+    return session.seats.ghef_medical;
+  }
+
+  if (session.seats.capacityMode === 'standard_13_split') {
+    return profile?.discipline === 'medical' ? session.seats.ghef_medical : session.seats.ghef_paramedical;
+  }
+
   return session.seats[category];
 }
 
@@ -2177,7 +2190,10 @@ export function isProgramAccessible(program: TrainingProgram, profile: VisitorPr
     return true;
   }
 
-  return program.sessions.some((session) => session.seats[category].total > 0);
+  return program.sessions.some((session) => {
+    const seat = getSeatForProfile(session, profile);
+    return Boolean(seat && seat.total > 0);
+  });
 }
 
 export function getNextSessionForProfile(
@@ -2192,7 +2208,10 @@ export function getNextSessionForProfile(
   }
 
   const availableSession = sortedSessions.find((session) => {
-    const seats = session.seats[category];
+    const seats = getSeatForProfile(session, profile);
+    if (!seats) {
+      return false;
+    }
     return seats.total > 0 && seats.available > 0;
   });
 
@@ -2200,7 +2219,45 @@ export function getNextSessionForProfile(
     return availableSession;
   }
 
-  return sortedSessions.find((session) => session.seats[category].total > 0) ?? null;
+  return sortedSessions.find((session) => (getSeatForProfile(session, profile)?.total ?? 0) > 0) ?? null;
+}
+
+function getSharedCapacityCategories(session: TrainingSession, category: VisitorCategory): VisitorCategory[] {
+  if (session.seats.capacityMode === 'top_13_shared') {
+    return ['ghef_medical', 'ghef_paramedical', 'external_medical', 'external_paramedical'];
+  }
+
+  if (session.seats.capacityMode === 'standard_13_split') {
+    return category.endsWith('_medical')
+      ? ['ghef_medical', 'external_medical']
+      : ['ghef_paramedical', 'external_paramedical'];
+  }
+
+  return [category];
+}
+
+function adjustSessionSeatAvailability(
+  session: TrainingSession,
+  category: VisitorCategory,
+  delta: number
+): TrainingSession['seats'] {
+  const categories = getSharedCapacityCategories(session, category);
+  const anchor = session.seats[categories[0]];
+  if (!anchor) {
+    return session.seats;
+  }
+
+  const nextAvailable = Math.max(0, Math.min(anchor.total, anchor.available + delta));
+  return categories.reduce<TrainingSession['seats']>(
+    (seats, targetCategory) => ({
+      ...seats,
+      [targetCategory]: {
+        ...seats[targetCategory],
+        available: nextAvailable,
+      },
+    }),
+    session.seats
+  );
 }
 
 export function getEffectiveSessionDocumentAssignments(
@@ -2267,19 +2324,12 @@ export function appendRegistration(record: RegistrationRecord): {
               return session;
             }
 
-            const seat = session.seats[category];
-            if (!seat) {
+            if (!session.seats[category]) {
               return session;
             }
             return {
               ...session,
-              seats: {
-                ...session.seats,
-                [category]: {
-                  ...seat,
-                  available: Math.max(0, seat.available - reservedSeats),
-                },
-              },
+              seats: adjustSessionSeatAvailability(session, category, -reservedSeats),
             };
           }),
         };
@@ -2322,19 +2372,12 @@ export function confirmRegistration(registrationId: string): {
               return session;
             }
 
-            const seat = session.seats[category];
-            if (!seat) {
+            if (!session.seats[category]) {
               return session;
             }
             return {
               ...session,
-              seats: {
-                ...session.seats,
-                [category]: {
-                  ...seat,
-                  available: Math.max(0, seat.available - reservedSeats),
-                },
-              },
+              seats: adjustSessionSeatAvailability(session, category, -reservedSeats),
             };
           }),
         };
@@ -2385,19 +2428,12 @@ export function deleteRegistration(registrationId: string): {
               return session;
             }
 
-            const seat = session.seats[category];
-            if (!seat) {
+            if (!session.seats[category]) {
               return session;
             }
             return {
               ...session,
-              seats: {
-                ...session.seats,
-                [category]: {
-                  ...seat,
-                  available: Math.min(seat.total, seat.available + releasedSeats),
-                },
-              },
+              seats: adjustSessionSeatAvailability(session, category, releasedSeats),
             };
           }),
         };
@@ -2499,7 +2535,23 @@ export function resetDemoData(): {
 }
 
 export function getSessionTotals(session: TrainingSession) {
-  return Object.values(session.seats).reduce(
+  if (session.seats.capacityMode === 'top_13_shared') {
+    return session.seats.ghef_medical;
+  }
+
+  if (session.seats.capacityMode === 'standard_13_split') {
+    return {
+      total: session.seats.ghef_medical.total + session.seats.ghef_paramedical.total,
+      available: session.seats.ghef_medical.available + session.seats.ghef_paramedical.available,
+    };
+  }
+
+  return [
+    session.seats.ghef_medical,
+    session.seats.ghef_paramedical,
+    session.seats.external_medical,
+    session.seats.external_paramedical,
+  ].reduce(
     (accumulator, seat) => {
       accumulator.total += seat.total;
       accumulator.available += seat.available;

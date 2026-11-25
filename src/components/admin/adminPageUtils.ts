@@ -462,14 +462,15 @@ export function createInitialSessionForm(): SessionFormState {
     site: isSoireesSite ? 'EduGHEF · Grand Hôpital de l’Est Francilien' : 'Centre de simulation SIMGHEF',
     room: '',
     mealIncluded: null,
+    capacityMode: isSoireesSite ? 'by_profile' : 'standard_13_split',
     ghefMedicalTotal: isSoireesSite ? '18' : '4',
     ghefMedicalAvailable: isSoireesSite ? '18' : '4',
-    ghefParamedicalTotal: isSoireesSite ? '18' : '7',
-    ghefParamedicalAvailable: isSoireesSite ? '18' : '7',
-    externalMedicalTotal: isSoireesSite ? '6' : '1',
-    externalMedicalAvailable: isSoireesSite ? '6' : '1',
-    externalParamedicalTotal: isSoireesSite ? '6' : '1',
-    externalParamedicalAvailable: isSoireesSite ? '6' : '1',
+    ghefParamedicalTotal: isSoireesSite ? '18' : '9',
+    ghefParamedicalAvailable: isSoireesSite ? '18' : '9',
+    externalMedicalTotal: isSoireesSite ? '6' : '4',
+    externalMedicalAvailable: isSoireesSite ? '6' : '4',
+    externalParamedicalTotal: isSoireesSite ? '6' : '9',
+    externalParamedicalAvailable: isSoireesSite ? '6' : '9',
     trainerIds: [],
   };
 }
@@ -506,7 +507,9 @@ export function createInitialProgramForm(): ProgramFormState {
       isSoireesSite
         ? "Accueil accessible selon les besoins identifiés ; signaler en amont toute situation nécessitant un aménagement d'accès ou de participation."
         : 'Nos locaux sont accessibles aux personnes à mobilité réduite ; contactez le référent handicap pour une analyse de vos besoins.',
-    handicapContact: 'À préciser',
+    handicapContact: isSoireesSite
+      ? 'Contact accessibilité EduGHEF · 01 64 18 49 80 · edughef@ghef.fr'
+      : 'Contact accessibilité SIMGHEF · 01 64 18 49 80 · simghef@ghef.fr',
     qualiopiScope: 'continuous_training',
     category: isSoireesSite ? 'regulatory' : 'crisis',
     subcategories: [],
@@ -588,6 +591,7 @@ export function buildSessionForm(session: TrainingSession): SessionFormState {
     site: session.site,
     room: session.room,
     mealIncluded: session.mealIncluded ?? null,
+    capacityMode: session.seats.capacityMode ?? 'by_profile',
     ghefMedicalTotal: String(session.seats.ghef_medical.total),
     ghefMedicalAvailable: String(session.seats.ghef_medical.available),
     ghefParamedicalTotal: String(session.seats.ghef_paramedical.total),
@@ -980,6 +984,7 @@ export function buildProgramFromForm(programForm: ProgramFormState): TrainingPro
       room: session.room,
       mealIncluded: session.mealIncluded,
       seats: {
+        capacityMode: session.capacityMode,
         ghef_medical: buildSeat(session.ghefMedicalTotal, session.ghefMedicalAvailable),
         ghef_paramedical: buildSeat(session.ghefParamedicalTotal, session.ghefParamedicalAvailable),
         external_medical: buildSeat(session.externalMedicalTotal, session.externalMedicalAvailable),

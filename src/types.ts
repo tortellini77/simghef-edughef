@@ -211,7 +211,15 @@ export interface SeatAvailability {
   available: number;
 }
 
-export type SeatMatrix = Record<VisitorCategory, SeatAvailability>;
+export type SessionCapacityMode = 'by_profile' | 'standard_13_split' | 'top_13_shared';
+
+/**
+ * `capacityMode` makes shared quotas explicit while retaining the four profile
+ * entries used by legacy sessions and the registration API.
+ */
+export type SeatMatrix = Record<VisitorCategory, SeatAvailability> & {
+  capacityMode?: SessionCapacityMode;
+};
 
 export interface ProgramDocumentAssignment {
   audience?: 'participant' | 'trainer' | 'both';

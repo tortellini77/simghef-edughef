@@ -184,6 +184,7 @@ test('normalizeTrainingSessionPayload preserves historical session identifiers, 
     mealIncluded: null,
     trainerIds: ['trainer-a', 'trainer-b'],
     seats: {
+      capacityMode: 'by_profile',
       ghef_medical: { total: 8, available: 2 },
       ghef_paramedical: { total: 10, available: 0 },
       external_medical: { total: 0, available: 0 },

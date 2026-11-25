@@ -774,6 +774,10 @@ function normalizeSession(value: unknown): TrainingSession {
     site: typeof candidate.site === 'string' ? candidate.site : 'Centre de simulation SIMGHEF',
     room: typeof candidate.room === 'string' ? candidate.room : '',
     seats: {
+      capacityMode:
+        seats.capacityMode === 'standard_13_split' || seats.capacityMode === 'top_13_shared'
+          ? seats.capacityMode
+          : 'by_profile',
       ghef_medical: normalizeSeat(seats.ghef_medical),
       ghef_paramedical: normalizeSeat(seats.ghef_paramedical),
       external_medical: normalizeSeat(seats.external_medical),
