@@ -442,12 +442,14 @@ export function MultiEntryField({
   onChange,
   placeholder = 'Ajouter un élément',
   helperText,
+  reorderable = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   helperText?: string;
+  reorderable?: boolean;
 }) {
   const [draft, setDraft] = useState('');
   const items = splitMultiLineValue(value);
@@ -465,6 +467,16 @@ export function MultiEntryField({
     onChange(joinMultiLineValue(items.filter((_, index) => index !== indexToRemove)));
   };
 
+  const moveItem = (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= items.length) {
+      return;
+    }
+    const nextItems = [...items];
+    [nextItems[index], nextItems[targetIndex]] = [nextItems[targetIndex], nextItems[index]];
+    onChange(joinMultiLineValue(nextItems));
+  };
+
   return (
     <div className="space-y-3">
       <label className="label">{label}</label>
@@ -476,6 +488,28 @@ export function MultiEntryField({
               className="flex items-start gap-3 rounded-lg bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--tx-2)]"
             >
               <span className="mt-0.5 flex-1 text-sm leading-6 text-[var(--tx-2)]">{item}</span>
+              {reorderable ? (
+                <span className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveItem(index, -1)}
+                    disabled={index === 0}
+                    className="rounded-lg p-1 text-[var(--tx-4)] transition hover:bg-[var(--bg-input)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35"
+                    aria-label={`Remonter ${item}`}
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveItem(index, 1)}
+                    disabled={index === items.length - 1}
+                    className="rounded-lg p-1 text-[var(--tx-4)] transition hover:bg-[var(--bg-input)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35"
+                    aria-label={`Descendre ${item}`}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                </span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => removeItem(index)}

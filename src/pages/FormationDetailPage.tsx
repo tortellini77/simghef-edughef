@@ -109,7 +109,7 @@ export default function FormationDetailPage({
     : [];
   const detailSectionsByKey = new Map(detailSections.map((section) => [section.key, section]));
   const seenDetailSectionKeys = new Set<TrainingDetailSectionKey>();
-  const orderedDetailSections = [...(program?.detailSectionOrder ?? []), ...DEFAULT_TRAINING_DETAIL_SECTION_ORDER]
+  const orderedDetailSections = DEFAULT_TRAINING_DETAIL_SECTION_ORDER
     .filter((key) => !seenDetailSectionKeys.has(key) && Boolean(seenDetailSectionKeys.add(key)))
     .map((key) => detailSectionsByKey.get(key))
     .filter((section): section is (typeof detailSections)[number] => Boolean(section));

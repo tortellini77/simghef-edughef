@@ -40,13 +40,11 @@ import {
   QualiopiScope,
   QUESTIONNAIRE_STAGE_LABELS,
   TrainingCategory,
-  TrainingDetailSectionKey,
   TrainingProgram,
   TrainingSubcategory,
   TRAINING_CATEGORY_LABELS,
   VisitorDiscipline,
   UserAccountDetails,
-  DEFAULT_TRAINING_DETAIL_SECTION_ORDER,
 } from '../../../types';
 import {
   TRAINING_CATEGORY_OPTIONS,
@@ -55,15 +53,6 @@ import {
 
 const AI_BUTTON_GRADIENT =
   'linear-gradient(135deg, rgba(99, 102, 241, 0.96), rgba(6, 182, 212, 0.94), rgba(236, 72, 153, 0.92))';
-
-const DETAIL_SECTION_LABELS: Record<TrainingDetailSectionKey, string> = {
-  objectives: 'Objectifs pédagogiques',
-  content: 'Contenu de la formation',
-  methodsAndTools: 'Méthodes et outils',
-  evaluationMethods: "Modalités d'évaluation",
-  publicTarget: 'Public cible',
-  prerequisites: 'Pré-requis',
-};
 
 function isQualiopiScope(value: string): value is QualiopiScope {
   return QUALIOPI_SCOPE_OPTIONS.some((option) => option.value === value);
@@ -2507,17 +2496,6 @@ export default function AdminProgramsSection({
   const programStageBeforeLabel = isSoireesSite ? 'avant la conférence' : 'avant la formation';
   const programStageDayLabel = isSoireesSite ? 'pendant la conférence' : 'le jour J';
   const programStageAfterLabel = isSoireesSite ? 'après la conférence' : 'après la formation';
-  const moveDetailSection = (key: TrainingDetailSectionKey, direction: -1 | 1) => {
-    const index = programForm.detailSectionOrder.indexOf(key);
-    const targetIndex = index + direction;
-    if (index < 0 || targetIndex < 0 || targetIndex >= programForm.detailSectionOrder.length) {
-      return;
-    }
-
-    const next = [...programForm.detailSectionOrder];
-    [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
-    updateProgramForm('detailSectionOrder', next);
-  };
   const [selectedFlyerDocumentId, setSelectedFlyerDocumentId] = useState('');
   const flyerDocuments = useMemo(
     () => templatesDraft.documents.filter((document) => document.subcategory === 'flyer'),
@@ -3159,83 +3137,47 @@ export default function AdminProgramsSection({
             defaultOpen
           >
             <div className="grid gap-5">
-              <section className="rounded-xl border border-[var(--bd)] bg-[var(--bg-input)] p-4">
-                <h3 className="text-base font-semibold text-[var(--tx-1)]">Ordre d&apos;affichage de la fiche</h3>
-                <p className="mt-1 text-sm leading-6 text-[var(--tx-3)]">
-                  Cet ordre s&apos;applique à la fiche publique après enregistrement.
-                </p>
-                <div className="mt-3 space-y-2">
-                  {programForm.detailSectionOrder.map((key, index) => (
-                    <div key={key} className="flex items-center justify-between gap-3 rounded-lg bg-[var(--card-bg)] px-3 py-2.5">
-                      <span className="text-sm font-medium text-[var(--tx-2)]">{DETAIL_SECTION_LABELS[key]}</span>
-                      <span className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Remonter ${DETAIL_SECTION_LABELS[key]}`}
-                          disabled={index === 0}
-                          onClick={() => moveDetailSection(key, -1)}
-                          className="rounded-lg border border-[var(--bd)] p-2 text-[var(--tx-2)] transition hover:border-[var(--accent-border)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <ChevronUp className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Descendre ${DETAIL_SECTION_LABELS[key]}`}
-                          disabled={index === programForm.detailSectionOrder.length - 1}
-                          onClick={() => moveDetailSection(key, 1)}
-                          className="rounded-lg border border-[var(--bd)] p-2 text-[var(--tx-2)] transition hover:border-[var(--accent-border)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <ChevronDown className="h-4 w-4" />
-                        </button>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                {programForm.detailSectionOrder.join('|') !== DEFAULT_TRAINING_DETAIL_SECTION_ORDER.join('|') ? (
-                  <button
-                    type="button"
-                    onClick={() => updateProgramForm('detailSectionOrder', [...DEFAULT_TRAINING_DETAIL_SECTION_ORDER])}
-                    className="mt-3 text-sm font-semibold text-[var(--accent)] underline-offset-4 hover:underline"
-                  >
-                    Rétablir l&apos;ordre par défaut
-                  </button>
-                ) : null}
-              </section>
               <MultiEntryField
                 label={isSoireesSite ? 'Public concerné' : 'Public cible'}
                 value={programForm.publicTarget}
                 onChange={(value) => updateProgramForm('publicTarget', value)}
                 placeholder={isSoireesSite ? 'Ajouter un type de participant concerné' : 'Ajouter un public concerné'}
+                reorderable
               />
               <MultiEntryField
                 label={isSoireesSite ? 'Objectifs de la conférence' : 'Objectifs pédagogiques'}
                 value={programForm.objectives}
                 onChange={(value) => updateProgramForm('objectives', value)}
                 placeholder={isSoireesSite ? 'Ajouter un objectif ou message clé' : 'Ajouter un objectif pédagogique'}
+                reorderable
               />
               <MultiEntryField
                 label={isSoireesSite ? 'Temps forts et contenus' : 'Contenu'}
                 value={programForm.content}
                 onChange={(value) => updateProgramForm('content', value)}
                 placeholder={isSoireesSite ? 'Ajouter un thème, un cas, une actualité ou un apport scientifique' : 'Ajouter un élément de contenu'}
+                reorderable
               />
               <MultiEntryField
                 label={isSoireesSite ? 'Format et modalités' : 'Méthodes et outils'}
                 value={programForm.methodsAndTools}
                 onChange={(value) => updateProgramForm('methodsAndTools', value)}
                 placeholder={isSoireesSite ? 'Ajouter un format, une modalité ou un support' : 'Ajouter une méthode ou un outil'}
+                reorderable
               />
               <MultiEntryField
                 label={isSoireesSite ? "Modalités d'évaluation / traçabilité" : "Modalités d'évaluation"}
                 value={programForm.evaluationMethods}
                 onChange={(value) => updateProgramForm('evaluationMethods', value)}
                 placeholder={isSoireesSite ? "Ajouter une modalité d'évaluation, de recueil ou de traçabilité" : "Ajouter une modalité d'évaluation"}
+                reorderable
               />
               <MultiEntryField
                 label={isSoireesSite ? 'Pré-requis éventuels' : 'Pré-requis'}
                 value={programForm.prerequisites}
                 onChange={(value) => updateProgramForm('prerequisites', value)}
                 placeholder="Ajouter un pré-requis"
+                reorderable
               />
             </div>
           </AdminEditorSection>
