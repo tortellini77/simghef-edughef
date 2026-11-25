@@ -489,8 +489,8 @@ export function createInitialProgramForm(): ProgramFormState {
     heroImageUrl: '',
     reference: '',
     duration: isSoireesSite ? '2h30' : '1 jour',
-    price: '',
-    inSituPricing: '',
+    price: 'À préciser',
+    inSituPricing: 'À préciser',
     location: isSoireesSite ? 'EduGHEF · Grand Hôpital de l’Est Francilien' : 'SIMGHEF (IFSI), 77700 Magny-le-Hongre',
     contactPhone: isSoireesSite ? '0164184980' : '0164184980',
     contactEmail: isSoireesSite ? 'edughef@ghef.fr' : 'simghef@ghef.fr',
@@ -506,7 +506,7 @@ export function createInitialProgramForm(): ProgramFormState {
       isSoireesSite
         ? "Accueil accessible selon les besoins identifiés ; signaler en amont toute situation nécessitant un aménagement d'accès ou de participation."
         : 'Nos locaux sont accessibles aux personnes à mobilité réduite ; contactez le référent handicap pour une analyse de vos besoins.',
-    handicapContact: '',
+    handicapContact: 'À préciser',
     qualiopiScope: 'continuous_training',
     category: isSoireesSite ? 'regulatory' : 'crisis',
     subcategories: [],
@@ -527,7 +527,9 @@ export function createInitialProgramForm(): ProgramFormState {
       : '',
     prerequisites: isSoireesSite ? "Exercice professionnel en lien avec la thématique\nAucun prérequis technique spécifique sauf mention contraire" : '',
     detailSectionOrder: [...DEFAULT_TRAINING_DETAIL_SECTION_ORDER],
-    pricingNote: isSoireesSite ? 'Conférence pouvant être proposée à titre gracieux ou selon modalités précisées par l’organisateur.' : '',
+    pricingNote: isSoireesSite
+      ? 'Conférence pouvant être proposée à titre gracieux ou selon modalités précisées par l’organisateur.'
+      : 'Tarif et modalités de prise en charge à préciser lors de la création de la fiche.',
     documentAssignments: [],
     checkInJourneySteps: createDefaultCheckInJourneySteps(),
     scenarioSources: [],
