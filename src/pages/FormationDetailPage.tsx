@@ -19,7 +19,6 @@ import ProgramTags from '../components/ProgramTags';
 import RevealOnScroll from '../components/RevealOnScroll';
 import { getPublicCatalogPath, getSiteVariantConfig, isSoireesVariant } from '../lib/siteVariant';
 import {
-  getAccessibleSessionsForSite,
   getDisplaySeatAvailability,
   getNextSessionForSite,
   getRegistrationProfileForSite,
@@ -68,8 +67,8 @@ export default function FormationDetailPage({
     [program, profile]
   );
   const sortedSessions = useMemo(
-    () => (program ? getAccessibleSessionsForSite(program, profile) : []),
-    [program, profile]
+    () => (program ? [...program.sessions].sort((left, right) => left.date.localeCompare(right.date)) : []),
+    [program]
   );
   const relatedPrograms = useMemo(
     () => programs.filter((item) => item.id !== program?.id).slice(0, 3),
@@ -478,8 +477,13 @@ export default function FormationDetailPage({
                               </span>
                             </div>
 
-                            <div className="mt-4 grid gap-2">
-                              {(session.seats.capacityMode === 'top_13_shared'
+                            {requiresVisitorProfile && !profile ? (
+                              <div className="mt-4 rounded-xl border border-[var(--badge-info-bd)] bg-[var(--badge-info-bg)] px-3 py-3 text-sm leading-6 text-[var(--badge-info-tx)]">
+                                Choisissez votre profil pour voir les places disponibles et déposer une demande d&apos;inscription.
+                              </div>
+                            ) : (
+                              <div className="mt-4 grid gap-2">
+                                {(session.seats.capacityMode === 'top_13_shared'
                                 ? [['Tous professionnels', session.seats.ghef_medical] as const]
                                 : session.seats.capacityMode === 'standard_13_split'
                                   ? [
@@ -491,18 +495,19 @@ export default function FormationDetailPage({
                                       ['ghef_paramedical', session.seats.ghef_paramedical] as const,
                                       ['external_medical', session.seats.external_medical] as const,
                                       ['external_paramedical', session.seats.external_paramedical] as const,
-                                    ]).map(([category, availability]) => (
-                                <div
-                                  key={`${session.id}-${category}`}
-                                  className="flex items-center justify-between rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
-                                >
-                                  <span className="text-[var(--tx-2)]">{seatLabel(category)}</span>
-                                  <span className="font-semibold text-[var(--tx-1)]">
-                                    {availability.available}/{availability.total}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
+                                      ]).map(([category, availability]) => (
+                                  <div
+                                    key={`${session.id}-${category}`}
+                                    className="flex items-center justify-between rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
+                                  >
+                                    <span className="text-[var(--tx-2)]">{seatLabel(category)}</span>
+                                    <span className="font-semibold text-[var(--tx-1)]">
+                                      {availability.available}/{availability.total}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
 
                             {requiresVisitorProfile && !profile ? (
                               <Link
