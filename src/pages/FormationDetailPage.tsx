@@ -4,7 +4,9 @@ import {
   ArrowUpRight,
   BookOpen,
   Calendar,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   CheckCircle2,
   Clock3,
   MapPin,
@@ -20,7 +22,6 @@ import RevealOnScroll from '../components/RevealOnScroll';
 import { getPublicCatalogPath, getSiteVariantConfig, isSoireesVariant } from '../lib/siteVariant';
 import {
   getDisplaySeatAvailability,
-  getNextSessionForSite,
   getRegistrationProfileForSite,
   isVisitorProfileRequiredForSite,
 } from '../lib/siteVariantTraining';
@@ -61,15 +62,29 @@ export default function FormationDetailPage({
   const program = programs.find((item) => item.slug === slug);
   const [showModal, setShowModal] = useState(false);
   const [modalSessionId, setModalSessionId] = useState<string>();
+  const [showAllScheduledSessions, setShowAllScheduledSessions] = useState(false);
 
-  const primarySession = useMemo(
-    () => (program ? getNextSessionForSite(program, profile) ?? program.sessions[0] ?? null : null),
-    [program, profile]
-  );
   const sortedSessions = useMemo(
-    () => (program ? [...program.sessions].sort((left, right) => left.date.localeCompare(right.date)) : []),
+    () => {
+      if (!program) return [];
+
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+      return [...program.sessions].sort((left, right) => {
+        const leftUpcoming = left.date >= today;
+        const rightUpcoming = right.date >= today;
+        if (leftUpcoming !== rightUpcoming) return leftUpcoming ? -1 : 1;
+        return left.date.localeCompare(right.date);
+      });
+    },
     [program]
   );
+  const primarySession = sortedSessions[0] ?? null;
+  const visibleSessions = showAllScheduledSessions ? sortedSessions : sortedSessions.slice(0, 1);
+  const additionalSessionCount = Math.max(0, sortedSessions.length - 1);
+
+  useEffect(() => {
+    setShowAllScheduledSessions(false);
+  }, [program?.id]);
   const relatedPrograms = useMemo(
     () => programs.filter((item) => item.id !== program?.id).slice(0, 3),
     [program?.id, programs]
@@ -435,7 +450,7 @@ export default function FormationDetailPage({
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        {sortedSessions.map((session, index) => {
+                        {visibleSessions.map((session, index) => {
                           const sessionSeat = getDisplaySeatAvailability(session, profile);
                           const canRegisterToSession = Boolean((!requiresVisitorProfile || profile) && sessionSeat && sessionSeat.available > 0);
                           const isPrimarySession = session.id === primarySession?.id;
@@ -473,7 +488,7 @@ export default function FormationDetailPage({
                                 </p>
                               </div>
                               <span className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-[var(--tx-2)] ring-1 ring-white/10">
-                                Session {index + 1}
+                                {index === 0 && !showAllScheduledSessions ? 'Prochaine session' : `Session ${index + 1}`}
                               </span>
                             </div>
 
@@ -540,6 +555,17 @@ export default function FormationDetailPage({
                           </div>
                         );
                         })}
+                        {additionalSessionCount > 0 && (
+                          <button
+                            type="button"
+                            aria-expanded={showAllScheduledSessions}
+                            onClick={() => setShowAllScheduledSessions((current) => !current)}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--bd-hi)] bg-[var(--card-bg-hi)] px-4 py-3 text-sm font-semibold text-[var(--tx-2)] transition hover:bg-[var(--bg-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
+                          >
+                            {showAllScheduledSessions ? 'Masquer les autres sessions' : `Afficher les ${additionalSessionCount} autres session${additionalSessionCount > 1 ? 's' : ''}`}
+                            {showAllScheduledSessions ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </button>
+                        )}
                       </div>
                     )}
                   </SidebarCard>
