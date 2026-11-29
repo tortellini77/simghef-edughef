@@ -1,4 +1,5 @@
 import { isParticipantAssignment, validateTrainerResources } from './trainerDocumentService.js';
+import { toStorableMimeType } from './uploadSecurity.js';
 import {
   hasNonEmptyCheckInAnswer,
   hasRequiredCheckInAnswers,
@@ -1741,7 +1742,7 @@ export function createServerBusinessHelpers(deps) {
     }
 
     const assetId = crypto.randomUUID();
-    const mimeType = asTrimmedString(input?.mimeType) || parsed.mimeType || 'application/octet-stream';
+    const mimeType = toStorableMimeType(asTrimmedString(input?.mimeType) || parsed.mimeType);
     const fileNameBase = asTrimmedString(input?.fileNameBase) || 'asset';
     const fileName = `${fileNameBase}.${getFileExtensionFromMimeType(mimeType)}`;
 
@@ -1786,7 +1787,7 @@ export function createServerBusinessHelpers(deps) {
     }
 
     const assetId = crypto.randomUUID();
-    const mimeType = sourceFile.mimeType || parsed.mimeType || 'application/octet-stream';
+    const mimeType = toStorableMimeType(sourceFile.mimeType || parsed.mimeType);
 
     await queryable.query(
       `
@@ -2132,7 +2133,7 @@ export function createServerBusinessHelpers(deps) {
 
   async function persistBinaryUploadedAsset(queryable, input) {
     const assetId = crypto.randomUUID();
-    const mimeType = asTrimmedString(input.mimeType) || 'application/octet-stream';
+    const mimeType = toStorableMimeType(asTrimmedString(input.mimeType));
     const fileName = asTrimmedString(input.fileName) || `document.${getFileExtensionFromMimeType(mimeType)}`;
     await queryable.query(
       `

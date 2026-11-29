@@ -1789,7 +1789,7 @@ export default function CheckInInstructorPage({
                       Choisir un fichier
                       <input
                         type="file"
-                        accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.mov,.m4v,.doc,.docx,.odt,.ppt,.pptx"
+                        accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov,.m4v,.doc,.docx,.odt,.ppt,.pptx"
                         onChange={handleFileSelection}
                         className="mt-3 block w-full rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-sm text-white/75 file:mr-4 file:rounded-xl file:border-0 file:bg-cyan-400 file:px-4 file:py-2 file:font-semibold file:text-[var(--tx-1)] hover:file:bg-cyan-300"
                       />

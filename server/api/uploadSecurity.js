@@ -12,6 +12,7 @@ const INLINE_SAFE_MIME_TYPES = new Set([
   'video/mp4',
   'video/webm',
   'video/quicktime',
+  'video/x-m4v',
   'audio/mpeg',
   'audio/mp4',
   'audio/ogg',
@@ -92,4 +93,11 @@ export function resolveServedFileHeaders({ mimeType, fileName }) {
       ? {}
       : { 'Content-Security-Policy': "default-src 'none'; sandbox" }),
   };
+}
+
+// Les types déclarés dans du JSON ou une data URL restent une donnée non fiable.
+// On ne conserve en base que les formats explicitement admis.
+export function toStorableMimeType(value) {
+  const mimeType = normalizeUploadMimeType(value);
+  return isAllowedUploadMimeType(mimeType) ? mimeType : 'application/octet-stream';
 }

@@ -6,6 +6,7 @@ import {
   isAllowedUploadMimeType,
   normalizeUploadMimeType,
   resolveServedFileHeaders,
+  toStorableMimeType,
 } from './uploadSecurity.js';
 
 test('upload MIME allow-list refuses executable browser content', () => {
@@ -48,4 +49,12 @@ test('upload file names are safe in response headers', () => {
   assert.ok(!/[\r\n]/.test(disposition));
   assert.match(disposition, /filename\*=UTF-8''/);
   assert.ok(!disposition.includes('"final"'));
+});
+
+test('MIME types are normalized before persistence', () => {
+  assert.equal(toStorableMimeType('Application/PDF; charset=x'), 'application/pdf');
+  assert.equal(toStorableMimeType('video/x-m4v'), 'video/x-m4v');
+  for (const unsafeType of ['text/html', 'image/svg+xml', 'application/javascript', '', undefined, null]) {
+    assert.equal(toStorableMimeType(unsafeType), 'application/octet-stream', String(unsafeType));
+  }
 });

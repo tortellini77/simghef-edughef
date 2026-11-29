@@ -29,6 +29,10 @@ map $http_x_forwarded_proto $simghef_https {
   default 0;
   https 1;
 }
+map $simghef_https $simghef_hsts {
+  default "";
+  1 "max-age=15552000";
+}
 map $host $simghef_host_ok {
   default 0;
   simghef.tortellini.ovh 1;
@@ -94,21 +98,32 @@ server {
     expires 1y;
     add_header Cache-Control "public, immutable";
     include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/snippets/spa-policy.conf;
   }
   location = /index.html {
     add_header Cache-Control "no-cache";
     add_header X-Robots-Tag $simghef_spa_robots always;
     include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/snippets/spa-policy.conf;
   }
   location ~ ^/(admin|compte|formateur|jour-j|jour-j-formateur|questionnaire-distance)(/|$) {
     add_header X-Robots-Tag "noindex, nofollow" always;
     include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/snippets/spa-policy.conf;
     try_files $uri /index.html;
   }
   location ~ ^/(formations|conferences|formation/[^/]+|conference/[^/]+|agenda|evenements|resultats|mentions-legales)/?$ {
     try_files $uri /index.html;
   }
-  location = / { try_files /index.html =404; }
+  location = / {
+    try_files /index.html =404;
+    include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/snippets/spa-policy.conf;
+  }
   error_page 404 /404.html;
-  location / { try_files $uri $uri/ =404; }
+  location / {
+    try_files $uri $uri/ =404;
+    include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/snippets/spa-policy.conf;
+  }
 }

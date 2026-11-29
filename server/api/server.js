@@ -21,6 +21,7 @@ import registerTemplateRoutes from './routes/templateRoutes.js';
 import registerTrainerPortalRoutes from './routes/trainerPortalRoutes.js';
 import { createAdminNamespaceGuard, createTrainerOrAdminGuard } from './routeAuthorization.js';
 import { getProductionRuntimeConfigurationErrors } from './productionConfig.js';
+import { createPublicWriteRateLimiter } from './publicWriteRateLimiter.js';
 import { normalizeAdminPermissions } from './adminAccess.js';
 import { createPayloadNormalizationHelpers } from './payloadNormalization.js';
 import { createPdfGenerationHelpers } from './pdfGeneration.js';
@@ -191,6 +192,7 @@ app.options('*', cors(corsOptions));
 app.use(['/trainer/auth/login', '/admin/auth/login', '/auth/login'], loginRateLimiter);
 app.use(['/admin/auth/password-reset-request', '/auth/password-reset-request'], passwordResetRequestLimiter);
 app.use(['/admin/auth/password-reset', '/auth/password-reset'], passwordResetConsumeLimiter);
+app.use(['/registrations', '/public'], createPublicWriteRateLimiter({ max: parseIntegerEnv(process.env.PUBLIC_WRITE_RATE_LIMIT_MAX, 40) }));
 app.use(express.json({ limit: '25mb' }));
 
 const pool = new Pool({

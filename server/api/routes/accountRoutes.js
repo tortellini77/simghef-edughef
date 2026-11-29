@@ -26,6 +26,14 @@ const SYSTEM_ADMIN_ACCOUNTS = [
   },
 ];
 
+// Réponse identique, que le compte existe ou non : évite l’énumération d’adresses.
+const PASSWORD_RESET_REQUEST_ACCEPTED_MESSAGE =
+  'Si un compte correspond à cet e-mail, un message de réinitialisation va être envoyé.';
+
+function shouldExposePasswordResetTokenInResponse(smtpConfigured) {
+  return process.env.NODE_ENV !== 'production' && !smtpConfigured;
+}
+
 export function getSystemAdminBootstrapPassword(account, env = process.env) {
   if (env.NODE_ENV !== 'production') {
     return account.developmentInitialPassword;
@@ -806,11 +814,7 @@ export default function registerAccountRoutes(app, deps) {
       );
 
       if (existing.rowCount === 0) {
-        res.status(404).json({
-          ok: false,
-          error: 'admin_account_not_found',
-          message: 'Aucun compte back-office ne correspond a cet e-mail.',
-        });
+        res.json({ ok: true, message: PASSWORD_RESET_REQUEST_ACCEPTED_MESSAGE });
         return;
       }
 
@@ -869,12 +873,13 @@ export default function registerAccountRoutes(app, deps) {
 
       triggerOutboundMailProcessing();
 
+      const exposeToken = shouldExposePasswordResetTokenInResponse(isSmtpConfigured());
       res.json({
         ok: true,
-        message: isSmtpConfigured()
-          ? 'Demande de reinitialisation enregistree. Un e-mail va etre envoye.'
-          : 'Demande de reinitialisation enregistree. Le code de demonstration reste visible tant que le SMTP reel n est pas branche.',
-        token: isSmtpConfigured() ? undefined : token,
+        message: exposeToken
+          ? 'Demande de reinitialisation enregistree. Le code de demonstration reste visible tant que le SMTP reel n est pas branche.'
+          : PASSWORD_RESET_REQUEST_ACCEPTED_MESSAGE,
+        ...(exposeToken ? { token } : {}),
       });
     })
   );
@@ -2286,11 +2291,7 @@ export default function registerAccountRoutes(app, deps) {
       );
 
       if (existing.rowCount === 0) {
-        res.status(404).json({
-          ok: false,
-          error: 'user_not_found',
-          message: 'Aucun compte ne correspond a cet e-mail.',
-        });
+        res.json({ ok: true, message: PASSWORD_RESET_REQUEST_ACCEPTED_MESSAGE });
         return;
       }
 
@@ -2357,12 +2358,13 @@ export default function registerAccountRoutes(app, deps) {
 
       triggerOutboundMailProcessing();
 
+      const exposeToken = shouldExposePasswordResetTokenInResponse(isSmtpConfigured());
       res.json({
         ok: true,
-        message: isSmtpConfigured()
-          ? 'Demande de reinitialisation enregistree. Un e-mail va etre envoye si le SMTP est disponible.'
-          : "Demande de reinitialisation enregistree. Le message est maintenant prepare dans la file serveur. Tant que le SMTP reel n'est pas branche, le code de demonstration reste affiche a l'ecran.",
-        token: isSmtpConfigured() ? undefined : token,
+        message: exposeToken
+          ? "Demande de reinitialisation enregistree. Le message est maintenant prepare dans la file serveur. Tant que le SMTP reel n'est pas branche, le code de demonstration reste affiche a l'ecran."
+          : PASSWORD_RESET_REQUEST_ACCEPTED_MESSAGE,
+        ...(exposeToken ? { token } : {}),
       });
     })
   );
