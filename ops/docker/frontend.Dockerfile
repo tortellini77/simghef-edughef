@@ -19,6 +19,7 @@ ENV NGINX_TRUSTED_PROXY_CIDR=192.168.0.3/32
 ENV NGINX_LOCAL_PROBE_CIDR=172.19.0.1/32
 
 COPY ops/docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY ops/docker/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

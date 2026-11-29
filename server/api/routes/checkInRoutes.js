@@ -1,6 +1,7 @@
 import { questionnaireDefinitionSignature } from '../questionnaireDefinitionSignature.js';
 import crypto from 'node:crypto';
 import express from 'express';
+import { decodeUploadFileName, isAllowedUploadMimeType, normalizeUploadMimeType } from '../uploadSecurity.js';
 
 const LIVE_MEDIA_STREAM_PING_INTERVAL_MS = 20_000;
 const liveMediaSubscribers = new Map();
@@ -618,8 +619,12 @@ export default function registerCheckInRoutes(app, deps) {
         return;
       }
 
-      const fileName = decodeURIComponent(asTrimmedString(req.headers['x-upload-filename']) || 'document');
-      const mimeType = asTrimmedString(req.headers['content-type']) || 'application/octet-stream';
+      const fileName = decodeUploadFileName(req.headers['x-upload-filename']);
+      const mimeType = normalizeUploadMimeType(req.headers['content-type']) || 'application/octet-stream';
+      if (!isAllowedUploadMimeType(mimeType)) {
+        res.status(415).json({ ok: false, error: 'unsupported_media_type', message: 'Ce type de fichier n’est pas autorisé.' });
+        return;
+      }
       const assetId = crypto.randomUUID();
 
       await pool.query(
