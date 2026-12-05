@@ -305,12 +305,8 @@ export default function FormationDetailPage({
                   />
                   <HeroFact
                     icon={<Clock3 className="h-4 w-4 text-[var(--accent)]" />}
-                    label="Durée et horaires"
-                    value={
-                      primarySession
-                        ? `${program.duration} · ${primarySession.startTime} - ${primarySession.endTime}`
-                        : program.duration
-                    }
+                    label="Durée"
+                    value={program.duration}
                   />
                   <HeroFact
                     icon={<Users className="h-4 w-4 text-[var(--accent)]" />}

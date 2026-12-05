@@ -3780,7 +3780,7 @@ export default function AdminProgramsSection({
                     {isSoireesSite ? 'Sessions de conférence' : 'Sessions de formation'}
                   </h3>
                   <p className="mt-1 text-sm text-[var(--tx-4)]">
-                    {`Ajoutez une ou plusieurs dates. Le meme planning documentaire s appliquera ensuite a toutes les sessions de cette ${programLabelSingular}.`}
+                    {`Ajoutez une ou plusieurs dates. Les horaires proposés sont préremplis pour chaque session et restent modifiables. Le même planning documentaire s appliquera ensuite à toutes les sessions de cette ${programLabelSingular}.`}
                   </p>
                 </div>
                 <button
