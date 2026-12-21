@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run verify)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run test:server)",
+      "Bash(npm run test:release)",
+      "Bash(npm run test:integration)",
+      "Bash(npm run test:browser:fixture)",
+      "Bash(npm run build:*)",
+      "Bash(npx tsc -b:*)",
+      "Bash(npx eslint:*)",
+      "Bash(node --test:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git fetch:*)",
+      "Bash(git branch:*)",
+      "Bash(git grep:*)"
+    ],
+    "deny": [
+      "Read(./package-lock.json)",
+      "Read(./server/api/package-lock.json)",
+      "Read(./node_modules/**)",
+      "Read(./server/api/node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./test-results/**)",
+      "Read(./playwright-report/**)",
+      "Read(./visual-review/**)",
+      "Read(./server/api/fonts/**)",
+      "Read(./**/*.tar.gz)",
+      "Read(./**/*.tsbuildinfo)",
+      "Read(./docs/ops-access/*.json)"
+    ]
+  }
+}
