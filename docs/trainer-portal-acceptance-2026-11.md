@@ -1,5 +1,9 @@
 # Recette du portail formateurs — lots 1 et 2
 
+> **Archive de recette (6 novembre 2026).** Le blocage Jour J décrit ci-dessous a été corrigé
+> le même jour par le commit [c956b27](https://github.com/tortellini77/simghef-edughef/commit/c956b27) « Fix assigned trainer access to Jour J ».
+> Les recettes suivantes sont dans [trainer-portal-completion.md](trainer-portal-completion.md).
+
 Recette du 6 novembre 2026 sur `main` au commit [fb1f420](https://github.com/tortellini77/simghef-edughef/commit/fb1f420bb9cbe9b06f92478dc80215ef9dc00871). PostgreSQL 16 et API sur la machine locale, Chromium à 390 et 1 280 px, comptes et sessions fictifs, worker SMTP désactivé. [Tâche de recette Notion](https://app.notion.com/p/410bfd4895c58186b42bfe7df4a809dd)
 
 | Contrôle | Résultat observé |
