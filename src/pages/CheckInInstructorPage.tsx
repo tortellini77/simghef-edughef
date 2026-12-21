@@ -275,9 +275,7 @@ function formatSessionLabel(
   program: Pick<TrainingProgram, 'title'>,
   session: Pick<TrainingProgram['sessions'][number], 'date' | 'site' | 'room'>
 ) {
-  return `${program.title} · ${new Date(session.date).toLocaleDateString('fr-FR')} · ${session.site}${
-    session.room ? ` · ${session.room}` : ''
-  }`;
+  return `${program.title} · ${new Date(session.date).toLocaleDateString('fr-FR')} · ${session.site}`;
 }
 
 export default function CheckInInstructorPage({
