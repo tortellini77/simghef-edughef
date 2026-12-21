@@ -101,7 +101,7 @@ Les entités centrales vérifiables dans les migrations sont :
 - file e-mail et campagnes de questionnaires ;
 - affectations, ordres de mission et développement formateur.
 
-Les migrations vont de `001_training_catalog.sql` à `043_training_session_end_date.sql`. Les préfixes 029 et 030 ont des doublons historiques : le nom complet du fichier, et non son préfixe seul, identifie une migration.
+Les migrations vont de `001_training_catalog.sql` à `050_standardize_simghef_session_capacities.sql`. Les préfixes 029 et 030 ont des doublons historiques : le nom complet du fichier, et non son préfixe seul, identifie une migration.
 
 **Règle d’évolution :** toute modification persistante exige une migration SQL nouvelle, ordonnée et testée. Une migration appliquée n’est pas annulée par un simple revert Git. La procédure multisite vérifie les effets connus des migrations 035 et suivantes avant d’en appliquer une nouvelle.
 
