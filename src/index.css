@@ -98,7 +98,7 @@ time,
   --badge-info-tx: #67e8f9;
   --badge-info-bd: rgba(34,211,238,0.25);
   --badge-off-bg:  rgba(255,255,255,0.06);
-  --badge-off-tx:  rgba(255,255,255,0.45);
+  --badge-off-tx:  rgba(255,255,255,0.55);
   --badge-off-bd:  rgba(255,255,255,0.10);
 
   /* Nav item actif */
@@ -156,7 +156,7 @@ time,
   --badge-info-tx: #0c4a6e;
   --badge-info-bd: #bae6fd;
   --badge-off-bg:  #f1f5f9;
-  --badge-off-tx:  #64748b;
+  --badge-off-tx:  #475569;
   --badge-off-bd:  #e2e8f0;
 
   --nav-active-bg: rgba(8,145,178,0.08);
@@ -654,7 +654,7 @@ time,
 
   [data-theme='light'] .program-subcategory-badge--pediatrics {
     background: #fff0e8;
-    color: #c95f3d;
+    color: #a84d2b;
     border-color: #f6c0aa;
   }
   [data-theme='light'] .program-subcategory-badge--critical-care {
