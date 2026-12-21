@@ -34,7 +34,7 @@ export default function EdughefPortalPage() {
               <p className="edughef-portal-kicker mt-10 text-xs font-semibold uppercase tracking-[0.42em] sm:text-sm">
                 Bienvenue à EduGHEF
               </p>
-              <h1 className="mt-4 max-w-3xl text-2xl font-bold tracking-tight text-[var(--tx-1)] sm:text-3xl lg:text-4xl">
+              <h1 className="public-heading mt-4 max-w-3xl text-2xl text-[var(--tx-1)] sm:text-3xl lg:text-4xl">
                 Deux portes d&apos;entrée pour développer les compétences et faire circuler les pratiques.
               </h1>
               <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[var(--tx-2)] sm:text-base">
@@ -278,9 +278,9 @@ function PortalCard({
   return (
     <a
       href={href}
-      className={`edughef-portal-card edughef-portal-card--${tone} group relative overflow-hidden rounded-[2rem] p-8 transition-transform duration-300 hover:-translate-y-1`}
+      className={`edughef-portal-card edughef-portal-card--${tone} group relative overflow-hidden rounded-2xl p-6 transition-colors sm:p-8`}
     >
-      <div className={`edughef-portal-card-glow edughef-portal-card-glow--${tone} absolute inset-0 opacity-80`} />
+      <div className={`edughef-portal-card-glow edughef-portal-card-glow--${tone} pointer-events-none absolute inset-0 opacity-30`} />
       <div className="relative">
         <div className={`edughef-portal-card-badge edughef-portal-card-badge--${tone} flex h-14 w-14 items-center justify-center rounded-2xl`}>
           {icon}
@@ -288,7 +288,7 @@ function PortalCard({
         <p className={`edughef-portal-kicker edughef-portal-kicker--${tone} mt-6 text-xs font-semibold uppercase tracking-[0.28em]`}>
           {eyebrow}
         </p>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--tx-1)]">{title}</h2>
+        <h2 className="public-heading mt-3 text-2xl text-[var(--tx-1)]">{title}</h2>
         <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--tx-2)]">{description}</p>
         <span className={`edughef-portal-card-cta edughef-portal-card-cta--${tone} mt-8 inline-flex items-center gap-2 text-sm font-semibold`}>
           {ctaLabel}
