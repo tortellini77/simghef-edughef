@@ -42,6 +42,21 @@ Une variante se construit avec `npm run build:simghef|build:edughef|build:confer
 (`VITE_SITE_VARIANT`). En dev, Vite transmet `/api` à `VITE_API_PROXY_TARGET`
 (défaut `http://127.0.0.1:3000`) en retirant le préfixe, comme Nginx en production.
 
+## Économie de contexte
+
+- Ne pas lire : lockfiles, `dist/`, `node_modules/`, `test-results/`,
+  `server/api/fonts/`, archives `*.tar.gz`, preuves `docs/ops-access/*.json`.
+- Gros fichiers (plus de 2 500 lignes : `src/lib/api.ts`, `AdminQualiopiSection.tsx`,
+  `AdminProgramsSection.tsx`, `AdminPage.tsx`, `AdminDocumentsSection.tsx`,
+  `questionnaireGenerationService.js`, `serverBusinessService.js`) : chercher
+  d'abord avec `grep -n`, puis lire seulement la plage utile.
+- Sorties longues (`verify`, tests, builds) : rediriger vers un fichier, puis
+  n'afficher que les erreurs (`grep -E 'not ok|error|✘|failed'`).
+- Tests ciblés pendant le travail (`node --test server/api/xxx.test.js`,
+  `npx playwright test fichier.spec.ts`) ; suite complète seulement avant commit.
+- `docs/ops-access/` et `docs/deploiement-final.md` sont longs et historiques :
+  n'y aller que pour une opération d'exploitation.
+
 ## Règles impératives
 
 **Production.** Ne jamais lancer d'action sur la VM, le NAS ou la base de
