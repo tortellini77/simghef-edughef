@@ -33,6 +33,11 @@ try {
   await pool.query(`insert into training_programs(id,slug,title,category,site_variant) values('program','programme-test','Programme de recette','crisis','simghef'),('conference','conference-test','Conférence de recette','crisis','conferences')`);
   const seats = Object.fromEntries(['external_paramedical','external_medical','ghef_paramedical','ghef_medical'].map((key) => [key, { total: 20, available: 20 }]));
   await pool.query(`insert into training_sessions(id,program_id,date,start_time,end_time,seats) values('session','program','2027-01-10','09:00','17:00',$1),('conference-session','conference','2027-01-11','09:00','17:00',$1)`, [seats]);
+  // 045 reattaches agenda sessions to catalogue programs that production gets from the seed.
+  await pool.query(`insert into training_programs(id,slug,title,category,site_variant) values
+    ('competence-reanimation-cardio-pulmonaire-crac','crac-recette','CRAC de recette','crisis','simghef'),
+    ('detresses-vitales-adulte','detresses-adulte-recette','Détresses adulte de recette','crisis','simghef'),
+    ('situations-urgence-soins-critiques','soins-critiques-recette','Soins critiques de recette','crisis','simghef')`);
   await pool.query(`insert into training_session_trainers(session_id,user_id) values('session','trainer')`);
   // Upgrade an existing assignment without retroactive generation or mail.
   await pool.query(await readFile('server/db/migrations/040_trainer_mission_orders.sql','utf8'));
@@ -78,7 +83,9 @@ try {
   const concurrent = { ...payload, participants: [{ firstName: 'Concurrent', lastName: 'Recette', email: 'concurrent@example.test' }] };
   const results = await Promise.all(['race-1','race-2'].map((id) => request('/registrations', { method: 'POST', cookie: owner, body: { ...concurrent, id } })));
   assert.deepEqual(results.map((res) => res.status).sort(), [201,409]);
-  assert.equal((await pool.query(`select (seats->'external_paramedical'->>'available')::int as available from training_sessions where id='session'`)).rows[0].available, 18);
+  // Quotas are set by migration 050; exactly two seats (request-1 + race winner) must be taken.
+  const quota = (await pool.query(`select (seats->'external_paramedical'->>'total')::int as total, (seats->'external_paramedical'->>'available')::int as available from training_sessions where id='session'`)).rows[0];
+  assert.equal(quota.available, quota.total - 2);
   res = await request('/registrations?limit=1', { cookie: admin }); const page1 = await res.json(); assert.equal(page1.registrations.length,1); assert.ok(page1.nextCursor);
   const page2 = await (await request('/registrations?limit=1&cursor=' + encodeURIComponent(page1.nextCursor), { cookie: admin })).json(); assert.equal(page2.registrations.length,1); assert.notEqual(page1.registrations[0].id,page2.registrations[0].id);
   assert.equal((await request('/registrations?cursor=invalid', { cookie: admin })).status,400);
@@ -92,7 +99,7 @@ try {
   res = await request('/registrations', { method: 'POST', cookie: owner, body: { ...payload, id: 'outbox-failure', participants: [{ firstName: 'Panne', lastName: 'Recette', email: 'panne@example.test' }] } });
   assert.equal(res.status,500);
   assert.equal((await pool.query(`select count(*)::int as count from registrations where id='outbox-failure'`)).rows[0].count,0);
-  assert.equal((await pool.query(`select (seats->'external_paramedical'->>'available')::int as available from training_sessions where id='session'`)).rows[0].available,18);
+  assert.equal((await pool.query(`select (seats->'external_paramedical'->>'available')::int as available from training_sessions where id='session'`)).rows[0].available, quota.available);
   await pool.query('drop trigger audit_fail_mail on outbound_mail_jobs; drop function fail_audit_mail()');
   res = await request('/registrations', { method: 'POST', body: { ...payload, id:'guest', programId:'conference', sessionId:'conference-session' } }); assert.equal(res.status,201); assert.equal((await res.json()).registration.requesterUserId,undefined);
   await pool.query("insert into check_in_drafts(draft_id,updated_at) values('old-draft',now()-interval '31 days'),('recent-draft',now())");
