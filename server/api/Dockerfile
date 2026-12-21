@@ -9,6 +9,7 @@ RUN npm ci --omit=dev
 # Copy all runtime modules so new relative imports cannot silently be omitted.
 COPY *.js ./
 COPY routes ./routes
+COPY fonts ./fonts
 ENV NODE_ENV=production
 LABEL org.simghef.mail-worker-control="v1"
 

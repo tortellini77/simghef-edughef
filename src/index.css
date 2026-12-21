@@ -4,6 +4,36 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Une indication de clavier cohérente, visible sans modifier les états souris. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+input,
+select,
+textarea {
+  caret-color: var(--accent);
+}
+
+time,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Une fin de page doit laisser une zone de respiration, y compris sur mobile. */
+:is(.public-site-shell, .checkin-shell, .edughef-portal-shell) {
+  padding-bottom: max(3.5rem, env(safe-area-inset-bottom)) !important;
+}
+
+@media (min-width: 640px) {
+  :is(.public-site-shell, .checkin-shell, .edughef-portal-shell) {
+    padding-bottom: max(5rem, env(safe-area-inset-bottom)) !important;
+  }
+}
+
 /* ════════════════════════════════════════════════════════════════════
    SIMGHEF — Système de thème Dark / Light
    ── Principe : les variables CSS changent selon [data-theme]
@@ -24,9 +54,9 @@
   /* Textes — 4 niveaux */
   --tx-1: rgba(255,255,255,0.97);   /* titres principaux */
   --tx-2: rgba(255,255,255,0.75);   /* corps de texte */
-  --tx-3: rgba(255,255,255,0.50);   /* secondaire/muted */
-  --tx-4: rgba(255,255,255,0.32);   /* très discret / labels */
-  --tx-placeholder: rgba(255,255,255,0.28);
+  --tx-3: rgba(255,255,255,0.64);   /* secondaire/muted */
+  --tx-4: rgba(255,255,255,0.58);   /* très discret / labels */
+  --tx-placeholder: rgba(255,255,255,0.58);
 
   /* Bordures */
   --bd:    rgba(255,255,255,0.08);
@@ -68,7 +98,7 @@
   --badge-info-tx: #67e8f9;
   --badge-info-bd: rgba(34,211,238,0.25);
   --badge-off-bg:  rgba(255,255,255,0.06);
-  --badge-off-tx:  rgba(255,255,255,0.45);
+  --badge-off-tx:  rgba(255,255,255,0.55);
   --badge-off-bd:  rgba(255,255,255,0.10);
 
   /* Nav item actif */
@@ -88,17 +118,17 @@
 
   --tx-1: #0f172a;
   --tx-2: #334155;
-  --tx-3: #64748b;
-  --tx-4: #94a3b8;
-  --tx-placeholder: #94a3b8;
+  --tx-3: #526176;
+  --tx-4: #526176;
+  --tx-placeholder: #526176;
 
   --bd:    rgba(15,23,42,0.10);
   --bd-hi: rgba(15,23,42,0.16);
   --bd-input: #cbd5e1;
   --bd-input-focus: #0ea5e9;
 
-  --accent:        #0891b2;
-  --accent-hover:  #0e7490;
+  --accent:        #0e7490;
+  --accent-hover:  #155e75;
   --accent-text:   #ffffff;
   --accent-subtle: rgba(8,145,178,0.08);
   --accent-border: rgba(8,145,178,0.28);
@@ -126,11 +156,11 @@
   --badge-info-tx: #0c4a6e;
   --badge-info-bd: #bae6fd;
   --badge-off-bg:  #f1f5f9;
-  --badge-off-tx:  #64748b;
+  --badge-off-tx:  #475569;
   --badge-off-bd:  #e2e8f0;
 
   --nav-active-bg: rgba(8,145,178,0.08);
-  --nav-active-tx: #0891b2;
+  --nav-active-tx: #155e75;
   --nav-idle-tx:   #64748b;
 }
 
@@ -169,17 +199,17 @@
 
   --tx-1: #102032;
   --tx-2: #334d63;
-  --tx-3: #5d7990;
-  --tx-4: #89a0b4;
-  --tx-placeholder: #98acbe;
+  --tx-3: #526b80;
+  --tx-4: #526b80;
+  --tx-placeholder: #526b80;
 
   --bd:    rgba(16,32,50,0.10);
   --bd-hi: rgba(16,32,50,0.16);
   --bd-input: rgba(34,211,238,0.18);
   --bd-input-focus: #0891b2;
 
-  --accent:        #0891b2;
-  --accent-hover:  #0e7490;
+  --accent:        #0e7490;
+  --accent-hover:  #155e75;
   --accent-text:   #ffffff;
   --accent-subtle: rgba(8,145,178,0.10);
   --accent-border: rgba(8,145,178,0.22);
@@ -199,7 +229,7 @@
   --badge-info-bd: rgba(8,145,178,0.18);
 
   --nav-active-bg: rgba(8,145,178,0.10);
-  --nav-active-tx: #0891b2;
+  --nav-active-tx: #155e75;
   --nav-idle-tx:   #5d7990;
 }
 
@@ -459,8 +489,8 @@
   }
   [data-theme='light'] .admin-theme-shell {
     --tx-3: #52677e;
-    --tx-4: #64748b;
-    --tx-placeholder: #64748b;
+    --tx-4: #526176;
+    --tx-placeholder: #526176;
   }
 
   /* Some operational screens use Tailwind status shades. Remap the pale
@@ -490,7 +520,7 @@
 
   /* White stays white on saturated controls; the general light-theme mapping
      below is intended for white text left on light surfaces. */
-  :is(.admin-theme-shell, .documents-theme-shell) :is(.bg-violet-600, .bg-emerald-600).text-white {
+  :is(.admin-theme-shell, .documents-theme-shell) :is(.bg-violet-600, .bg-emerald-600, .bg-rose-600).text-white {
     color: #ffffff !important;
   }
   :is(.admin-theme-shell, .documents-theme-shell) [class*='bg-cyan-500'][class*='text-[var(--tx-1)]'] {
@@ -624,7 +654,7 @@
 
   [data-theme='light'] .program-subcategory-badge--pediatrics {
     background: #fff0e8;
-    color: #c95f3d;
+    color: #a84d2b;
     border-color: #f6c0aa;
   }
   [data-theme='light'] .program-subcategory-badge--critical-care {
@@ -667,17 +697,19 @@
   [data-theme='light'] .admin-theme-shell .text-white\/40 { color:var(--tx-4) !important; }
   [data-theme='light'] .admin-theme-shell .text-white\/35 { color:var(--tx-4) !important; }
   [data-theme='light'] .admin-theme-shell .text-white\/30 { color:var(--tx-4) !important; }
+  [data-theme='light'] .admin-theme-shell .btn-danger { color:#ffffff !important; }
   [data-theme='light'] .admin-theme-shell .text-cyan-400  { color:var(--accent) !important; }
   [data-theme='light'] .admin-theme-shell .text-cyan-300  { color:var(--accent) !important; }
   [data-theme='light'] .admin-theme-shell .text-cyan-200  { color:var(--accent) !important; }
-  [data-theme='light'] .admin-theme-shell .text-emerald-400 { color:#059669 !important; }
-  [data-theme='light'] .admin-theme-shell .text-emerald-300 { color:#059669 !important; }
+  [data-theme='light'] .admin-theme-shell .text-emerald-400 { color:var(--badge-ok-tx) !important; }
+  [data-theme='light'] .admin-theme-shell .text-emerald-300 { color:var(--badge-ok-tx) !important; }
   [data-theme='light'] .admin-theme-shell .text-violet-400  { color:#7c3aed !important; }
   [data-theme='light'] .admin-theme-shell .text-violet-300  { color:#7c3aed !important; }
   [data-theme='light'] .admin-theme-shell .text-amber-400   { color:#b45309 !important; }
   [data-theme='light'] .admin-theme-shell .text-amber-300   { color:#b45309 !important; }
   [data-theme='light'] .admin-theme-shell .text-rose-400    { color:#e11d48 !important; }
   [data-theme='light'] .admin-theme-shell .text-rose-300    { color:#e11d48 !important; }
+  [data-theme='light'] .admin-theme-shell .text-red-300     { color:var(--badge-err-tx) !important; }
 
   /* Fonds blancs/transparents → surface light */
   [data-theme='light'] .admin-theme-shell .bg-white\/\[0\.04\],
@@ -761,8 +793,8 @@
   }
   [data-theme='light'] :is(.public-site-shell, .checkin-shell) {
     --tx-3: #52677e;
-    --tx-4: #64748b;
-    --tx-placeholder: #64748b;
+    --tx-4: #526176;
+    --tx-placeholder: #526176;
   }
 
   /* ── Public pages light overrides ── */
@@ -1359,14 +1391,12 @@
   [data-theme='light'] .checkin-instructor-hero h1,
   [data-theme='light'] .checkin-instructor-hero h2,
   [data-theme='light'] .checkin-instructor-hero p,
-  [data-theme='light'] .checkin-instructor-hero span,
   [data-theme='light'] .admin-login-hero .text-\[var\(--tx-1\)\],
   [data-theme='light'] .admin-login-hero .text-\[var\(--tx-2\)\],
   [data-theme='light'] .admin-login-hero .hero-body-text,
   [data-theme='light'] .admin-login-hero h1,
   [data-theme='light'] .admin-login-hero h2,
-  [data-theme='light'] .admin-login-hero p,
-  [data-theme='light'] .admin-login-hero span {
+  [data-theme='light'] .admin-login-hero p {
     color: rgba(255,255,255,0.94) !important;
   }
   [data-theme='light'] .checkin-instructor-hero .hero-chip-text,
@@ -1378,6 +1408,17 @@
   [data-theme='light'] .checkin-instructor-hero .text-\[var\(--accent\)\]\/72,
   [data-theme='light'] .admin-login-hero .text-\[var\(--accent\)\]\/72 {
     color: rgba(224,242,254,0.9) !important;
+  }
+  /* Actions et états sémantiques : ils ne doivent pas hériter du blanc du bandeau. */
+  [data-theme='light'] .checkin-instructor-hero .checkin-instructor-signout {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+    color: #9f1239 !important;
+  }
+  [data-theme='light'] .checkin-instructor-hero .checkin-instructor-signout:hover {
+    background: #ffe4e6 !important;
+    border-color: #fb7185 !important;
+    color: #881337 !important;
   }
 
   

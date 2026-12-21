@@ -1,3 +1,4 @@
+import TrainerDevelopmentPanel from '../TrainerDevelopmentPanel';
 import { Dispatch, FormEvent, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, PencilLine, Plus, ShieldEllipsis, Trash2, UserCog, UsersRound } from 'lucide-react';
 import { AdminAccessPermissions, AdminAccessProfile, AdminAccountDetails, AdminSession, UserAccountDetails, VisitorProfile } from '../../../types';
@@ -445,6 +446,8 @@ export default function AdminUsersSection({
           onChange={(value) => setAdminView(value as AdminView)}
         />
       </div>
+
+      {showAccountsView ? <TrainerDevelopmentPanel /> : null}
 
       {showDirectoryView && (
         <section className="mt-8">

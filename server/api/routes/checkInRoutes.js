@@ -1,5 +1,7 @@
+import { questionnaireDefinitionSignature } from '../questionnaireDefinitionSignature.js';
 import crypto from 'node:crypto';
 import express from 'express';
+import { decodeUploadFileName, isAllowedUploadMimeType, normalizeUploadMimeType } from '../uploadSecurity.js';
 
 const LIVE_MEDIA_STREAM_PING_INTERVAL_MS = 20_000;
 const liveMediaSubscribers = new Map();
@@ -617,8 +619,12 @@ export default function registerCheckInRoutes(app, deps) {
         return;
       }
 
-      const fileName = decodeURIComponent(asTrimmedString(req.headers['x-upload-filename']) || 'document');
-      const mimeType = asTrimmedString(req.headers['content-type']) || 'application/octet-stream';
+      const fileName = decodeUploadFileName(req.headers['x-upload-filename']);
+      const mimeType = normalizeUploadMimeType(req.headers['content-type']) || 'application/octet-stream';
+      if (!isAllowedUploadMimeType(mimeType)) {
+        res.status(415).json({ ok: false, error: 'unsupported_media_type', message: 'Ce type de fichier n’est pas autorisé.' });
+        return;
+      }
       const assetId = crypto.randomUUID();
 
       await pool.query(
@@ -1049,6 +1055,13 @@ export default function registerCheckInRoutes(app, deps) {
       const checkedOutByLabelValue =
         shouldAutoCheckOut ? existingCheckedOutByLabel ?? 'Automatisation Jour J' : existingCheckedOutByLabel ?? null;
 
+      const preparationProgram = await fetchProgramWithSessions(pool, req.body.programId.trim(), 'id');
+      const preparationTemplates = await loadGlobalAdminTemplates(pool);
+      const preTestOverride = preparationProgram?.questionnaireOverrides?.pre_test;
+      const preTestDefinition = preTestOverride?.sourceMode === 'url' || preTestOverride?.isActive === false ? null
+        : preTestOverride?.definition?.questions?.length ? preTestOverride.definition
+        : preparationTemplates?.candidateQuestionnaires?.pre_test || null;
+
       const result = await pool.query(
         `
           insert into check_in_records (
@@ -1068,6 +1081,7 @@ export default function registerCheckInRoutes(app, deps) {
             completion_confirmed,
             fiap_start_answers,
             pre_test_answers,
+            pre_test_definition,
             post_test_answers,
             fiap_end_answers,
             non_technical_competency_answers,
@@ -1093,6 +1107,7 @@ export default function registerCheckInRoutes(app, deps) {
             $14,
             $15::jsonb,
             $16::jsonb,
+            $24::jsonb,
             $17::jsonb,
             $18::jsonb,
             $19::jsonb,
@@ -1118,6 +1133,7 @@ export default function registerCheckInRoutes(app, deps) {
             completion_confirmed = excluded.completion_confirmed,
             fiap_start_answers = excluded.fiap_start_answers,
             pre_test_answers = excluded.pre_test_answers,
+            pre_test_definition = case when check_in_records.pre_test_answers = excluded.pre_test_answers then check_in_records.pre_test_definition else excluded.pre_test_definition end,
             post_test_answers = excluded.post_test_answers,
             fiap_end_answers = excluded.fiap_end_answers,
             non_technical_competency_answers = excluded.non_technical_competency_answers,
@@ -1151,6 +1167,7 @@ export default function registerCheckInRoutes(app, deps) {
           checkedOutAtValue,
           checkedOutByRoleValue,
           checkedOutByLabelValue,
+          JSON.stringify(req.body.preTestAnswers?.definitionSignature === questionnaireDefinitionSignature(preTestDefinition && { ...preTestDefinition, questions:preTestDefinition.questions.filter(q => q.evaluationMode !== 'knowledge_check' || !['medical','paramedical'].includes(q.audience) || q.audience === req.body.discipline) }) ? preTestDefinition : null),
         ]
       );
 

@@ -13,6 +13,12 @@ done
 docker exec "$name" nginx -t
 docker exec "$name" wget -q -O /dev/null http://127.0.0.1/favicon.svg
 docker exec "$name" wget -q -O /dev/null http://127.0.0.1/formation/programme-test
+for route in /admin /compte /formateur/progression /formateur/dossier /jour-j-formateur /formateur/missions/test?exemple=1; do
+  headers=$(docker exec "$name" wget -S -O /dev/null "http://127.0.0.1$route" 2>&1)
+  [[ "$headers" == *'X-Robots-Tag: noindex, nofollow'* ]]
+done
+public_headers=$(docker exec "$name" wget -S -O /dev/null http://127.0.0.1/ 2>&1)
+[[ "$public_headers" != *'X-Robots-Tag: noindex'* ]]
 robots=$(docker exec "$name" wget -q -O - http://127.0.0.1/robots.txt)
 [[ "$robots" == *'Disallow: /admin'* && "$robots" == *'Sitemap: https://127.0.0.1/sitemap.xml'* ]]
 status=$(docker exec "$name" wget -S -O /dev/null http://127.0.0.1/this-page-does-not-exist 2>&1 || true)
@@ -23,4 +29,12 @@ status=$(docker exec "$name" wget -S -O /dev/null --header 'Host: attacker.inval
 [[ "$status" == *'421'* ]]
 status=$(docker exec "$name" wget -S -O /dev/null --header 'Host: simghef.tortellini.ovh' --header 'X-Forwarded-Proto: https' --header 'X-Forwarded-For: 198.51.100.10, 198.51.100.11' http://127.0.0.1/api/health 2>&1 || true)
 [[ "$status" == *'400 Bad Request'* ]]
+for route in / /admin /compte /formateur/progression /formations /formation/programme-test /jour-j-formateur /favicon.svg; do
+  headers=$(docker exec "$name" wget -S -O /dev/null --header 'X-Forwarded-Proto: https' "http://127.0.0.1$route" 2>&1 || true)
+  for expected in 'X-Frame-Options: SAMEORIGIN' 'X-Content-Type-Options: nosniff' 'Referrer-Policy: strict-origin-when-cross-origin' 'Content-Security-Policy-Report-Only:' 'Strict-Transport-Security: max-age=15552000'; do
+    [[ "$headers" == *"$expected"* ]] || { echo "FAIL: '$expected' missing on $route"; exit 1; }
+  done
+done
+plain_headers=$(docker exec "$name" wget -S -O /dev/null http://127.0.0.1/ 2>&1)
+[[ "$plain_headers" != *'Strict-Transport-Security'* ]]
 echo 'PASS: packaged Nginx, public routes, favicon, robots and true 404 and protected proxy headers.'

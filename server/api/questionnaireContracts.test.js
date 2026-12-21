@@ -456,6 +456,9 @@ test('program persistence stores and reloads questionnaire activation and audien
   const client = {
     async query(sql, params = []) {
       const normalizedSql = sql.replace(/\s+/g, ' ').trim();
+      if (normalizedSql.startsWith('select document_assignments from training_programs')) {
+        return { rows: [], rowCount: 0 };
+      }
       if (normalizedSql.startsWith('insert into training_programs')) {
         storedQuestionnaireOverrides = JSON.parse(params[35]);
         return { rowCount: 1, rows: [] };

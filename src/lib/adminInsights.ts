@@ -21,7 +21,7 @@ import {
   WORKFLOW_LABELS,
 } from '../types';
 import { countActiveRegistrationParticipants, getActiveRegistrationParticipants } from './registrationParticipants';
-import { buildVisitorCategory } from './storage';
+import { buildVisitorCategory, getSessionTotals } from './storage';
 
 export interface RecipientInfo {
   requesterEmails: string[];
@@ -630,8 +630,9 @@ export function buildDashboardInsights(
   const totalCandidates = registrations.reduce((total, registration) => total + countRegistrationParticipants(registration), 0);
   const totalPendingValidations = registrations.filter((registration) => registration.workflowStatus !== 'confirmed').length;
   const fillRates = upcomingSessions.map((item) => {
-    const totalSeats = Object.values(item.session.seats).reduce((sum, seat) => sum + seat.total, 0);
-    const occupiedSeats = Object.values(item.session.seats).reduce((sum, seat) => sum + (seat.total - seat.available), 0);
+    const sessionTotals = getSessionTotals(item.session);
+    const totalSeats = sessionTotals.total;
+    const occupiedSeats = sessionTotals.total - sessionTotals.available;
     return totalSeats > 0 ? occupiedSeats / totalSeats : 0;
   });
   const averageFillRate =

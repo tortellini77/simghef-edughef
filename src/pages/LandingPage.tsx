@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calendar, ChevronLeft, ChevronRight, MapPin, Shield, Star, Users, Zap } from 'lucide-react';
+import { ArrowRight, Brain, Calendar, ChevronLeft, ChevronRight, ClipboardCheck, MapPin, Shield, Siren, Star, Stethoscope, Users, Zap } from 'lucide-react';
 import { defaultSiteEvent as simghefDefaultSiteEvent, defaultSiteHome as simghefDefaultSiteHome } from '../data/formations';
 import { mergeSiteTextHighlights, renderHighlightedText } from '../lib/siteTextHighlights';
 import {
@@ -25,35 +25,35 @@ interface LandingPageProps {
 
 const CATEGORY_CONFIG: Record<
   TrainingCategory,
-  { color: string; bg: string; label: string; description: string; icon: string }
+  { color: string; bg: string; label: string; description: string; icon: typeof Siren }
 > = {
   crisis: {
-    color: 'text-red-400',
-    bg: 'bg-[var(--badge-err-bg)] border-red-500/20',
+    color: 'text-[var(--badge-err-tx)]',
+    bg: 'bg-[var(--badge-err-bg)] border-[var(--badge-err-bd)]',
     label: TRAINING_CATEGORY_LABELS.crisis,
     description: 'Gestion des urgences et des situations critiques.',
-    icon: '🚨',
+    icon: Siren,
   },
   human_factors: {
-    color: 'text-sky-400',
-    bg: 'bg-sky-500/10 border-sky-500/20',
+    color: 'text-[var(--badge-info-tx)]',
+    bg: 'bg-[var(--badge-info-bg)] border-[var(--badge-info-bd)]',
     label: TRAINING_CATEGORY_LABELS.human_factors,
     description: 'Communication, leadership et travail en équipe.',
-    icon: '🧠',
+    icon: Brain,
   },
   procedures: {
-    color: 'text-emerald-400',
-    bg: 'bg-[var(--badge-ok-bg)] border-emerald-500/20',
+    color: 'text-[var(--badge-ok-tx)]',
+    bg: 'bg-[var(--badge-ok-bg)] border-[var(--badge-ok-bd)]',
     label: TRAINING_CATEGORY_LABELS.procedures,
     description: 'Gestes techniques, procédures et entraînement ciblé.',
-    icon: '🩺',
+    icon: Stethoscope,
   },
   regulatory: {
-    color: 'text-amber-400',
-    bg: 'bg-[var(--badge-warn-bg)] border-amber-500/20',
+    color: 'text-[var(--badge-warn-tx)]',
+    bg: 'bg-[var(--badge-warn-bg)] border-[var(--badge-warn-bd)]',
     label: TRAINING_CATEGORY_LABELS.regulatory,
     description: 'Conformité, certifications et obligations réglementaires.',
-    icon: '📋',
+    icon: ClipboardCheck,
   },
 };
 
@@ -79,13 +79,14 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
     [siteMedia.landingCarouselImages]
   );
   const [activeCarouselIndex, setActiveCarouselIndex] = useState(0);
+  const [carouselPaused,setCarouselPaused]=useState(()=>typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
     setActiveCarouselIndex(0);
   }, [carouselImages]);
 
   useEffect(() => {
-    if (carouselImages.length <= 1) {
+    if (carouselImages.length <= 1 || carouselPaused) {
       return;
     }
 
@@ -94,7 +95,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
     }, 4500);
 
     return () => window.clearInterval(intervalId);
-  }, [carouselImages.length]);
+  }, [carouselImages.length,carouselPaused]);
 
   const upcomingSessions = programs
     .flatMap((program) =>
@@ -166,11 +167,12 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(103,232,249,0.10),transparent_26%),radial-gradient(circle_at_84%_20%,rgba(96,165,250,0.10),transparent_24%)]" />
         {showCarouselControls ? (
           <>
+            <button type="button" onClick={()=>setCarouselPaused(value=>!value)} aria-pressed={carouselPaused} className="landing-hero-arrow absolute bottom-6 left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">{carouselPaused?'Reprendre les images':'Mettre en pause'}</button>
             <button
               type="button"
               onClick={showPreviousCarouselImage}
               aria-label="Image précédente"
-              className="landing-hero-arrow absolute left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:left-6"
+              className="landing-hero-arrow absolute left-4 bottom-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:left-6"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -178,7 +180,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               type="button"
               onClick={showNextCarouselImage}
               aria-label="Image suivante"
-              className="landing-hero-arrow absolute right-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:right-6"
+              className="landing-hero-arrow absolute right-4 bottom-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white lg:right-6"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -218,7 +220,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                 </Link>
               </div>
 
-              <div className="mt-12 flex flex-wrap gap-x-5 gap-y-4 sm:mt-16 sm:gap-x-8">
+              <div className="mt-12 grid max-w-lg grid-cols-3 gap-3 sm:mt-16 sm:gap-8">
                 {[
                   { value: programs.length || '—', label: isSoireesSite ? 'conférences' : catalogPlural },
                   { value: totalSessions || '—', label: isSoireesSite ? 'rendez-vous' : 'sessions' },
@@ -233,9 +235,9 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
                     label: 'satisfaction',
                   },
                 ].map(({ value, label }: { value: ReactNode; label: string }) => (
-                  <div key={label}>
+                  <div key={label} className="min-w-0">
                     <div className="text-3xl font-bold tracking-tight text-[var(--tx-1)]">{value}</div>
-                    <div className="mt-1 text-[11px] uppercase tracking-widest text-[var(--tx-3)] sm:text-xs">{label}</div>
+                    <div className="mt-1 break-words text-xs leading-5 text-[var(--tx-3)] sm:uppercase sm:tracking-[0.16em]">{label}</div>
                   </div>
                 ))}
               </div>
@@ -249,7 +251,7 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
               {activeHeroImage.eyebrow}
             </p>
           ) : null}
-          <p className="landing-hero-copy-caption mt-1.5 text-sm leading-6 text-[var(--tx-3)] xl:text-[0.95rem]">
+          <p className="landing-hero-copy-caption mt-1.5 text-sm leading-6 text-white/85 xl:text-[0.95rem]">
             {activeHeroImage.caption}
           </p>
         </div>
@@ -262,14 +264,16 @@ export default function LandingPage({ programs, templates }: LandingPageProps) {
             <h2 className="text-3xl font-bold tracking-tight lg:text-4xl">{domainsTitle}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {categories.map(({ key, label, count, color, bg, icon, description }) => (
+            {categories.map(({ key, label, count, color, bg, icon: Icon, description }) => (
               <Link
                 key={key}
                 to={`${catalogPath}?category=${key}`}
                 className={`group rounded-2xl border p-6 transition-all duration-300 hover:scale-[1.02] ${bg}`}
               >
                 <div className="mb-4 flex items-start justify-between">
-                  <span className="text-3xl">{icon}</span>
+                  <span className={`inline-flex rounded-xl border border-current/15 bg-white/20 p-2.5 ${color}`}>
+                    <Icon aria-hidden="true" className="h-6 w-6" />
+                  </span>
                   <ChevronRight className={`h-5 w-5 opacity-0 transition-opacity group-hover:opacity-100 ${color}`} />
                 </div>
                 <h3 className={`mb-2 text-lg font-bold ${color}`}>{label}</h3>

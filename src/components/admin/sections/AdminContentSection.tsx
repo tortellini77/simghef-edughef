@@ -244,7 +244,7 @@ export default function AdminContentSection({
         <div className="zone-panel zone-panel-cyan p-6">
           <div className="mb-6 flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-xl font-bold" style={{ color:"var(--tx-1)" }}>Contenu du site</h1>
+              <h2 className="text-xl font-bold" style={{ color:"var(--tx-1)" }}>Contenu du site</h2>
             </div>
             <button type="submit" className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:opacity-90" style={{ background:"var(--accent)", color:"var(--accent-text)" }}>
               <Save className="h-4 w-4" />

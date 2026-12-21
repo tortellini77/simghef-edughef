@@ -1,3 +1,5 @@
+import { isParticipantAssignment, validateTrainerResources } from './trainerDocumentService.js';
+import { toStorableMimeType } from './uploadSecurity.js';
 import {
   hasNonEmptyCheckInAnswer,
   hasRequiredCheckInAnswers,
@@ -794,6 +796,15 @@ export function createServerBusinessHelpers(deps) {
 
     lines.push(`Statut actuel : ${statusLabel}`);
     lines.push(`Participants concernes : ${participantCount}`);
+    if (registration.profile?.isManager && Array.isArray(registration.participants)) {
+      const participantLabels = registration.participants
+        .filter((participant) => participant?.cancellationStatus !== 'approved')
+        .map((participant) => `${participant?.firstName || ''} ${participant?.lastName || ''}`.trim())
+        .filter(Boolean);
+      if (participantLabels.length > 0) {
+        lines.push(`Personnes inscrites : ${participantLabels.join(', ')}`);
+      }
+    }
 
     if (formationLink) {
       lines.push('');
@@ -907,7 +918,7 @@ export function createServerBusinessHelpers(deps) {
 
     const queuedJobs = [];
     for (const assignment of Array.isArray(program.documentAssignments) ? program.documentAssignments : []) {
-      if (assignment?.sendByEmail !== true) {
+      if (!isParticipantAssignment(assignment) || assignment?.sendByEmail !== true) {
         continue;
       }
 
@@ -1731,7 +1742,7 @@ export function createServerBusinessHelpers(deps) {
     }
 
     const assetId = crypto.randomUUID();
-    const mimeType = asTrimmedString(input?.mimeType) || parsed.mimeType || 'application/octet-stream';
+    const mimeType = toStorableMimeType(asTrimmedString(input?.mimeType) || parsed.mimeType);
     const fileNameBase = asTrimmedString(input?.fileNameBase) || 'asset';
     const fileName = `${fileNameBase}.${getFileExtensionFromMimeType(mimeType)}`;
 
@@ -1776,7 +1787,7 @@ export function createServerBusinessHelpers(deps) {
     }
 
     const assetId = crypto.randomUUID();
-    const mimeType = sourceFile.mimeType || parsed.mimeType || 'application/octet-stream';
+    const mimeType = toStorableMimeType(sourceFile.mimeType || parsed.mimeType);
 
     await queryable.query(
       `
@@ -2109,7 +2120,7 @@ export function createServerBusinessHelpers(deps) {
 
   function resolveProgramDocument(program, templates, matcher) {
     const assignment = Array.isArray(program?.documentAssignments)
-      ? program.documentAssignments.find((candidate) => matcher(candidate))
+      ? program.documentAssignments.find((candidate) => isParticipantAssignment(candidate) && matcher(candidate))
       : null;
     if (!assignment) {
       return null;
@@ -2122,7 +2133,7 @@ export function createServerBusinessHelpers(deps) {
 
   async function persistBinaryUploadedAsset(queryable, input) {
     const assetId = crypto.randomUUID();
-    const mimeType = asTrimmedString(input.mimeType) || 'application/octet-stream';
+    const mimeType = toStorableMimeType(asTrimmedString(input.mimeType));
     const fileName = asTrimmedString(input.fileName) || `document.${getFileExtensionFromMimeType(mimeType)}`;
     await queryable.query(
       `
@@ -2300,6 +2311,7 @@ export function createServerBusinessHelpers(deps) {
       auditWorkflowStatus: normalizedAuditWorkflowStatus,
       auditCampaign: asTrimmedString(candidate.auditCampaign),
       relatedProgramId: asTrimmedString(candidate.relatedProgramId),
+      ...(asTrimmedString(candidate.relatedTrainerUserId) ? {relatedTrainerUserId:asTrimmedString(candidate.relatedTrainerUserId)} : {}),
       relatedDocumentTitle: asTrimmedString(candidate.relatedDocumentTitle),
       reminderNote: asTrimmedString(candidate.reminderNote),
       expectedRenewalMonths:
@@ -2354,6 +2366,7 @@ export function createServerBusinessHelpers(deps) {
         select
           sessions.id, sessions.program_id,
           to_char(sessions.date, 'YYYY-MM-DD') as date_as_text,
+          to_char(sessions.end_date, 'YYYY-MM-DD') as end_date_as_text,
           to_char(sessions.start_time, 'HH24:MI') as start_time_as_text,
           to_char(sessions.end_time, 'HH24:MI') as end_time_as_text,
           sessions.site, sessions.room, sessions.meal_included, sessions.seats,
@@ -2377,6 +2390,16 @@ export function createServerBusinessHelpers(deps) {
       throw new Error('upsertProgramWithSessions must be called inside an explicit transaction.');
     }
 
+    const existingProgram = await client.query('select document_assignments from training_programs where id=$1 for update', [payload.id]);
+    const existingAssignments = existingProgram.rows[0]?.document_assignments || [];
+    payload = {
+      ...payload,
+      documentAssignments: (payload.documentAssignments || []).map((assignment) => ({
+        ...assignment,
+        audience: assignment.audience ?? existingAssignments.find((previous) => previous.documentId === assignment.documentId)?.audience,
+      })),
+    };
+    await validateTrainerResources(client, payload);
     const heroImageUrl = await persistAssetUrl(client, {
       url: payload.heroImageUrl,
       storageKind: 'program_hero',
@@ -2422,11 +2445,12 @@ export function createServerBusinessHelpers(deps) {
           check_in_journey_config,
           scenario_sources,
           questionnaire_overrides,
-          questionnaire_mail_settings
+          questionnaire_mail_settings,
+          detail_section_order
         ) values (
           $1, $2, $3, $4, $5, $6, $7, $8, $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[],
           $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25::text[], $26::text[], $27::text[], $28, $29,
-          $30, $31, $32::text[], $33::jsonb, $34::jsonb, $35::jsonb, $36::jsonb, $37::jsonb
+          $30, $31, $32::text[], $33::jsonb, $34::jsonb, $35::jsonb, $36::jsonb, $37::jsonb, $38::jsonb
         )
         on conflict (id) do update
         set
@@ -2443,6 +2467,7 @@ export function createServerBusinessHelpers(deps) {
           methods_and_tools = excluded.methods_and_tools,
           evaluation_methods = excluded.evaluation_methods,
           prerequisites = excluded.prerequisites,
+          detail_section_order = excluded.detail_section_order,
           duration = excluded.duration,
           pricing_note = excluded.pricing_note,
           price = excluded.price,
@@ -2514,6 +2539,7 @@ export function createServerBusinessHelpers(deps) {
                 postTestCorrectionDeliveryTiming: 'after_completion',
               }
         ),
+        JSON.stringify(Array.isArray(payload.detailSectionOrder) ? payload.detailSectionOrder : []),
       ]
     );
 
@@ -2541,6 +2567,7 @@ export function createServerBusinessHelpers(deps) {
             date,
             start_time,
             end_time,
+            end_date,
             site,
             room,
             meal_included,
@@ -2551,6 +2578,7 @@ export function createServerBusinessHelpers(deps) {
             $3::date,
             $4::time,
             $5::time,
+            $10::date,
             $6,
             $7,
             $8,
@@ -2562,6 +2590,7 @@ export function createServerBusinessHelpers(deps) {
             date = excluded.date,
             start_time = excluded.start_time,
             end_time = excluded.end_time,
+            end_date = case when $11 then excluded.end_date else training_sessions.end_date end,
             site = excluded.site,
             room = excluded.room,
             meal_included = excluded.meal_included,
@@ -2577,10 +2606,15 @@ export function createServerBusinessHelpers(deps) {
           session.room,
           session.mealIncluded,
           JSON.stringify(session.seats),
+          session.endDate || null,
+          Object.hasOwn(session, 'endDate'),
         ]
       );
 
-      await client.query('delete from training_session_trainers where session_id = $1', [session.id]);
+      await client.query(
+        'delete from training_session_trainers where session_id = $1 and not (user_id = any($2::text[]))',
+        [session.id, session.trainerIds ?? []]
+      );
       if (Array.isArray(session.trainerIds) && session.trainerIds.length > 0) {
         const trainers = await client.query(
           `select id, full_name, email from user_accounts where id = any($1::text[]) and account_role = 'trainer'`,
@@ -2591,26 +2625,7 @@ export function createServerBusinessHelpers(deps) {
             `insert into training_session_trainers (session_id, user_id) values ($1, $2) on conflict do nothing`,
             [session.id, trainer.id]
           );
-          for (const reminder of [30, 7]) {
-            await client.query(
-              `delete from outbound_mail_jobs
-               where job_kind = 'trainer_session_reminder' and related_session_id = $1 and related_user_id = $2
-                 and coalesce(metadata->>'reminderDays', '') = $3 and status in ('queued', 'previewed')`,
-              [session.id, trainer.id, String(reminder)]
-            );
-            await queueOutboundMailJob(client, {
-              jobKind: 'trainer_session_reminder',
-              recipientEmail: trainer.email,
-              recipientName: trainer.full_name,
-              subject: `Rappel formateur - ${payload.title}`,
-              bodyText: `Bonjour ${trainer.full_name},\n\nVous etes attendu(e) pour la formation « ${payload.title} » le ${session.date} de ${session.startTime} a ${session.endTime}.\nLieu : ${session.site}${session.room ? `, ${session.room}` : ''}.\n\nCe rappel est programme ${reminder === 30 ? 'un mois' : 'une semaine'} avant la session.`,
-              relatedUserId: trainer.id,
-              relatedProgramId: payload.id,
-              relatedSessionId: session.id,
-              idempotencyKey: `trainer_session_reminder:${session.id}:${trainer.id}:${reminder}`,
-              metadata: { targetDate: (() => { const target = new Date(`${session.date}T12:00:00`); target.setDate(target.getDate() - reminder); return target.toISOString().slice(0, 10); })(), reminderDays: reminder },
-            });
-          }
+
         }
       }
     }
@@ -2721,7 +2736,19 @@ export function createServerBusinessHelpers(deps) {
     }
 
     const seats = sessionResult.rows[0].seats ?? {};
-    const seat = seats[category];
+    const capacityMode =
+      seats.capacityMode === 'standard_13_split' || seats.capacityMode === 'top_13_shared'
+        ? seats.capacityMode
+        : 'by_profile';
+    const sharedCategories =
+      capacityMode === 'top_13_shared'
+        ? ['ghef_medical', 'ghef_paramedical', 'external_medical', 'external_paramedical']
+        : capacityMode === 'standard_13_split'
+          ? category.endsWith('_medical')
+            ? ['ghef_medical', 'external_medical']
+            : ['ghef_paramedical', 'external_paramedical']
+          : [category];
+    const seat = seats[sharedCategories[0]];
 
     if (!seat) {
       const error = new Error('seat_category_not_found');
@@ -2739,14 +2766,16 @@ export function createServerBusinessHelpers(deps) {
       throw error;
     }
 
-    const nextSeats = {
-      ...seats,
-      [category]: {
-        ...seat,
-        total,
-        available: Math.min(total, nextAvailable),
-      },
-    };
+    const nextSeats = sharedCategories.reduce(
+      (next, targetCategory) => ({
+        ...next,
+        [targetCategory]: {
+          ...next[targetCategory],
+          available: Math.min(total, nextAvailable),
+        },
+      }),
+      { ...seats }
+    );
 
     await client.query(
       `
@@ -2775,6 +2804,8 @@ export function createServerBusinessHelpers(deps) {
           requester_site,
           manager_email,
           manager_name,
+          service_head_email,
+          pole_head_email,
           head_validation_confirmed,
           participants,
           workflow_status,
@@ -2782,7 +2813,7 @@ export function createServerBusinessHelpers(deps) {
           cancellation_requested_at,
           cancellation_reason
         ) values (
-          $1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18, $19
+          $1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21
         )
         returning *
       `,
@@ -2800,6 +2831,8 @@ export function createServerBusinessHelpers(deps) {
         registration.requesterSite || '',
         registration.managerEmail || null,
         registration.managerName || null,
+        registration.serviceHeadEmail || null,
+        registration.poleHeadEmail || null,
         registration.headValidationConfirmed === true,
         JSON.stringify(registration.participants),
         registration.workflowStatus,

@@ -1,3 +1,7 @@
+import { createTrainerAutomationService } from './trainerAutomationService.js';
+import registerTrainerDevelopmentRoutes from './routes/trainerDevelopmentRoutes.js';
+import { createTrainerMissionOrderService } from './trainerMissionOrderService.js';
+import { createPortalAssetAuthorization } from './trainerDocumentService.js';
 import './loadEnvironment.js';
 import { isMailWorkerEnabled } from './mailWorkerConfig.js';
 import cors from 'cors';
@@ -17,6 +21,7 @@ import registerTemplateRoutes from './routes/templateRoutes.js';
 import registerTrainerPortalRoutes from './routes/trainerPortalRoutes.js';
 import { createAdminNamespaceGuard, createTrainerOrAdminGuard } from './routeAuthorization.js';
 import { getProductionRuntimeConfigurationErrors } from './productionConfig.js';
+import { createPublicWriteRateLimiter } from './publicWriteRateLimiter.js';
 import { normalizeAdminPermissions } from './adminAccess.js';
 import { createPayloadNormalizationHelpers } from './payloadNormalization.js';
 import { createPdfGenerationHelpers } from './pdfGeneration.js';
@@ -187,6 +192,7 @@ app.options('*', cors(corsOptions));
 app.use(['/trainer/auth/login', '/admin/auth/login', '/auth/login'], loginRateLimiter);
 app.use(['/admin/auth/password-reset-request', '/auth/password-reset-request'], passwordResetRequestLimiter);
 app.use(['/admin/auth/password-reset', '/auth/password-reset'], passwordResetConsumeLimiter);
+app.use(['/registrations', '/public'], createPublicWriteRateLimiter({ max: parseIntegerEnv(process.env.PUBLIC_WRITE_RATE_LIMIT_MAX, 40) }));
 app.use(express.json({ limit: '25mb' }));
 
 const pool = new Pool({
@@ -231,6 +237,7 @@ function normalizeProgramRow(row, sessions = []) {
     methodsAndTools: row.methods_and_tools,
     evaluationMethods: row.evaluation_methods,
     prerequisites: row.prerequisites,
+    detailSectionOrder: Array.isArray(row.detail_section_order) ? row.detail_section_order : [],
     duration: row.duration,
     pricingNote: row.pricing_note,
     price: row.price,
@@ -263,6 +270,7 @@ function normalizeSessionRow(row) {
   return {
     id: row.id,
     date: row.date_as_text,
+    ...(row.end_date_as_text ? { endDate:row.end_date_as_text } : {}),
     startTime: row.start_time_as_text,
     endTime: row.end_time_as_text,
     site: row.site,
@@ -490,6 +498,10 @@ const {
   parseBooleanEnv,
   parseIntegerEnv,
   normalizeLogin,
+  prepareTrainerMissionOrders: async () => { await trainerMissionOrders.processPendingOrders(); await trainerAutomations.prepare(); },
+  isTrainerAutomationEligible: (job) => trainerAutomations.eligible(job),
+  deliverTrainerMissionOrder: (...args) => trainerMissionOrders.deliverOrder(...args),
+  quarantineTrainerMissionDeliveries: (deadline) => trainerMissionOrders.quarantineUncertainDeliveries(deadline),
   defaultMailProcessIntervalMs,
   defaultMailProcessBatchSize,
   getCurrentDateInTimeZone: getCurrentDateInServerTimeZone,
@@ -631,6 +643,7 @@ const {
   drawPdfPageHeader,
   drawWrappedParagraph,
   drawFieldList,
+  buildTrainerMissionOrderPdfBuffer,
   buildGeneratedDocumentPreviewBuffer,
   buildAttendanceSheetPdfBuffer,
   buildCandidateBundlePdfBuffer,
@@ -653,6 +666,10 @@ const {
   formatLongDateLabel,
   getCurrentDateInTimeZone: getCurrentDateInServerTimeZone,
 });
+
+const trainerAutomations = createTrainerAutomationService({ pool, queueOutboundMailJob, getPublicBaseUrl });
+const trainerMissionOrders = createTrainerMissionOrderService({ pool, queueOutboundMailJob, buildTrainerMissionOrderPdfBuffer, getPublicBaseUrl });
+const authorizePortalAsset = createPortalAssetAuthorization({ pool, resolveAdminSessionFromRequest, resolveUserSessionFromRequest });
 
 const {
   archiveSessionGeneratedDocuments,
@@ -717,7 +734,13 @@ registerProgramRoutes(app, {
   resolveAdminSessionFromRequest,
 });
 
+registerTrainerDevelopmentRoutes(app, { pool, asyncRoute, requireTrainerUserSessionContext, requireAssignedTrainerSessionContext, requireAdminSessionContext });
+
 registerTrainerPortalRoutes(app, {
+  loadGlobalAdminTemplates,
+  trainerMissionOrders,
+  requireAdminSessionContext,
+  authorizePortalAsset,
   asyncRoute,
   pool,
   requireTrainerUserSessionContext,
@@ -880,6 +903,7 @@ registerOperationsRoutes(app, {
 });
 
 registerTemplateRoutes(app, {
+  authorizePortalAsset,
   asyncRoute,
   pool,
   EMPTY_ADMIN_TEMPLATES,

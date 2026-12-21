@@ -13,10 +13,12 @@ export const FLYER_CANVAS_THEME_OPTIONS: Array<{ value: FlyerCanvasThemeId; labe
 
 export interface FlyerCanvasData {
   header: string;
+  mode: 'canvas' | 'upload';
   headline: string;
   speakers: string;
   body: string;
   dateLabel: string;
+  location: string;
   topics: string[];
   theme: FlyerCanvasThemeId;
 }
@@ -64,6 +66,17 @@ function wrapSvgText(text: string, maxCharsPerLine: number) {
   }
 
   return lines;
+}
+
+function wrapFlyerParagraphs(text: string, maxCharsPerLine: number) {
+  return text
+    .trim()
+    .split(/\r?\n/)
+    .flatMap((paragraph) => wrapSvgText(paragraph, maxCharsPerLine));
+}
+
+function fitFontSize(base: number, lineCount: number, minimum: number) {
+  return Math.max(minimum, base - Math.max(0, lineCount - 1) * 4);
 }
 
 function getFlyerCanvasTheme(theme: FlyerCanvasThemeId) {
@@ -333,10 +346,12 @@ export function parseFlyerCanvasContent(content: string) {
 
     return {
       header: typeof parsed.header === 'string' ? parsed.header : DEFAULT_FLYER_HEADER,
+      mode: parsed.mode === 'upload' ? 'upload' : 'canvas',
       headline: typeof parsed.headline === 'string' ? parsed.headline : '',
       speakers: typeof parsed.speakers === 'string' ? parsed.speakers : '',
       body: typeof parsed.body === 'string' ? parsed.body : '',
       dateLabel: typeof parsed.dateLabel === 'string' ? parsed.dateLabel : '',
+      location: typeof parsed.location === 'string' ? parsed.location : '',
       topics: Array.isArray(parsed.topics)
         ? parsed.topics.filter((item): item is string => typeof item === 'string')
         : [],
@@ -357,10 +372,12 @@ export function parseFlyerCanvasContent(content: string) {
 
 export function serializeFlyerCanvasContent(input: {
   flyerHeader: string;
+  flyerMode: FlyerCanvasData['mode'];
   flyerHeadline: string;
   flyerSpeakers: string;
   flyerBody: string;
   flyerDateLabel: string;
+  flyerLocation: string;
   flyerTopics: string;
   flyerTheme: FlyerCanvasThemeId;
 }) {
@@ -368,10 +385,12 @@ export function serializeFlyerCanvasContent(input: {
     FLYER_CANVAS_CONTENT_PREFIX,
     JSON.stringify({
       header: input.flyerHeader.trim() || DEFAULT_FLYER_HEADER,
+      mode: input.flyerMode,
       headline: input.flyerHeadline.trim(),
       speakers: input.flyerSpeakers.trim(),
       body: input.flyerBody.trim(),
       dateLabel: input.flyerDateLabel.trim(),
+      location: input.flyerLocation.trim(),
       topics: splitFlyerTopicsValue(input.flyerTopics),
       theme: input.flyerTheme,
     }),
@@ -402,7 +421,7 @@ export function buildFlyerPosterSvg(
   const header = flyer.header.trim() || DEFAULT_FLYER_HEADER;
   const headlineLines = wrapSvgText(flyer.headline || 'Titre de la conférence', 22).slice(0, 4);
   const speakersLines = wrapSvgText(flyer.speakers || 'Auteurs / conférenciers', 36).slice(0, 3);
-  const bodyLines = wrapSvgText(
+  const bodyLines = wrapFlyerParagraphs(
     flyer.body || 'Texte de présentation de la conférence, bénéfice pour la pratique et angle retenu.',
     44
   ).slice(0, 6);
@@ -412,18 +431,24 @@ export function buildFlyerPosterSvg(
       : ['Premier sujet abordé', 'Deuxième sujet abordé', 'Troisième sujet abordé'];
   const illustrationUrl = options?.illustrationUrl?.trim() || '';
 
-  const headlineY = 206;
-  const headlineLineGap = 56;
+  const headlineY = 176;
+  const headlineFontSize = fitFontSize(58, headlineLines.length, 44);
+  const headlineLineGap = Math.round(headlineFontSize * 0.98);
   const speakersY = headlineY + headlineLines.length * headlineLineGap + 22;
-  const speakersLineGap = 28;
+  const speakersFontSize = fitFontSize(30, speakersLines.length, 23);
+  const speakersLineGap = Math.round(speakersFontSize * 1.05);
   const imageY = speakersY + speakersLines.length * speakersLineGap + 40;
-  const imageHeight = 308;
+  const imageHeight = 228;
   const bodyBoxY = imageY + imageHeight + 28;
-  const topicsHeight = 238;
-  const topicsY = 1500 - 74 - topicsHeight;
+  const topicsHeight = 350;
+  const ctaHeight = 58;
+  const ctaY = 1500 - 74 - ctaHeight;
+  const topicsY = ctaY - 18 - topicsHeight;
   const dateY = topicsY - 92;
   const bodyBoxHeight = Math.max(250, dateY - 26 - bodyBoxY);
   const bodyY = bodyBoxY + 62;
+  const bodyFontSize = fitFontSize(38, bodyLines.length, 29);
+  const bodyLineGap = Math.round(bodyFontSize * 1.05);
   const topicLineGap = 40;
   const topicWrapGap = 20;
   const topicWrapLimit = 44;
@@ -463,13 +488,13 @@ export function buildFlyerPosterSvg(
   ${headlineLines
     .map(
       (line, index) =>
-        `<text x="140" y="${headlineY + index * headlineLineGap}" fill="${theme.textPrimary}" font-size="58" font-family="${theme.titleFont}" font-weight="800" letter-spacing="${theme.titleLetterSpacing}">${escapeXml(line)}</text>`
+        `<text x="140" y="${headlineY + index * headlineLineGap}" fill="${theme.textPrimary}" font-size="${headlineFontSize}" font-family="${theme.titleFont}" font-weight="800" letter-spacing="${theme.titleLetterSpacing}">${escapeXml(line)}</text>`
     )
     .join('')}
   ${speakersLines
     .map(
       (line, index) =>
-        `<text x="140" y="${speakersY + index * speakersLineGap}" fill="${theme.textSecondary}" font-size="30" font-family="Arial, sans-serif" font-weight="600" letter-spacing="${theme.speakerLetterSpacing}">${escapeXml(line)}</text>`
+        `<text x="140" y="${speakersY + index * speakersLineGap}" fill="${theme.textSecondary}" font-size="${speakersFontSize}" font-family="Arial, sans-serif" font-weight="600" letter-spacing="${theme.speakerLetterSpacing}">${escapeXml(line)}</text>`
     )
     .join('')}
   <rect x="140" y="${imageY}" width="800" height="${imageHeight}" rx="36" fill="url(#imageFallback)" stroke="${theme.headerStroke}"/>
@@ -477,18 +502,18 @@ export function buildFlyerPosterSvg(
     illustrationUrl
       ? `<image href="${escapeXml(illustrationUrl)}" x="140" y="${imageY}" width="800" height="${imageHeight}" preserveAspectRatio="xMidYMid slice" clip-path="inset(0 round 36px)"/>`
       : `<g>
-          <circle cx="540" cy="${imageY + 154}" r="116" fill="url(#flyerFrame)" opacity="0.9"/>
-          <circle cx="540" cy="${imageY + 154}" r="62" fill="${theme.outer}" opacity="0.88"/>
-          <circle cx="540" cy="${imageY + 154}" r="22" fill="${theme.bgStops[0]}"/>
-          <circle cx="404" cy="${imageY + 94}" r="18" fill="${theme.orbA}"/>
-          <circle cx="676" cy="${imageY + 94}" r="18" fill="${theme.orbC}"/>
-          <circle cx="700" cy="${imageY + 222}" r="18" fill="${theme.orbB}"/>
-          <circle cx="378" cy="${imageY + 232}" r="18" fill="${theme.orbB}"/>
-          <path d="M420 ${imageY + 108}L488 ${imageY + 134}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M592 ${imageY + 134}L662 ${imageY + 104}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M596 ${imageY + 196}L680 ${imageY + 214}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M486 ${imageY + 196}L394 ${imageY + 224}" stroke="${theme.bodyBg}" stroke-width="7" stroke-linecap="round"/>
-          <text x="540" y="${imageY + 286}" text-anchor="middle" fill="${theme.textMuted}" font-size="28" font-family="Arial, sans-serif" font-weight="600">Illustration de la conférence</text>
+          <circle cx="540" cy="${imageY + 114}" r="86" fill="url(#flyerFrame)" opacity="0.9"/>
+          <circle cx="540" cy="${imageY + 114}" r="48" fill="${theme.outer}" opacity="0.88"/>
+          <circle cx="540" cy="${imageY + 114}" r="18" fill="${theme.bgStops[0]}"/>
+          <circle cx="426" cy="${imageY + 64}" r="14" fill="${theme.orbA}"/>
+          <circle cx="654" cy="${imageY + 64}" r="14" fill="${theme.orbC}"/>
+          <circle cx="674" cy="${imageY + 164}" r="14" fill="${theme.orbB}"/>
+          <circle cx="406" cy="${imageY + 174}" r="14" fill="${theme.orbB}"/>
+          <path d="M446 ${imageY + 76}L498 ${imageY + 96}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M582 ${imageY + 96}L636 ${imageY + 74}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M584 ${imageY + 146}L648 ${imageY + 160}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M496 ${imageY + 146}L426 ${imageY + 168}" stroke="${theme.bodyBg}" stroke-width="6" stroke-linecap="round"/>
+          <text x="540" y="${imageY + 208}" text-anchor="middle" fill="${theme.textMuted}" font-size="24" font-family="Arial, sans-serif" font-weight="600">Illustration de la conférence</text>
         </g>`
   }
   <rect x="140" y="${bodyBoxY}" width="800" height="${bodyBoxHeight}" rx="28" fill="${theme.bodyBg}" stroke="${theme.bodyStroke}"/>
@@ -496,13 +521,14 @@ export function buildFlyerPosterSvg(
   ${bodyLines
     .map(
       (line, index) =>
-        `<text x="172" y="${bodyY + index * 40}" fill="${theme.textPrimary}" font-size="38" font-family="${theme.bodyFont}" font-weight="${theme.bodyWeight}">${escapeXml(line)}</text>`
+        `<text x="172" y="${bodyY + index * bodyLineGap}" fill="${theme.textPrimary}" font-size="${bodyFontSize}" font-family="${theme.bodyFont}" font-weight="${theme.bodyWeight}">${escapeXml(line)}</text>`
     )
     .join('')}
   <rect x="140" y="${dateY}" width="800" height="66" rx="24" fill="${theme.dateBg}" stroke="${theme.dateStroke}"/>
-  <text x="172" y="${dateY + 43}" fill="${theme.dateText}" font-size="29" font-family="Arial, sans-serif" font-weight="700">${escapeXml(
+  <text x="172" y="${dateY + 29}" fill="${theme.dateText}" font-size="25" font-family="Arial, sans-serif" font-weight="700">${escapeXml(
     flyer.dateLabel || 'Date de la conférence'
   )}</text>
+  <text x="172" y="${dateY + 52}" fill="${theme.textMuted}" font-size="20" font-family="Arial, sans-serif" font-weight="600">${escapeXml(flyer.location || 'Lieu à préciser')}</text>
   <rect x="140" y="${topicsY}" width="800" height="${topicsHeight}" rx="32" fill="${theme.topicsBg}" stroke="${theme.topicsStroke}"/>
   <text x="172" y="${topicsY + 34}" fill="${theme.topicsLabel}" font-size="20" font-family="Arial, sans-serif" font-weight="700" letter-spacing="3">SUJETS ABORDÉS</text>
   ${(() => {
@@ -524,7 +550,8 @@ export function buildFlyerPosterSvg(
       })
       .join('');
   })()}
-  <rect x="172" y="${topicsY + topicsHeight - 34}" width="180" height="8" rx="4" fill="${theme.frameStops[1]}" opacity="0.34"/>
+  <rect x="140" y="${ctaY}" width="800" height="${ctaHeight}" rx="25" fill="${theme.textPrimary}"/>
+  <text x="540" y="${ctaY + 37}" text-anchor="middle" fill="#ffffff" font-size="24" font-family="Arial, sans-serif" font-weight="700" letter-spacing="1.2">S’INSCRIRE À LA CONFÉRENCE</text>
 </svg>`.trim();
 }
 

@@ -37,6 +37,8 @@ import {
   QuestionnaireStage,
   RegistrationRecord,
   TrainingProgram,
+  TrainingDetailSectionKey,
+  DEFAULT_TRAINING_DETAIL_SECTION_ORDER,
   TrainingProgramJourneyStep,
   TrainingSession,
   TrainerAttendanceRecord,
@@ -56,6 +58,14 @@ export const DOCUMENT_FAMILY_OPTIONS: Array<{ value: DocumentFamily; label: stri
   { value: 'pedagogical', label: DOCUMENT_FAMILY_LABELS.pedagogical },
   { value: 'administrative', label: DOCUMENT_FAMILY_LABELS.administrative },
 ];
+
+export function normalizeDetailSectionOrder(value: readonly TrainingDetailSectionKey[] | undefined): TrainingDetailSectionKey[] {
+  const selected = new Set(value ?? []);
+  return [
+    ...DEFAULT_TRAINING_DETAIL_SECTION_ORDER.filter((key) => selected.has(key)),
+    ...DEFAULT_TRAINING_DETAIL_SECTION_ORDER.filter((key) => !selected.has(key)),
+  ];
+}
 
 export const DOCUMENT_SUBCATEGORY_OPTIONS: Record<
   DocumentFamily,
@@ -452,14 +462,15 @@ export function createInitialSessionForm(): SessionFormState {
     site: isSoireesSite ? 'EduGHEF · Grand Hôpital de l’Est Francilien' : 'Centre de simulation SIMGHEF',
     room: '',
     mealIncluded: null,
+    capacityMode: isSoireesSite ? 'by_profile' : 'standard_13_split',
     ghefMedicalTotal: isSoireesSite ? '18' : '4',
     ghefMedicalAvailable: isSoireesSite ? '18' : '4',
-    ghefParamedicalTotal: isSoireesSite ? '18' : '7',
-    ghefParamedicalAvailable: isSoireesSite ? '18' : '7',
-    externalMedicalTotal: isSoireesSite ? '6' : '1',
-    externalMedicalAvailable: isSoireesSite ? '6' : '1',
-    externalParamedicalTotal: isSoireesSite ? '6' : '1',
-    externalParamedicalAvailable: isSoireesSite ? '6' : '1',
+    ghefParamedicalTotal: isSoireesSite ? '18' : '9',
+    ghefParamedicalAvailable: isSoireesSite ? '18' : '9',
+    externalMedicalTotal: isSoireesSite ? '6' : '4',
+    externalMedicalAvailable: isSoireesSite ? '6' : '4',
+    externalParamedicalTotal: isSoireesSite ? '6' : '9',
+    externalParamedicalAvailable: isSoireesSite ? '6' : '9',
     trainerIds: [],
   };
 }
@@ -479,8 +490,8 @@ export function createInitialProgramForm(): ProgramFormState {
     heroImageUrl: '',
     reference: '',
     duration: isSoireesSite ? '2h30' : '1 jour',
-    price: '',
-    inSituPricing: '',
+    price: 'À préciser',
+    inSituPricing: 'À préciser',
     location: isSoireesSite ? 'EduGHEF · Grand Hôpital de l’Est Francilien' : 'SIMGHEF (IFSI), 77700 Magny-le-Hongre',
     contactPhone: isSoireesSite ? '0164184980' : '0164184980',
     contactEmail: isSoireesSite ? 'edughef@ghef.fr' : 'simghef@ghef.fr',
@@ -496,7 +507,9 @@ export function createInitialProgramForm(): ProgramFormState {
       isSoireesSite
         ? "Accueil accessible selon les besoins identifiés ; signaler en amont toute situation nécessitant un aménagement d'accès ou de participation."
         : 'Nos locaux sont accessibles aux personnes à mobilité réduite ; contactez le référent handicap pour une analyse de vos besoins.',
-    handicapContact: '',
+    handicapContact: isSoireesSite
+      ? 'Contact accessibilité EduGHEF · 01 64 18 49 80 · edughef@ghef.fr'
+      : 'Contact accessibilité SIMGHEF · 01 64 18 49 80 · simghef@ghef.fr',
     qualiopiScope: 'continuous_training',
     category: isSoireesSite ? 'regulatory' : 'crisis',
     subcategories: [],
@@ -516,7 +529,10 @@ export function createInitialProgramForm(): ProgramFormState {
       ? "Auto-positionnement rapide en ouverture ou clôture\nQuestionnaire de satisfaction\nRepérage des messages clés transférables dans la pratique"
       : '',
     prerequisites: isSoireesSite ? "Exercice professionnel en lien avec la thématique\nAucun prérequis technique spécifique sauf mention contraire" : '',
-    pricingNote: isSoireesSite ? 'Conférence pouvant être proposée à titre gracieux ou selon modalités précisées par l’organisateur.' : '',
+    detailSectionOrder: [...DEFAULT_TRAINING_DETAIL_SECTION_ORDER],
+    pricingNote: isSoireesSite
+      ? 'Conférence pouvant être proposée à titre gracieux ou selon modalités précisées par l’organisateur.'
+      : 'Tarif et modalités de prise en charge à préciser lors de la création de la fiche.',
     documentAssignments: [],
     checkInJourneySteps: createDefaultCheckInJourneySteps(),
     scenarioSources: [],
@@ -541,11 +557,13 @@ export function createInitialDocumentForm(): DocumentFormState {
     description: '',
     content: '',
     flyerHeader: DEFAULT_FLYER_HEADER,
+    flyerMode: 'canvas',
     flyerTheme: 'aurora',
     flyerHeadline: '',
     flyerSpeakers: '',
     flyerBody: '',
     flyerDateLabel: '',
+    flyerLocation: '',
     flyerTopics: '',
     linkedFlyerProgramId: '',
     externalUrl: '',
@@ -569,9 +587,11 @@ export function buildSessionForm(session: TrainingSession): SessionFormState {
     date: session.date,
     startTime: session.startTime,
     endTime: session.endTime,
+    ...(session.endDate !== undefined ? { endDate:session.endDate } : {}),
     site: session.site,
     room: session.room,
     mealIncluded: session.mealIncluded ?? null,
+    capacityMode: session.seats.capacityMode ?? 'by_profile',
     ghefMedicalTotal: String(session.seats.ghef_medical.total),
     ghefMedicalAvailable: String(session.seats.ghef_medical.available),
     ghefParamedicalTotal: String(session.seats.ghef_paramedical.total),
@@ -619,6 +639,7 @@ export function buildProgramForm(program: TrainingProgram): ProgramFormState {
     methodsAndTools: joinNormalizedLines(program.methodsAndTools),
     evaluationMethods: joinNormalizedLines(program.evaluationMethods),
     prerequisites: joinNormalizedLines(program.prerequisites),
+    detailSectionOrder: normalizeDetailSectionOrder(program.detailSectionOrder),
     pricingNote: program.pricingNote,
     documentAssignments: program.documentAssignments.map((assignment) => ({
       documentId: assignment.documentId,
@@ -721,11 +742,13 @@ export function buildDocumentForm(document: DocumentTemplate): DocumentFormState
     description: document.description,
     content: flyerCanvas ? '' : document.content,
     flyerHeader: flyerCanvas?.header ?? DEFAULT_FLYER_HEADER,
+    flyerMode: flyerCanvas?.mode ?? 'canvas',
     flyerTheme: flyerCanvas?.theme ?? 'aurora',
     flyerHeadline: flyerCanvas?.headline ?? document.title,
     flyerSpeakers: flyerCanvas?.speakers ?? '',
     flyerBody: flyerCanvas?.body ?? document.description,
     flyerDateLabel: flyerCanvas?.dateLabel ?? '',
+    flyerLocation: flyerCanvas?.location ?? '',
     flyerTopics: flyerCanvas?.topics.join('\n') ?? '',
     linkedFlyerProgramId: '',
     externalUrl: document.externalUrl ?? '',
@@ -895,6 +918,7 @@ export function buildProgramFromForm(programForm: ProgramFormState): TrainingPro
     methodsAndTools: splitLines(programForm.methodsAndTools),
     evaluationMethods: splitLines(programForm.evaluationMethods),
     prerequisites: splitLines(programForm.prerequisites),
+    detailSectionOrder: normalizeDetailSectionOrder(programForm.detailSectionOrder),
     pricingNote: programForm.pricingNote,
     documentAssignments: programForm.documentAssignments.map((assignment) => ({
       documentId: assignment.documentId,
@@ -955,10 +979,12 @@ export function buildProgramFromForm(programForm: ProgramFormState): TrainingPro
       date: session.date,
       startTime: session.startTime,
       endTime: session.endTime,
+    ...(session.endDate !== undefined ? { endDate:session.endDate } : {}),
       site: session.site,
       room: session.room,
       mealIncluded: session.mealIncluded,
       seats: {
+        capacityMode: session.capacityMode,
         ghef_medical: buildSeat(session.ghefMedicalTotal, session.ghefMedicalAvailable),
         ghef_paramedical: buildSeat(session.ghefParamedicalTotal, session.ghefParamedicalAvailable),
         external_medical: buildSeat(session.externalMedicalTotal, session.externalMedicalAvailable),

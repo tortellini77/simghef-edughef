@@ -604,7 +604,7 @@ export type ProgramMutationResult =
 
 const REQUEST_TIMEOUT_MS = 12_000;
 
-function createTimedRequestSignal(signal?: AbortSignal) {
+export function createTimedRequestSignal(signal?: AbortSignal) {
   const controller = new AbortController();
   const handleAbort = () => controller.abort();
 
@@ -770,9 +770,14 @@ function normalizeSession(value: unknown): TrainingSession {
     date: typeof candidate.date === 'string' ? candidate.date : '',
     startTime: typeof candidate.startTime === 'string' ? candidate.startTime : '09:00',
     endTime: typeof candidate.endTime === 'string' ? candidate.endTime : '17:00',
+    ...(typeof candidate.endDate === 'string' ? { endDate:candidate.endDate } : {}),
     site: typeof candidate.site === 'string' ? candidate.site : 'Centre de simulation SIMGHEF',
     room: typeof candidate.room === 'string' ? candidate.room : '',
     seats: {
+      capacityMode:
+        seats.capacityMode === 'standard_13_split' || seats.capacityMode === 'top_13_shared'
+          ? seats.capacityMode
+          : 'by_profile',
       ghef_medical: normalizeSeat(seats.ghef_medical),
       ghef_paramedical: normalizeSeat(seats.ghef_paramedical),
       external_medical: normalizeSeat(seats.external_medical),
@@ -2498,6 +2503,8 @@ function normalizeRegistration(value: unknown): RegistrationRecord {
     requesterSite: typeof candidate.requesterSite === 'string' ? candidate.requesterSite : '',
     managerEmail: typeof candidate.managerEmail === 'string' ? candidate.managerEmail : undefined,
     managerName: typeof candidate.managerName === 'string' ? candidate.managerName : undefined,
+    serviceHeadEmail: typeof candidate.serviceHeadEmail === 'string' ? candidate.serviceHeadEmail : undefined,
+    poleHeadEmail: typeof candidate.poleHeadEmail === 'string' ? candidate.poleHeadEmail : undefined,
     headValidationConfirmed: candidate.headValidationConfirmed === true,
     participants: Array.isArray(candidate.participants)
       ? candidate.participants
@@ -2988,7 +2995,8 @@ export async function fetchTrainingPrograms(signal?: AbortSignal): Promise<Train
 
   try {
     const response = await fetch('/api/formations', {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+      cache: 'no-store',
       signal: request.signal,
     });
 
@@ -3106,6 +3114,13 @@ export async function saveServerTrainingProgram(
     });
 
     const payload = (await response.json().catch(() => null)) as TrainingProgramApiResponse | null;
+
+    if (response.status === 413) {
+      return {
+        ok: false,
+        message: "L'image rend la fiche trop volumineuse pour l'envoi. Utilisez un PNG ou JPG de moins de 1,5 Mo.",
+      };
+    }
 
     if (!response.ok || !payload?.ok || !payload.program) {
       return {

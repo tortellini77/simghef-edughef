@@ -14,6 +14,7 @@ import {
   ProgramScenarioSource,
   TrainingProgramJourneyStep,
   TrainingCategory,
+  TrainingDetailSectionKey,
   TrainingSubcategory,
   VisitorProfile,
 } from '../../types';
@@ -23,9 +24,11 @@ export interface SessionFormState {
   date: string;
   startTime: string;
   endTime: string;
+  endDate?: string;
   site: string;
   room: string;
   mealIncluded: boolean | null;
+  capacityMode: 'by_profile' | 'standard_13_split' | 'top_13_shared';
   ghefMedicalTotal: string;
   ghefMedicalAvailable: string;
   ghefParamedicalTotal: string;
@@ -68,6 +71,7 @@ export interface ProgramFormState {
   methodsAndTools: string;
   evaluationMethods: string;
   prerequisites: string;
+  detailSectionOrder: TrainingDetailSectionKey[];
   pricingNote: string;
   documentAssignments: ProgramDocumentAssignment[];
   checkInJourneySteps: TrainingProgramJourneyStep[];
@@ -86,11 +90,13 @@ export interface DocumentFormState {
   description: string;
   content: string;
   flyerHeader: string;
+  flyerMode: 'canvas' | 'upload';
   flyerTheme: 'aurora' | 'horizon' | 'canopee' | 'braise' | 'noctis' | 'opaline';
   flyerHeadline: string;
   flyerSpeakers: string;
   flyerBody: string;
   flyerDateLabel: string;
+  flyerLocation: string;
   flyerTopics: string;
   linkedFlyerProgramId: string;
   externalUrl: string;

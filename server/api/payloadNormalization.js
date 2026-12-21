@@ -51,6 +51,8 @@ export function createPayloadNormalizationHelpers(deps) {
       requesterSite: row.requester_site,
       managerEmail: row.manager_email ?? undefined,
       managerName: row.manager_name ?? undefined,
+      serviceHeadEmail: row.service_head_email ?? undefined,
+      poleHeadEmail: row.pole_head_email ?? undefined,
       headValidationConfirmed: row.head_validation_confirmed,
       participants,
       workflowStatus: row.workflow_status,
@@ -244,6 +246,10 @@ export function createPayloadNormalizationHelpers(deps) {
     const candidate = value && typeof value === 'object' ? value : {};
 
     return {
+      capacityMode:
+        candidate.capacityMode === 'standard_13_split' || candidate.capacityMode === 'top_13_shared'
+          ? candidate.capacityMode
+          : 'by_profile',
       ghef_medical: normalizeSeatAvailability(candidate.ghef_medical),
       ghef_paramedical: normalizeSeatAvailability(candidate.ghef_paramedical),
       external_medical: normalizeSeatAvailability(candidate.external_medical),
@@ -261,8 +267,13 @@ export function createPayloadNormalizationHelpers(deps) {
       return null;
     }
 
+    if (value.audience !== undefined && !['participant','trainer','both'].includes(value.audience)) {
+      throw Object.assign(new Error('Audience documentaire invalide.'), { statusCode:400 });
+    }
+
     return {
       documentId,
+      ...(value.audience === 'participant' || value.audience === 'trainer' || value.audience === 'both' ? { audience: value.audience } : {}),
       stage: DOCUMENT_LIFECYCLE_STAGES.has(value.stage) ? value.stage : 'before_training',
       deliveryTimings: Array.isArray(value.deliveryTimings)
         ? value.deliveryTimings.filter((item) => DOCUMENT_DELIVERY_TIMINGS.has(item))
@@ -531,6 +542,10 @@ export function createPayloadNormalizationHelpers(deps) {
     const date = asTrimmedString(value.date);
     const startTime = asTrimmedString(value.startTime);
     const endTime = asTrimmedString(value.endTime);
+    if (value.endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(value.endDate) || !Number.isFinite(Date.parse(value.endDate+'T12:00:00Z')) || new Date(value.endDate+'T12:00:00Z').toISOString().slice(0,10)!==value.endDate || value.endDate < date)) {
+      throw Object.assign(new Error('La date de fin doit être valide et postérieure ou égale à la date de début.'),{statusCode:400});
+    }
+
 
     if (!id || !date || !startTime || !endTime) {
       return null;
@@ -539,6 +554,7 @@ export function createPayloadNormalizationHelpers(deps) {
     return {
       id,
       orderIndex: index,
+      ...(typeof value.endDate === 'string' ? { endDate: asTrimmedString(value.endDate) } : {}),
       date,
       startTime,
       endTime,
@@ -573,6 +589,11 @@ export function createPayloadNormalizationHelpers(deps) {
 
     const sessions = normalizedSessions.filter((session) => session !== null);
 
+    const detailSectionKeys = new Set(['objectives', 'content', 'methodsAndTools', 'evaluationMethods', 'publicTarget', 'prerequisites']);
+    const detailSectionOrder = Array.isArray(value.detailSectionOrder)
+      ? [...new Set(value.detailSectionOrder.filter((item) => detailSectionKeys.has(item)))]
+      : [];
+
     return {
       id,
       slug,
@@ -589,6 +610,7 @@ export function createPayloadNormalizationHelpers(deps) {
       methodsAndTools: normalizeStringList(value.methodsAndTools),
       evaluationMethods: normalizeStringList(value.evaluationMethods),
       prerequisites: normalizeStringList(value.prerequisites),
+      detailSectionOrder,
       duration: typeof value.duration === 'string' ? value.duration : '',
       pricingNote: typeof value.pricingNote === 'string' ? value.pricingNote : '',
       price: asTrimmedString(value.price) || null,

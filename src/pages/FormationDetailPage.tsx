@@ -4,7 +4,9 @@ import {
   ArrowUpRight,
   BookOpen,
   Calendar,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   CheckCircle2,
   Clock3,
   MapPin,
@@ -19,13 +21,19 @@ import ProgramTags from '../components/ProgramTags';
 import RevealOnScroll from '../components/RevealOnScroll';
 import { getPublicCatalogPath, getSiteVariantConfig, isSoireesVariant } from '../lib/siteVariant';
 import {
-  getAccessibleSessionsForSite,
   getDisplaySeatAvailability,
-  getNextSessionForSite,
   getRegistrationProfileForSite,
   isVisitorProfileRequiredForSite,
 } from '../lib/siteVariantTraining';
-import { AdminSession, RegistrationRecord, TrainingProgram, UserSession, VisitorProfile } from '../types';
+import {
+  AdminSession,
+  DEFAULT_TRAINING_DETAIL_SECTION_ORDER,
+  RegistrationRecord,
+  TrainingDetailSectionKey,
+  TrainingProgram,
+  UserSession,
+  VisitorProfile,
+} from '../types';
 
 interface FormationDetailPageProps {
   programs: TrainingProgram[];
@@ -54,15 +62,29 @@ export default function FormationDetailPage({
   const program = programs.find((item) => item.slug === slug);
   const [showModal, setShowModal] = useState(false);
   const [modalSessionId, setModalSessionId] = useState<string>();
+  const [showAllScheduledSessions, setShowAllScheduledSessions] = useState(false);
 
-  const primarySession = useMemo(
-    () => (program ? getNextSessionForSite(program, profile) ?? program.sessions[0] ?? null : null),
-    [program, profile]
-  );
   const sortedSessions = useMemo(
-    () => (program ? getAccessibleSessionsForSite(program, profile) : []),
-    [program, profile]
+    () => {
+      if (!program) return [];
+
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+      return [...program.sessions].sort((left, right) => {
+        const leftUpcoming = left.date >= today;
+        const rightUpcoming = right.date >= today;
+        if (leftUpcoming !== rightUpcoming) return leftUpcoming ? -1 : 1;
+        return left.date.localeCompare(right.date);
+      });
+    },
+    [program]
   );
+  const primarySession = sortedSessions[0] ?? null;
+  const visibleSessions = showAllScheduledSessions ? sortedSessions : sortedSessions.slice(0, 1);
+  const additionalSessionCount = Math.max(0, sortedSessions.length - 1);
+
+  useEffect(() => {
+    setShowAllScheduledSessions(false);
+  }, [program?.id]);
   const relatedPrograms = useMemo(
     () => programs.filter((item) => item.id !== program?.id).slice(0, 3),
     [program?.id, programs]
@@ -82,6 +104,29 @@ export default function FormationDetailPage({
   const trainers = toStringList(program?.trainers);
   const primarySessionCanRegister = Boolean((!requiresVisitorProfile || profile) && primarySession && seat && seat.available > 0);
   const profileGuidance = getProfileGuidance(profile, requiresVisitorProfile, isSoireesSite);
+  const detailSections: Array<{
+    key: TrainingDetailSectionKey;
+    id?: string;
+    tone: 'blue' | 'cyan' | 'emerald' | 'slate';
+    icon: ReactNode;
+    title: string;
+    items: string[];
+  }> = program
+    ? [
+        { key: 'objectives', id: 'objectifs-pedagogiques', tone: 'blue', icon: <CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />, title: 'Objectifs pédagogiques', items: program.objectives },
+        { key: 'content', id: 'programme-formation', tone: 'cyan', icon: <BookOpen className="h-5 w-5 text-[var(--accent)]" />, title: 'Programme', items: program.content },
+        { key: 'methodsAndTools', tone: 'emerald', icon: <Wrench className="h-5 w-5 text-[var(--accent)]" />, title: 'Méthodes pédagogiques et moyens mobilisés', items: program.methodsAndTools },
+        { key: 'evaluationMethods', tone: 'slate', icon: <CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />, title: "Modalités d'évaluation", items: program.evaluationMethods },
+        { key: 'publicTarget', tone: 'blue', icon: <Users className="h-5 w-5 text-[var(--accent)]" />, title: 'Publics visés', items: program.publicTarget },
+        { key: 'prerequisites', tone: 'slate', icon: <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />, title: 'Prérequis', items: program.prerequisites },
+      ]
+    : [];
+  const detailSectionsByKey = new Map(detailSections.map((section) => [section.key, section]));
+  const seenDetailSectionKeys = new Set<TrainingDetailSectionKey>();
+  const orderedDetailSections = DEFAULT_TRAINING_DETAIL_SECTION_ORDER
+    .filter((key) => !seenDetailSectionKeys.has(key) && Boolean(seenDetailSectionKeys.add(key)))
+    .map((key) => detailSectionsByKey.get(key))
+    .filter((section): section is (typeof detailSections)[number] => Boolean(section));
   const quickLinks = [
     { href: '#objectifs-pedagogiques', label: 'Objectifs' },
     { href: '#programme-formation', label: 'Programme' },
@@ -194,7 +239,7 @@ export default function FormationDetailPage({
                       }}
                       className="public-action public-action--primary text-sm md:text-base"
                     >
-                      {isSoireesVariant() ? 'S’inscrire à cette conférence' : 'Déposer une demande d&apos;inscription'}
+                      {isSoireesVariant() ? 'S’inscrire à cette conférence' : "Déposer une demande d'inscription"}
                       <ArrowUpRight className="h-4 w-4" />
                     </button>
                   ) : hasProgrammableSessions && requiresVisitorProfile ? (
@@ -260,12 +305,8 @@ export default function FormationDetailPage({
                   />
                   <HeroFact
                     icon={<Clock3 className="h-4 w-4 text-[var(--accent)]" />}
-                    label="Durée et horaires"
-                    value={
-                      primarySession
-                        ? `${program.duration} · ${primarySession.startTime} - ${primarySession.endTime}`
-                        : program.duration
-                    }
+                    label="Durée"
+                    value={program.duration}
                   />
                   <HeroFact
                     icon={<Users className="h-4 w-4 text-[var(--accent)]" />}
@@ -328,56 +369,11 @@ export default function FormationDetailPage({
 
             <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="space-y-6">
-                <RevealOnScroll delay={20}>
-                  <DetailSection
-                    id="objectifs-pedagogiques"
-                    tone="blue"
-                    icon={<CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Objectifs pédagogiques"
-                    items={program.objectives}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={50}>
-                  <DetailSection
-                    id="programme-formation"
-                    tone="cyan"
-                    icon={<BookOpen className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Programme"
-                    items={program.content}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={80}>
-                  <DetailSection
-                    tone="emerald"
-                    icon={<Wrench className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Méthodes pédagogiques et moyens mobilisés"
-                    items={program.methodsAndTools}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={110}>
-                  <DetailSection
-                    tone="slate"
-                    icon={<CheckCircle2 className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Modalités d'évaluation"
-                    items={program.evaluationMethods}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={140}>
-                  <DetailSection
-                    tone="blue"
-                    icon={<Users className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Publics visés"
-                    items={program.publicTarget}
-                  />
-                </RevealOnScroll>
-                <RevealOnScroll delay={170}>
-                  <DetailSection
-                    tone="slate"
-                    icon={<ShieldCheck className="h-5 w-5 text-[var(--accent)]" />}
-                    title="Prérequis"
-                    items={program.prerequisites}
-                  />
-                </RevealOnScroll>
+                {orderedDetailSections.map((section, index) => (
+                  <RevealOnScroll key={section.key} delay={20 + index * 30}>
+                    <DetailSection {...section} />
+                  </RevealOnScroll>
+                ))}
               </div>
 
               <aside className="space-y-6 lg:sticky lg:top-32 lg:self-start">
@@ -450,7 +446,7 @@ export default function FormationDetailPage({
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        {sortedSessions.map((session, index) => {
+                        {visibleSessions.map((session, index) => {
                           const sessionSeat = getDisplaySeatAvailability(session, profile);
                           const canRegisterToSession = Boolean((!requiresVisitorProfile || profile) && sessionSeat && sessionSeat.available > 0);
                           const isPrimarySession = session.id === primarySession?.id;
@@ -488,7 +484,7 @@ export default function FormationDetailPage({
                                 </p>
                               </div>
                               <span className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-[var(--tx-2)] ring-1 ring-white/10">
-                                Session {index + 1}
+                                {index === 0 && !showAllScheduledSessions ? 'Prochaine session' : `Session ${index + 1}`}
                               </span>
                             </div>
 
@@ -518,12 +514,25 @@ export default function FormationDetailPage({
                                     : 'Inscriptions momentanément indisponibles'}
                               </button>
                             )}
+                            {requiresVisitorProfile && !profile ? null : (
                             <details className="mt-2 text-sm text-[var(--tx-2)]">
                               <summary className="min-h-11 cursor-pointer rounded-lg py-3 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
                                 Places par catégorie
                               </summary>
                               <div className="grid gap-2">
-                                {Object.entries(session.seats).map(([category, availability]) => (
+                                {(session.seats.capacityMode === 'top_13_shared'
+                                ? [['Tous professionnels', session.seats.ghef_medical] as const]
+                                : session.seats.capacityMode === 'standard_13_split'
+                                  ? [
+                                      ['Professionnels médicaux · GHEF et hors GHEF', session.seats.ghef_medical] as const,
+                                      ['Professionnels paramédicaux · GHEF et hors GHEF', session.seats.ghef_paramedical] as const,
+                                    ]
+                                  : [
+                                      ['ghef_medical', session.seats.ghef_medical] as const,
+                                      ['ghef_paramedical', session.seats.ghef_paramedical] as const,
+                                      ['external_medical', session.seats.external_medical] as const,
+                                      ['external_paramedical', session.seats.external_paramedical] as const,
+                                    ]).map(([category, availability]) => (
                                   <div
                                     key={`${session.id}-${category}`}
                                     className="flex items-center justify-between rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
@@ -536,9 +545,21 @@ export default function FormationDetailPage({
                                 ))}
                               </div>
                             </details>
+                            )}
                           </div>
                         );
                         })}
+                        {additionalSessionCount > 0 && (
+                          <button
+                            type="button"
+                            aria-expanded={showAllScheduledSessions}
+                            onClick={() => setShowAllScheduledSessions((current) => !current)}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--bd-hi)] bg-[var(--card-bg-hi)] px-4 py-3 text-sm font-semibold text-[var(--tx-2)] transition hover:bg-[var(--bg-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--card-bg)]"
+                          >
+                            {showAllScheduledSessions ? 'Masquer les autres sessions' : `Afficher les ${additionalSessionCount} autres session${additionalSessionCount > 1 ? 's' : ''}`}
+                            {showAllScheduledSessions ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </button>
+                        )}
                       </div>
                     )}
                   </SidebarCard>

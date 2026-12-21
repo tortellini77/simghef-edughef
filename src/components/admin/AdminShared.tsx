@@ -1,5 +1,5 @@
 import { ComponentType, ReactNode, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, Plus, Trash2, Upload } from 'lucide-react';
 import { SiteTextHighlight, SiteTextHighlightTone } from '../../types';
 import {
   renderHighlightedText,
@@ -442,14 +442,17 @@ export function MultiEntryField({
   onChange,
   placeholder = 'Ajouter un élément',
   helperText,
+  reorderable = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   helperText?: string;
+  reorderable?: boolean;
 }) {
   const [draft, setDraft] = useState('');
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const items = splitMultiLineValue(value);
 
   const pushDraft = () => {
@@ -465,16 +468,47 @@ export function MultiEntryField({
     onChange(joinMultiLineValue(items.filter((_, index) => index !== indexToRemove)));
   };
 
+  const moveItem = (sourceIndex: number, targetIndex: number) => {
+    if (sourceIndex === targetIndex || sourceIndex < 0 || targetIndex < 0 || sourceIndex >= items.length || targetIndex >= items.length) {
+      return;
+    }
+    const nextItems = [...items];
+    const [movedItem] = nextItems.splice(sourceIndex, 1);
+    nextItems.splice(targetIndex, 0, movedItem);
+    onChange(joinMultiLineValue(nextItems));
+  };
+
   return (
     <div className="space-y-3">
       <label className="label">{label}</label>
+      {reorderable ? <p className="text-sm leading-6 text-[var(--tx-3)]">Glissez une ligne pour modifier son ordre.</p> : null}
       {items.length > 0 ? (
         <div className="space-y-2">
           {items.map((item, index) => (
             <div
               key={`${label}-${index}-${item}`}
-              className="flex items-start gap-3 rounded-lg bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--tx-2)]"
+              draggable={reorderable}
+              onDragStart={(event) => {
+                if (!reorderable) return;
+                event.dataTransfer.effectAllowed = 'move';
+                setDraggedIndex(index);
+              }}
+              onDragOver={(event) => {
+                if (!reorderable || draggedIndex === null) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (reorderable && draggedIndex !== null) moveItem(draggedIndex, index);
+                setDraggedIndex(null);
+              }}
+              onDragEnd={() => setDraggedIndex(null)}
+              className={`flex items-start gap-3 rounded-lg bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--tx-2)] ${
+                reorderable ? 'cursor-grab active:cursor-grabbing' : ''
+              } ${draggedIndex === index ? 'opacity-45' : ''}`}
             >
+              {reorderable ? <GripVertical className="mt-1 h-4 w-4 shrink-0 text-[var(--tx-4)]" aria-hidden="true" /> : null}
               <span className="mt-0.5 flex-1 text-sm leading-6 text-[var(--tx-2)]">{item}</span>
               <button
                 type="button"
@@ -758,6 +792,7 @@ export function AdminSectionTabs<T extends string>({
             type="button"
             disabled={item.disabled}
             onClick={() => onChange(item.value)}
+            aria-pressed={active}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
               active
                 ? 'bg-[var(--accent)] text-[var(--accent-text)]'
@@ -799,42 +834,42 @@ export function WorkspaceHeader({
 }) {
   const toneClasses = {
     blue: {
-      shell: 'border-cyan-500/12 bg-[var(--bg-surface)]',
+      shell: 'border-cyan-500/12',
       icon: 'bg-[var(--accent-subtle)] text-[var(--accent)] ring-1 ring-inset ring-[var(--accent-border)]',
       eyebrow: 'text-[var(--accent)]/80',
     },
     emerald: {
-      shell: 'border-emerald-500/12 bg-[var(--bg-surface)]',
+      shell: 'border-emerald-500/12',
       icon: 'bg-[var(--badge-ok-bg)] text-emerald-300 ring-1 ring-inset ring-emerald-500/20',
       eyebrow: 'text-[var(--badge-ok-tx)]',
     },
     violet: {
-      shell: 'border-violet-500/12 bg-[var(--bg-surface)]',
+      shell: 'border-violet-500/12',
       icon: 'bg-violet-500/10 text-violet-300 ring-1 ring-inset ring-violet-500/20',
       eyebrow: 'text-violet-200/80',
     },
     amber: {
-      shell: 'border-amber-500/12 bg-[var(--bg-surface)]',
+      shell: 'border-amber-500/12',
       icon: 'bg-[var(--badge-warn-bg)] text-amber-300 ring-1 ring-inset ring-amber-500/20',
       eyebrow: 'text-amber-200/80',
     },
   }[tone];
 
   return (
-    <div className={`rounded-[1.55rem] border p-5 shadow-sm ${toneClasses.shell}`}>
-      <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-start 2xl:justify-between">
+    <div className={`border-b border-[var(--bd)] pb-5 ${toneClasses.shell}`}>
+      <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-start 2xl:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-4">
-            <div className={`rounded-[1.15rem] p-3 shadow-sm ${toneClasses.icon}`}>{icon}</div>
+          <div className="flex items-start gap-3">
+            <div className={`rounded-xl p-2.5 ${toneClasses.icon}`}>{icon}</div>
             <div className="min-w-0">
-              <p className={`text-sm font-semibold uppercase tracking-[0.22em] ${toneClasses.eyebrow}`}>{eyebrow}</p>
-              <h2 className="mt-2 text-2xl font-bold text-[var(--tx-1)]">{title}</h2>
-              {description ? <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--tx-3)]">{description}</p> : null}
+              <p className={`text-xs font-semibold ${toneClasses.eyebrow}`}>{eyebrow}</p>
+              <h2 className="mt-1 text-xl font-bold text-[var(--tx-1)]">{title}</h2>
+              {description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--tx-3)]">{description}</p> : null}
             </div>
           </div>
 
           {stats && stats.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {stats.map((stat) => (
                 <div
                   key={`${title}-${stat.label}`}

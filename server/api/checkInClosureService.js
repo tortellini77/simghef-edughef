@@ -234,7 +234,7 @@ export function createCheckInClosureService(deps) {
     }
 
     const generatedDocuments = (await loadSessionGeneratedDocuments(queryable, sessionId)).filter((document) =>
-      ['generated', 'queued', 'sent', 'archived'].includes(document.status)
+      document.documentKind !== 'trainer_mission_order' && ['generated', 'queued', 'sent', 'archived'].includes(document.status)
     );
 
     const usedEntryNames = new Map();
@@ -274,7 +274,8 @@ export function createCheckInClosureService(deps) {
   }
 
   async function archiveSessionGeneratedDocuments(queryable, sessionId, actor) {
-    const existingDocuments = await loadSessionGeneratedDocuments(queryable, sessionId);
+    const existingDocuments = (await loadSessionGeneratedDocuments(queryable, sessionId))
+      .filter((document) => document.documentKind !== 'trainer_mission_order');
     if (existingDocuments.length === 0) {
       return [];
     }
@@ -284,7 +285,7 @@ export function createCheckInClosureService(deps) {
       `
         update session_generated_documents
         set status = 'archived'
-        where session_id = $1
+        where session_id = $1 and document_kind <> 'trainer_mission_order'
       `,
       [sessionId]
     );
@@ -316,7 +317,7 @@ export function createCheckInClosureService(deps) {
 
   async function purgeArchivedSessionGeneratedDocuments(queryable, sessionId, actor) {
     const archivedDocuments = (await loadSessionGeneratedDocuments(queryable, sessionId)).filter(
-      (document) => document.status === 'archived'
+      (document) => document.status === 'archived' && document.documentKind !== 'trainer_mission_order'
     );
 
     if (archivedDocuments.length === 0) {

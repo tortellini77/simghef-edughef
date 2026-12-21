@@ -145,12 +145,8 @@ export default function FormationCard({
             />
             <SummaryFact
               icon={<Clock className="h-4 w-4 text-cyan-300" />}
-              label="Durée et horaires"
-              value={
-                selectedSession
-                  ? `${program.duration} · ${selectedSession.startTime} - ${selectedSession.endTime}`
-                  : program.duration
-              }
+              label="Durée"
+              value={program.duration}
             />
             <SummaryFact icon={<MapPin className="h-4 w-4 text-cyan-300" />} label="Site et salle" value={locationSummary} />
             <SummaryFact

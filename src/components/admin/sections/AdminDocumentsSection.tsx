@@ -1,5 +1,6 @@
+import TrainerMissionOrdersPanel from '../TrainerMissionOrdersPanel';
 import { Dispatch, FormEvent, SetStateAction, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Copy, Download, FileText, Mail, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Copy, Download, FileText, Mail, Pencil, Plus, RefreshCw, Save, Search, Trash2, Upload } from 'lucide-react';
 import ProgramTags from '../../../components/ProgramTags';
 import { defaultAdminTemplates } from '../../../data/formations';
 import { ActivityActorInput, fetchGeneratedDocumentPreviewPdf } from '../../../lib/api';
@@ -300,6 +301,29 @@ export default function AdminDocumentsSection({
     'library' | 'program_questionnaires' | 'satisfaction' | 'follow_up' | 'planning' | 'generated' | 'exports'
   >('library');
   const [documentSearchTerm, setDocumentSearchTerm] = useState('');
+  const returnToDocumentRoot = () => {
+    setSelectedDocumentFamily('');
+    setSelectedDocumentSubcategory('');
+    setDocumentForm(createInitialDocumentForm());
+    setIsDocumentImportPickerOpen(false);
+    setDocumentSearchTerm('');
+  };
+  const returnToDocumentFamily = () => {
+    if (!selectedDocumentFamily) {
+      returnToDocumentRoot();
+      return;
+    }
+    const family = selectedDocumentFamily;
+    const subcategory = getDefaultDocumentSubcategory(family);
+    setSelectedDocumentSubcategory('');
+    setDocumentForm({
+      ...createInitialDocumentForm(),
+      family,
+      subcategory,
+      usageStages: getDefaultUsageStagesForSubcategory(subcategory),
+    });
+    setIsDocumentImportPickerOpen(false);
+  };
   const matchingDocuments = useMemo(() => {
     const query = documentSearchTerm.trim().toLocaleLowerCase('fr-FR');
     if (!query) return [];
@@ -742,6 +766,7 @@ export default function AdminDocumentsSection({
 
   return (
     <section className="documents-theme-shell mt-8 space-y-8">
+      <TrainerMissionOrdersPanel />
       {canManageTemplates && (
         <section className="zone-panel zone-panel-amber">
           <WorkspaceHeader
@@ -788,9 +813,12 @@ export default function AdminDocumentsSection({
               ]}
               activeValue={documentTabGroup}
               onChange={(group) => {
-                setActiveTab(
-                  group === 'resources' ? 'library' : group === 'journeys' ? 'program_questionnaires' : 'generated'
-                );
+                if (group === 'resources') {
+                  returnToDocumentRoot();
+                  setActiveTab('library');
+                  return;
+                }
+                setActiveTab(group === 'journeys' ? 'program_questionnaires' : 'generated');
               }}
               className="mt-6"
             />
@@ -816,6 +844,41 @@ export default function AdminDocumentsSection({
                 </div>
               )}
             </div>
+            {(selectedDocumentFamily || selectedDocumentSubcategory) ? (
+              <nav
+                aria-label="Navigation dans la bibliothèque documentaire"
+                className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)]/45 p-3 text-sm"
+              >
+                <button
+                  type="button"
+                  onClick={returnToDocumentRoot}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--bg-surface)] px-3 py-2 font-semibold text-[var(--accent)] shadow-sm transition hover:bg-[var(--bg-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Toutes les familles
+                </button>
+                {selectedDocumentFamily ? (
+                  <>
+                    <ChevronRight className="h-4 w-4 text-[var(--tx-3)]" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={returnToDocumentFamily}
+                      className="rounded-lg px-2 py-1.5 font-semibold text-[var(--tx-1)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      {DOCUMENT_FAMILY_LABELS[selectedDocumentFamily]}
+                    </button>
+                  </>
+                ) : null}
+                {selectedDocumentSubcategory ? (
+                  <>
+                    <ChevronRight className="h-4 w-4 text-[var(--tx-3)]" aria-hidden="true" />
+                    <span className="rounded-lg bg-[var(--bg-surface)] px-2 py-1.5 font-medium text-[var(--tx-2)]">
+                      {DOCUMENT_SUBCATEGORY_LABELS[selectedDocumentSubcategory]}
+                    </span>
+                  </>
+                ) : null}
+              </nav>
+            ) : null}
             {isSoireesSite && flyerCreationContext ? (
               <div className="mb-5 rounded-[1.35rem] border border-[var(--accent-border)] bg-[var(--accent-subtle)]/55 p-5 shadow-[0_14px_30px_rgba(36,22,10,0.18)]">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -915,15 +978,11 @@ export default function AdminDocumentsSection({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedDocumentFamily('');
-                      setSelectedDocumentSubcategory('');
-                      setDocumentForm(createInitialDocumentForm());
-                      setIsDocumentImportPickerOpen(false);
-                    }}
-                    className="rounded-xl border border-[var(--bd)] bg-white/[0.05] px-3 py-2 text-sm text-[var(--tx-2)] transition hover:border-cyan-400/50 hover:text-[var(--accent)]"
+                    onClick={returnToDocumentRoot}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--accent)] shadow-sm transition hover:bg-[var(--accent-subtle)]/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                      Retour aux familles
+                    <ChevronLeft className="h-4 w-4" />
+                    Retour aux familles
                   </button>
                 </div>
 
@@ -969,19 +1028,10 @@ export default function AdminDocumentsSection({
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedDocumentSubcategory('');
-                        setDocumentForm({
-                          ...createInitialDocumentForm(),
-                          family: selectedDocumentFamily,
-                          subcategory: getDefaultDocumentSubcategory(selectedDocumentFamily),
-                          usageStages: getDefaultUsageStagesForSubcategory(
-                            getDefaultDocumentSubcategory(selectedDocumentFamily)
-                          ) });
-                        setIsDocumentImportPickerOpen(false);
-                      }}
-                      className="rounded-xl border border-[var(--bd)] bg-white/[0.05] px-3 py-2 text-sm text-[var(--tx-2)] transition hover:border-cyan-400/50 hover:text-[var(--accent)]"
+                      onClick={returnToDocumentFamily}
+                      className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--accent)] shadow-sm transition hover:bg-[var(--accent-subtle)]/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                     >
+                      <ChevronLeft className="h-4 w-4" />
                       {isSoireesSite ? 'Retour aux rubriques' : 'Retour aux sous-categories'}
                     </button>
                   </div>
@@ -1114,10 +1164,10 @@ export default function AdminDocumentsSection({
                   <Field label="Titre du document" value={documentForm.title} onChange={(value) => setDocumentForm((current) => ({ ...current, title: value }))} required />
                   {isFlyerDocument ? (
                     <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)]/55 px-4 py-4 text-sm text-[var(--tx-2)]">
-                      <p className="font-semibold text-[var(--tx-1)]">Canevas prêt à remplir</p>
+                      <p className="font-semibold text-[var(--tx-1)]">Création guidée du flyer</p>
                       <p className="mt-2 leading-6">
-                        Complétez les zones du flyer dans l’ordre: en-tête, titre, conférenciers, illustration,
-                        présentation, date et sujets abordés. L’aperçu visuel se met à jour automatiquement.
+                        Les zones ci-dessous suivent l’ordre de lecture du flyer : format, informations visibles,
+                        contenu puis illustration. L’aperçu se met à jour à chaque modification.
                       </p>
                       <p className="mt-2 leading-6">
                         Après enregistrement, vous pourrez rattacher ce flyer à une conférence depuis la fiche
@@ -1176,7 +1226,27 @@ export default function AdminDocumentsSection({
                   )}
                   {isFlyerDocument ? (
                     <section className="grid gap-4 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] p-4">
+                      <div className="border-b border-[var(--bd)] pb-4">
+                        <h3 className="text-base font-bold text-[var(--tx-1)]">Format et rattachement</h3>
+                        <p className="mt-1 text-sm leading-6 text-[var(--tx-2)]">
+                          Choisissez si vous composez le flyer ici ou si vous publiez un visuel déjà finalisé.
+                        </p>
+                      </div>
                       <div className="grid gap-4 md:grid-cols-2">
+                        <SelectField
+                          label="Type de flyer"
+                          value={documentForm.flyerMode}
+                          onChange={(value) =>
+                            setDocumentForm((current) => ({
+                              ...current,
+                              flyerMode: value === 'upload' ? 'upload' : 'canvas',
+                            }))
+                          }
+                          options={[
+                            { value: 'canvas', label: 'Composer un flyer' },
+                            { value: 'upload', label: 'Importer un flyer final (PDF ou image)' },
+                          ]}
+                        />
                         <Field
                           label="En-tête du flyer"
                           value={documentForm.flyerHeader}
@@ -1195,11 +1265,23 @@ export default function AdminDocumentsSection({
                           options={FLYER_CANVAS_THEME_OPTIONS}
                         />
                       </div>
+                      <div className="border-t border-[var(--bd)] pt-5">
+                        <h3 className="text-base font-bold text-[var(--tx-1)]">Informations visibles</h3>
+                        <p className="mt-1 text-sm leading-6 text-[var(--tx-2)]">
+                          Ces éléments structurent le haut du flyer et restent lisibles sur tous les formats.
+                        </p>
+                      </div>
                       <div className="grid gap-4 md:grid-cols-2">
                         <Field
                           label="Date affichée"
                           value={documentForm.flyerDateLabel}
                           onChange={(value) => setDocumentForm((current) => ({ ...current, flyerDateLabel: value }))}
+                        />
+                        <Field
+                          label="Lieu affiché"
+                          value={documentForm.flyerLocation}
+                          onChange={(value) => setDocumentForm((current) => ({ ...current, flyerLocation: value }))}
+                          placeholder="Hôpital, site ou salle"
                         />
                       </div>
                       <Field
@@ -1213,12 +1295,19 @@ export default function AdminDocumentsSection({
                         value={documentForm.flyerSpeakers}
                         onChange={(value) => setDocumentForm((current) => ({ ...current, flyerSpeakers: value }))}
                       />
+                      <div className="border-t border-[var(--bd)] pt-5">
+                        <h3 className="text-base font-bold text-[var(--tx-1)]">Présentation et programme</h3>
+                        <p className="mt-1 text-sm leading-6 text-[var(--tx-2)]">
+                          Rédigez une présentation courte. Les retours à la ligne sont conservés dans l’aperçu pour séparer les paragraphes.
+                        </p>
+                      </div>
                       <TextareaField
                         label="Texte de présentation de la conférence"
                         value={documentForm.flyerBody}
                         onChange={(value) => setDocumentForm((current) => ({ ...current, flyerBody: value }))}
                         rows={5}
                         required
+                        helperText="Un paragraphe court par idée donne le meilleur résultat. L’aperçu adapte automatiquement la taille du texte."
                       />
                       <MultiEntryField
                         label="Sujets abordés"
@@ -1227,6 +1316,12 @@ export default function AdminDocumentsSection({
                         placeholder="Ajouter un sujet abordé"
                         helperText="Chaque ligne alimentera la zone encadrée du flyer."
                       />
+                      <div className="border-t border-[var(--bd)] pt-5">
+                        <h3 className="text-base font-bold text-[var(--tx-1)]">Illustration et publication</h3>
+                        <p className="mt-1 text-sm leading-6 text-[var(--tx-2)]">
+                          Ajoutez l’image, puis choisissez éventuellement la conférence à laquelle rattacher le flyer.
+                        </p>
+                      </div>
                       <SelectField
                         label="Affecter ce flyer à une conférence"
                         value={documentForm.linkedFlyerProgramId}
@@ -1236,6 +1331,27 @@ export default function AdminDocumentsSection({
                           ...conferenceFlyerOptions,
                         ]}
                       />
+                      {documentForm.flyerMode === 'upload' ? (
+                        <label className="block rounded-xl border border-dashed border-[var(--accent-border)] bg-[var(--accent-subtle)]/40 p-4 text-sm font-medium text-[var(--tx-2)]">
+                          Flyer final à publier
+                          <span className="mt-1 block text-xs font-normal leading-5 text-[var(--tx-3)]">
+                            Importez une image ou un PDF : ce fichier sera affiché à la place du canevas composé.
+                          </span>
+                          <span className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--bd)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-semibold text-[var(--accent)]">
+                            <Upload className="h-4 w-4" /> Choisir un flyer
+                            <input
+                              type="file"
+                              accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              onChange={(event) => {
+                                void updateDocumentSourceFile(event.target.files?.[0] ?? null);
+                                event.target.value = '';
+                              }}
+                            />
+                          </span>
+                          {documentForm.sourceFileName ? <span className="mt-3 block text-xs text-[var(--tx-3)]">Fichier prêt : {documentForm.sourceFileName}</span> : null}
+                        </label>
+                      ) : null}
                       <div className="grid gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
                         <div className="space-y-3">
                           <ImageAssetField
@@ -1257,11 +1373,13 @@ export default function AdminDocumentsSection({
                         </div>
                         <FlyerCanvasPreview
                           header={documentForm.flyerHeader}
+                          mode={documentForm.flyerMode}
                           theme={documentForm.flyerTheme}
                           headline={documentForm.flyerHeadline}
                           speakers={documentForm.flyerSpeakers}
                           body={documentForm.flyerBody}
                           dateLabel={documentForm.flyerDateLabel}
+                          location={documentForm.flyerLocation}
                           topics={documentForm.flyerTopics}
                           illustrationUrl={flyerIllustrationUrl}
                         />
@@ -3101,7 +3219,7 @@ export default function AdminDocumentsSection({
                         onClick={() => updateGeneratedDocumentSetting(typedKey, !isActive)}
                         className={`rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${
                           isActive
-                            ? 'border-cyan-500/70 bg-cyan-500 text-slate-950 shadow-sm shadow-cyan-500/20'
+                            ? 'border-cyan-500/70 bg-cyan-500 text-cyan-950 shadow-sm shadow-cyan-500/20'
                             : 'border-[var(--bd)] bg-white/[0.02] text-[var(--tx-2)] hover:border-cyan-400/35 hover:text-[var(--tx-1)]'
                         }`}
                       >
@@ -3420,20 +3538,24 @@ export default function AdminDocumentsSection({
 
 function FlyerCanvasPreview({
   header,
+  mode,
   theme,
   headline,
   speakers,
   body,
   dateLabel,
+  location,
   topics,
   illustrationUrl,
 }: {
   header: string;
+  mode: 'canvas' | 'upload';
   theme: FlyerCanvasThemeId;
   headline: string;
   speakers: string;
   body: string;
   dateLabel: string;
+  location: string;
   topics: string;
   illustrationUrl: string;
 }) {
@@ -3442,11 +3564,13 @@ function FlyerCanvasPreview({
       buildFlyerPosterDataUrl(
         {
           header,
+          mode,
           theme,
           headline,
           speakers,
           body,
           dateLabel,
+          location,
           topics: topics
             .split('\n')
             .map((item) => item.trim())
@@ -3456,7 +3580,7 @@ function FlyerCanvasPreview({
           illustrationUrl,
         }
       ),
-    [body, dateLabel, header, headline, illustrationUrl, speakers, theme, topics]
+    [body, dateLabel, header, headline, illustrationUrl, location, mode, speakers, theme, topics]
   );
 
   return (

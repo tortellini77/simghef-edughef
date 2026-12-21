@@ -9,6 +9,10 @@ test('Docker includes every relative runtime import and excludes dotenv and test
   const dockerfile = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
   assert.ok(dockerfile.includes('COPY *.js ./'));
   assert.ok(dockerfile.includes('COPY routes ./routes'));
+  assert.ok(dockerfile.includes('COPY fonts ./fonts'));
+  for (const name of ['DejaVuSans.ttf.gz','unifont.ttf.gz','unifont_upper.ttf.gz','DejaVu-LICENSE.txt','Unifont-OFL.txt']) {
+    assert.ok(fs.existsSync(path.join(root,'fonts',name)), 'missing packaged font or license: ' + name);
+  }
   assert.ok(dockerfile.includes('npm ci --omit=dev'));
   const ignore = fs.readFileSync(path.join(root, '.dockerignore'), 'utf8');
   assert.ok(ignore.split('\n').includes('.env'));

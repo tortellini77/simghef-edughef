@@ -1,6 +1,12 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import {
+  decodeUploadFileName,
+  isAllowedUploadMimeType,
+  normalizeUploadMimeType,
+  resolveServedFileHeaders,
+} from '../uploadSecurity.js';
 
 function asTrimmedString(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -277,6 +283,7 @@ function normalizeQualiopiEvidenceItemRow(row) {
     auditWorkflowStatus: row.audit_workflow_status,
     auditCampaign: row.audit_campaign ?? '',
     relatedProgramId: row.related_program_id ?? '',
+    ...(row.related_trainer_user_id ? {relatedTrainerUserId:row.related_trainer_user_id} : {}),
     relatedDocumentTitle: row.related_document_title ?? '',
     reminderNote: row.reminder_note ?? '',
     expectedRenewalMonths: Number.isFinite(row.expected_renewal_months) ? Number(row.expected_renewal_months) : undefined,
@@ -730,6 +737,7 @@ function buildQualiopiAuditPackHtml(items) {
 
 export default function registerTemplateRoutes(app, deps) {
   const {
+    authorizePortalAsset,
     asyncRoute,
     pool,
     EMPTY_ADMIN_TEMPLATES,
@@ -984,7 +992,11 @@ export default function registerTemplateRoutes(app, deps) {
       }
 
       const asset = result.rows[0];
-      if (asset.document_visibility === 'public' || (asset.document_visibility === null && isPublicUploadedAssetStorageKind(asset.storage_kind))) {
+      const portalAccess = authorizePortalAsset ? await authorizePortalAsset(req, res, req.params.id) : null;
+      if (portalAccess === false) return;
+      if (portalAccess === true) {
+        res.setHeader('Cache-Control', 'private, no-store');
+      } else if (asset.document_visibility === 'public' || (asset.document_visibility === null && isPublicUploadedAssetStorageKind(asset.storage_kind))) {
         // Explicitly public assets and the pre-existing non-document public kinds.
       } else if (asset.document_visibility === 'training_private') {
         const adminContext = await resolveAdminSessionFromRequest(req);
@@ -998,19 +1010,15 @@ export default function registerTemplateRoutes(app, deps) {
         }
       }
 
-      const mimeType = asset.mime_type || 'application/octet-stream';
       const binaryData = asset.binary_data;
       const totalSize = Number(asset.size_bytes ?? binaryData?.length ?? 0);
-      const fileName = String(asset.file_name ?? 'document').replace(/"/g, '');
 
-      res.setHeader('Content-Type', mimeType);
+      const servedHeaders = resolveServedFileHeaders({ mimeType: asset.mime_type, fileName: asset.file_name });
+      for (const [headerName, headerValue] of Object.entries(servedHeaders)) {
+        res.setHeader(headerName, headerValue);
+      }
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'private, max-age=3600');
-      res.setHeader(
-        'Content-Disposition',
-        `inline; filename="${fileName}"`
-      );
-      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', portalAccess === true ? 'private, no-store' : 'private, max-age=3600');
 
       const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range : '';
       const rangeMatch = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
@@ -1393,8 +1401,12 @@ export default function registerTemplateRoutes(app, deps) {
         return;
       }
 
-      const fileName = decodeURIComponent(asTrimmedString(req.headers['x-upload-filename']) || 'document');
-      const mimeType = asTrimmedString(req.headers['content-type']) || 'application/octet-stream';
+      const fileName = decodeUploadFileName(req.headers['x-upload-filename']);
+      const mimeType = normalizeUploadMimeType(req.headers['content-type']) || 'application/octet-stream';
+      if (!isAllowedUploadMimeType(mimeType)) {
+        res.status(415).json({ ok: false, error: 'unsupported_media_type', message: 'Ce type de fichier n’est pas autorisé.' });
+        return;
+      }
       const classification = await resolveDocumentUploadClassification(req);
       if (classification.error) {
         res.status(400).json({ ok: false, error: classification.error, message: 'La visibilité ou le contexte de formation est invalide.' });
@@ -1440,8 +1452,8 @@ export default function registerTemplateRoutes(app, deps) {
       cleanupPendingTemplateSourceUploads();
 
       const uploadId = asTrimmedString(req.headers['x-upload-id']);
-      const fileName = decodeURIComponent(asTrimmedString(req.headers['x-upload-filename']) || 'document');
-      const mimeType = asTrimmedString(req.headers['x-upload-mimetype']) || 'application/octet-stream';
+      const fileName = decodeUploadFileName(req.headers['x-upload-filename']);
+      const mimeType = normalizeUploadMimeType(req.headers['x-upload-mimetype']) || 'application/octet-stream';
       const chunkIndex = Number.parseInt(asTrimmedString(req.headers['x-upload-chunk-index']) || '0', 10);
       const chunkCount = Number.parseInt(asTrimmedString(req.headers['x-upload-chunk-count']) || '0', 10);
       const binaryData = Buffer.isBuffer(req.body) ? req.body : Buffer.from([]);
@@ -1461,6 +1473,11 @@ export default function registerTemplateRoutes(app, deps) {
           error: 'uploaded_asset_empty',
           message: 'Le fichier sélectionné est vide ou illisible.',
         });
+        return;
+      }
+
+      if (!isAllowedUploadMimeType(mimeType)) {
+        res.status(415).json({ ok: false, error: 'unsupported_media_type', message: 'Ce type de fichier n’est pas autorisé.' });
         return;
       }
 

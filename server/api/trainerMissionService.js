@@ -57,13 +57,14 @@ function getUniqueInstant(localDateTime, timeZone) {
 export function getTrainerMissionState(session, { now = new Date(), timeZone = 'Europe/Paris' } = {}) {
   const startTime = normalizeTime(session?.startTime);
   const endTime = normalizeTime(session?.endTime);
-  if (!isValidDate(session?.date) || !startTime || !endTime || startTime >= endTime || !(now instanceof Date) || !Number.isFinite(now.getTime())) {
+  const endDate=session?.endDate || session?.date;
+  if (!isValidDate(endDate) || endDate < session?.date || !isValidDate(session?.date) || !startTime || !endTime || (endDate === session?.date && startTime >= endTime) || !(now instanceof Date) || !Number.isFinite(now.getTime())) {
     return 'unknown';
   }
 
   try {
     const start = getUniqueInstant(`${session.date}T${startTime}`, timeZone);
-    const end = getUniqueInstant(`${session.date}T${endTime}`, timeZone);
+    const end = getUniqueInstant(`${endDate}T${endTime}`, timeZone);
     if (!start || !end) {
       return 'unknown';
     }

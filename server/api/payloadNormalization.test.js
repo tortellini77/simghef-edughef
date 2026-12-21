@@ -126,6 +126,20 @@ test('normalizeTrainingProgramPayload accepts programs without sessions and defa
   assert.deepEqual(payload?.sessions, []);
 });
 
+test('normalizeTrainingProgramPayload preserves only supported detail-section order keys', () => {
+  const payload = payloadHelpers.normalizeTrainingProgramPayload({
+    id: 'program-detail-order',
+    slug: 'programme-detail-order',
+    title: 'Programme ordre de fiche',
+    category: 'crisis',
+    qualiopiScope: 'continuous_training',
+    detailSectionOrder: ['content', 'objectives', 'content', 'unknown', 'prerequisites'],
+    sessions: [],
+  });
+
+  assert.deepEqual(payload?.detailSectionOrder, ['content', 'objectives', 'prerequisites']);
+});
+
 test('normalizeTrainingProgramPayload canonicalizes the historical soirees catalog variant', () => {
   const payload = payloadHelpers.normalizeTrainingProgramPayload({
     id: 'program-soirees',
@@ -170,6 +184,7 @@ test('normalizeTrainingSessionPayload preserves historical session identifiers, 
     mealIncluded: null,
     trainerIds: ['trainer-a', 'trainer-b'],
     seats: {
+      capacityMode: 'by_profile',
       ghef_medical: { total: 8, available: 2 },
       ghef_paramedical: { total: 10, available: 0 },
       external_medical: { total: 0, available: 0 },

@@ -1,0 +1,70 @@
+# CANDIDAT DSM : source NAS observee sur les trois domaines : 192.168.0.3.
+# Confirmer son attribution/reservation dans DSM avant installation.
+# DSM doit ECRASER X-Forwarded-For avec la vraie IP cliente (pas append).
+geo $simghef_ingress_ok {
+  default 0;
+  127.0.0.1/32 1;
+  ::1/128 1;
+  192.168.0.3/32 1;
+}
+# Passerelle Docker observee pour les sondes depuis la VM : statique seulement.
+geo $simghef_local_probe {
+  default 0;
+  172.19.0.1/32 1;
+}
+map "$simghef_ingress_ok:$simghef_local_probe" $simghef_static_ok {
+  default 0;
+  "1:0" 1;
+  "0:1" 1;
+  "1:1" 1;
+}
+# DSM doit fournir une IP unique ; refuser listes concatenees et variables litterales.
+map $http_x_forwarded_for $simghef_client_ip_ok {
+  default 0;
+  ~^[0-9a-fA-F:.]+$ 1;
+}
+map $http_x_forwarded_proto $simghef_https {
+  default 0;
+  https 1;
+}
+map $host $simghef_host_ok {
+  default 0;
+  simghef.tortellini.ovh 1;
+  edughef.tortellini.ovh 1;
+  edughef.conferences.tortellini.ovh 1;
+}
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+  absolute_redirect off;
+
+  # root reste utilisable pour le healthcheck local du conteneur.
+  # Les appels API exigent en plus un protocole HTTPS et un hote publics valides.
+  location /api/ {
+    if ($simghef_ingress_ok = 0) { return 403; }
+    if ($simghef_https = 0) { return 400; }
+    if ($simghef_host_ok = 0) { return 421; }
+    if ($simghef_client_ip_ok = 0) { return 400; }
+    proxy_pass http://${NGINX_API_UPSTREAM}/;
+    proxy_http_version 1.1;
+    proxy_set_header Forwarded "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $http_x_forwarded_for;
+    proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Port 443;
+  }
+  location = /api {
+    if ($simghef_ingress_ok = 0) { return 403; }
+    if ($simghef_https = 0) { return 400; }
+    if ($simghef_host_ok = 0) { return 421; }
+    return 308 https://$host/api/;
+  }
+  location / {
+    if ($simghef_static_ok = 0) { return 403; }
+    try_files $uri $uri/ /index.html;
+  }
+}

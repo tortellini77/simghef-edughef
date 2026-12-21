@@ -133,6 +133,9 @@ export default function InscriptionModal({
   const [requesterSite, setRequesterSite] = useState('');
   const [managerName, setManagerName] = useState('');
   const [managerEmail, setManagerEmail] = useState('');
+  const [registrationMode, setRegistrationMode] = useState<'self' | 'team'>('self');
+  const [serviceHeadEmail, setServiceHeadEmail] = useState('');
+  const [poleHeadEmail, setPoleHeadEmail] = useState('');
   const [headValidationConfirmed, setHeadValidationConfirmed] = useState(false);
   const [selfParticipantRole, setSelfParticipantRole] = useState('');
   const [participants, setParticipants] = useState<RegistrationParticipant[]>([{ ...emptyParticipant }]);
@@ -152,7 +155,7 @@ export default function InscriptionModal({
   const isGhefParamedical = isGhef && isParamedical;
   const needsManagerApproval = isGhefParamedical && !effectiveProfile.isManager;
   const canRegisterSeveral = isParamedical && effectiveProfile.isManager;
-  const isSelfRegistration = !canRegisterSeveral;
+  const isSelfRegistration = !canRegisterSeveral || registrationMode === 'self';
   const requiresMedicalAcknowledgement = isGhef && isMedical;
   const requesterSiteRequired = isGhef || isMedical;
   const requesterServiceRequired = isGhef || isMedical;
@@ -348,7 +351,7 @@ export default function InscriptionModal({
       return;
     }
 
-    if (participants.length > currentSeat.available) {
+    if (!isSelfRegistration && participants.length > currentSeat.available) {
       setError(`Seulement ${currentSeat.available} place(s) restent disponibles pour ce statut.`);
       return;
     }
@@ -360,6 +363,11 @@ export default function InscriptionModal({
 
     if (requiresMedicalAcknowledgement && !headValidationConfirmed) {
       setError('Merci de confirmer que le chef de service / pôle a bien été informé.');
+      return;
+    }
+
+    if (requiresMedicalAcknowledgement && (!serviceHeadEmail.trim() || !poleHeadEmail.trim())) {
+      setError('Merci de renseigner les e-mails du chef de service et du chef de pôle.');
       return;
     }
 
@@ -386,7 +394,7 @@ export default function InscriptionModal({
       return;
     }
 
-    if (canRegisterSeveral) {
+    if (!isSelfRegistration) {
       const invalidParticipant = participants.find(
         (participant) =>
           !participant.firstName.trim() ||
@@ -421,6 +429,8 @@ export default function InscriptionModal({
         requesterSite,
         managerEmail: managerEmail || undefined,
         managerName: managerName || undefined,
+        serviceHeadEmail: serviceHeadEmail || undefined,
+        poleHeadEmail: poleHeadEmail || undefined,
         headValidationConfirmed,
         participants: effectiveParticipants,
         workflowStatus: registrationStatus,
@@ -446,7 +456,7 @@ export default function InscriptionModal({
     }
   };
 
-  const canAddMoreParticipants = canRegisterSeveral && participants.length < (currentSeat?.available ?? 0);
+  const canAddMoreParticipants = !isSelfRegistration && participants.length < (currentSeat?.available ?? 0);
 
   const content = (
     <div ref={overlayRef} tabIndex={-1}
@@ -610,6 +620,25 @@ export default function InscriptionModal({
               </div>
             </section>
 
+            {canRegisterSeveral && (
+              <fieldset className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-5">
+                <legend className="px-1 text-lg font-semibold text-[var(--tx-1)]">Qui inscrivez-vous ?</legend>
+                <p className="mt-1 text-sm leading-6 text-[var(--tx-2)]">Choisissez le mode d’inscription avant de renseigner les participants.</p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <label className={`cursor-pointer rounded-xl border p-4 transition ${registrationMode === 'self' ? 'border-[var(--accent)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent)]' : 'border-[var(--bd)] bg-[var(--bg-surface)] hover:border-[var(--accent-border)]'}`}>
+                    <input type="radio" name="registration-mode" value="self" checked={registrationMode === 'self'} onChange={() => setRegistrationMode('self')} className="sr-only" />
+                    <span className="block font-semibold text-[var(--tx-1)]">Moi-même</span>
+                    <span className="mt-1 block text-sm text-[var(--tx-3)]">Je participe à cette session.</span>
+                  </label>
+                  <label className={`cursor-pointer rounded-xl border p-4 transition ${registrationMode === 'team' ? 'border-[var(--accent)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent)]' : 'border-[var(--bd)] bg-[var(--bg-surface)] hover:border-[var(--accent-border)]'}`}>
+                    <input type="radio" name="registration-mode" value="team" checked={registrationMode === 'team'} onChange={() => setRegistrationMode('team')} className="sr-only" />
+                    <span className="block font-semibold text-[var(--tx-1)]">Des agents</span>
+                    <span className="mt-1 block text-sm text-[var(--tx-3)]">Je renseigne la liste des personnes à inscrire.</span>
+                  </label>
+                </div>
+              </fieldset>
+            )}
+
             <section className="rounded-lg border border-[var(--bd)] p-5">
               <h4 className="text-lg font-semibold text-[var(--tx-1)]">Demandeur</h4>
               {accountDetails && !allowsGuestRegistration && (
@@ -681,6 +710,11 @@ export default function InscriptionModal({
             {requiresMedicalAcknowledgement && (
               <section className="rounded-lg border border-[var(--bd)] p-5">
                 <h4 className="text-lg font-semibold text-[var(--tx-1)]">Confirmation médicale</h4>
+                <p className="mt-2 text-sm leading-6 text-[var(--tx-3)]">Après l’envoi de votre demande, un e-mail récapitulatif sera adressé au chef de service et au chef de pôle indiqués ci-dessous.</p>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <Input label="E-mail du chef de service" type="email" value={serviceHeadEmail} onChange={setServiceHeadEmail} required />
+                  <Input label="E-mail du chef de pôle" type="email" value={poleHeadEmail} onChange={setPoleHeadEmail} required />
+                </div>
                 <label className="mt-4 flex items-start gap-3 text-sm text-[var(--tx-2)]">
                   <input
                     type="checkbox"
@@ -700,11 +734,11 @@ export default function InscriptionModal({
                 <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-[var(--accent)]" />
                   <h4 className="text-lg font-semibold text-[var(--tx-1)]">
-                    {canRegisterSeveral ? 'Participants à inscrire' : 'Participant à inscrire'}
+                    {!isSelfRegistration ? 'Participants à inscrire' : 'Participant à inscrire'}
                   </h4>
                 </div>
 
-                {canRegisterSeveral && (
+                {!isSelfRegistration && (
                   <button
                     type="button"
                     onClick={addParticipant}
@@ -722,7 +756,7 @@ export default function InscriptionModal({
               </div>
 
               <div className="mt-4 space-y-4">
-                {canRegisterSeveral ? (
+                {!isSelfRegistration ? (
                   <>
                     <p className="rounded-md bg-[var(--badge-info-bg)] px-4 py-3 text-sm text-[var(--accent)]">
                       {isSoireesSite
@@ -733,7 +767,7 @@ export default function InscriptionModal({
                       <div key={`participant-${index}`} className="rounded-lg border border-[var(--bd)] bg-[var(--bg-raised)] p-4">
                         <div className="mb-4 flex items-center justify-between gap-3">
                           <p className="font-semibold text-[var(--tx-1)]">Participant {index + 1}</p>
-                          {canRegisterSeveral && participants.length > 1 && (
+                          {!isSelfRegistration && participants.length > 1 && (
                             <button
                               type="button"
                               onClick={() => removeParticipant(index)}

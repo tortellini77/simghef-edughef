@@ -165,6 +165,7 @@ function App() {
     null
   );
   const [programs, setPrograms] = useState<TrainingProgram[]>([]);
+  const [isCatalogLoading, setIsCatalogLoading] = useState(true);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
   const [checkInSessionStatuses, setCheckInSessionStatuses] = useState<CheckInSessionStatus[]>([]);
@@ -392,8 +393,10 @@ function App() {
 
   const refreshServerCatalog = useCallback(
     async (signal?: AbortSignal) => {
+      setIsCatalogLoading(true);
       const isAdministrative = Boolean(adminSession);
       const canOperateAttendance = isAdministrative || Boolean(trainerSession);
+      try {
       const [
         apiPrograms,
         apiRegistrations,
@@ -422,11 +425,11 @@ function App() {
         isAdministrative ? fetchServerUserAccounts(signal) : Promise.resolve(null),
       ]);
 
-      if (signal?.aborted) {
-        return false;
-      }
+        if (signal?.aborted) {
+          return false;
+        }
 
-      applyServerCatalogState({
+        applyServerCatalogState({
         apiPrograms,
         apiRegistrations,
         apiCheckIns,
@@ -439,8 +442,13 @@ function App() {
         apiTemplates,
         apiQualiopiEvidence,
         apiUserAccounts,
-      });
-      return apiUserAccounts !== null;
+        });
+        return apiUserAccounts !== null;
+      } finally {
+        if (!signal?.aborted) {
+          setIsCatalogLoading(false);
+        }
+      }
     },
     [applyServerCatalogState, adminSession, trainerSession]
   );
@@ -455,6 +463,30 @@ function App() {
 
     return () => controller.abort();
   }, [isPortalVariant, refreshServerCatalog]);
+
+  useEffect(() => {
+    if (isPortalVariant || location.pathname !== '/agenda' || programs.length > 0) {
+      return;
+    }
+
+    let cancelled = false;
+    let attempt = 0;
+    let timeoutId: number | undefined;
+    const retryCatalogLoad = () => {
+      void refreshServerCatalog().finally(() => {
+        attempt += 1;
+        if (!cancelled && attempt < 3) {
+          timeoutId = window.setTimeout(retryCatalogLoad, 1_200 * attempt);
+        }
+      });
+    };
+
+    timeoutId = window.setTimeout(retryCatalogLoad, 500);
+    return () => {
+      cancelled = true;
+      if (timeoutId) window.clearTimeout(timeoutId);
+    };
+  }, [isPortalVariant, location.pathname, programs.length, refreshServerCatalog]);
 
   useEffect(() => {
     if (isPortalVariant) {
@@ -898,6 +930,7 @@ function App() {
       ) : (
         <AppRoutes
           programs={resolvedPrograms}
+          isCatalogLoading={isCatalogLoading}
           registrations={resolvedRegistrations}
           checkIns={resolvedCheckIns}
           documentDeliveryLogs={resolvedDocumentDeliveryLogs}

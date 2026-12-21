@@ -211,9 +211,18 @@ export interface SeatAvailability {
   available: number;
 }
 
-export type SeatMatrix = Record<VisitorCategory, SeatAvailability>;
+export type SessionCapacityMode = 'by_profile' | 'standard_13_split' | 'top_13_shared';
+
+/**
+ * `capacityMode` makes shared quotas explicit while retaining the four profile
+ * entries used by legacy sessions and the registration API.
+ */
+export type SeatMatrix = Record<VisitorCategory, SeatAvailability> & {
+  capacityMode?: SessionCapacityMode;
+};
 
 export interface ProgramDocumentAssignment {
+  audience?: 'participant' | 'trainer' | 'both';
   documentId: string;
   stage: DocumentLifecycleStage;
   deliveryTimings: DocumentDeliveryTiming[];
@@ -272,6 +281,7 @@ export interface TrainingSession {
   date: string;
   startTime: string;
   endTime: string;
+  endDate?: string;
   site: string;
   room: string;
   mealIncluded?: boolean | null;
@@ -279,6 +289,19 @@ export interface TrainingSession {
   trainerIds?: string[];
   trainers?: Array<{ id: string; fullName: string; email: string }>;
 }
+
+export const TRAINING_DETAIL_SECTION_KEYS = [
+  'objectives',
+  'content',
+  'methodsAndTools',
+  'evaluationMethods',
+  'publicTarget',
+  'prerequisites',
+] as const;
+
+export type TrainingDetailSectionKey = (typeof TRAINING_DETAIL_SECTION_KEYS)[number];
+
+export const DEFAULT_TRAINING_DETAIL_SECTION_ORDER: TrainingDetailSectionKey[] = [...TRAINING_DETAIL_SECTION_KEYS];
 
 export interface TrainingProgram {
   id: string;
@@ -295,6 +318,7 @@ export interface TrainingProgram {
   methodsAndTools: string[];
   evaluationMethods: string[];
   prerequisites: string[];
+  detailSectionOrder?: TrainingDetailSectionKey[];
   duration: string;
   pricingNote: string;
   price?: string;
@@ -329,11 +353,35 @@ export interface TrainerMission {
   date: string;
   startTime: string;
   endTime: string;
+  endDate?: string;
   site: string;
   room: string;
   location: string;
   mealIncluded: boolean | null;
   state: TrainerMissionState;
+}
+
+export interface TrainerResource {
+  id: string;
+  title: string;
+  fileName: string;
+  assetId: string;
+}
+
+export interface TrainerMissionOrder {
+  id: string;
+  sessionId: string;
+  trainerUserId: string;
+  version: number;
+  snapshot: { trainerName: string; programTitle: string; date: string };
+  generatedAt: string | null;
+  confirmedAt: string | null;
+  revokedAt: string | null;
+  errorMessage: string | null;
+  assetId: string | null;
+  mailStatus: string | null;
+  mailError: string | null;
+  deliveryUncertain?: boolean;
 }
 
 export interface QualiopiCriterion {
@@ -372,6 +420,7 @@ export interface QualiopiEvidenceItem {
   auditWorkflowStatus: QualiopiAuditWorkflowStatus;
   auditCampaign?: string;
   relatedProgramId?: string;
+  relatedTrainerUserId?: string;
   relatedDocumentTitle?: string;
   reminderNote: string;
   expectedRenewalMonths?: number;
@@ -508,6 +557,8 @@ export interface RegistrationRecord {
   requesterSite: string;
   managerEmail?: string;
   managerName?: string;
+  serviceHeadEmail?: string;
+  poleHeadEmail?: string;
   headValidationConfirmed?: boolean;
   participants: RegistrationParticipant[];
   workflowStatus: WorkflowStatus;
@@ -760,7 +811,8 @@ export interface CheckInLiveMedia {
 export type SessionGeneratedDocumentKind =
   | 'session_attendance_sheet'
   | 'candidate_bundle'
-  | 'attendance_certificate';
+  | 'attendance_certificate'
+  | 'trainer_mission_order';
 
 export type GeneratedDocumentAppearanceKind =
   | 'session_attendance_sheet'
@@ -1310,6 +1362,7 @@ export const MAIL_JOB_STATUS_LABELS: Record<MailJobStatus, string> = {
 };
 
 export const SESSION_GENERATED_DOCUMENT_KIND_LABELS: Record<SessionGeneratedDocumentKind, string> = {
+  trainer_mission_order: 'Ordre de mission formateur',
   session_attendance_sheet: 'Feuille d emargement generale',
   candidate_bundle: 'Dossier candidat',
   attendance_certificate: 'Attestation de formation',
