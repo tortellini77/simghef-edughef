@@ -199,7 +199,7 @@ export default function CalendarPage({ programs, profile, isCatalogLoading }: Ca
                           <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--tx-3)] transition group-hover:text-[var(--accent)]" />
                         </div>
                         <ProgramTags category={program.category} subcategories={program.subcategories} size="xs" className="mt-2" />
-                        <p className="mt-2 inline-flex items-center gap-1 text-sm text-[var(--tx-3)]"><MapPin className="h-3.5 w-3.5" />{session.site}{session.room ? ' · ' + session.room : ''}</p>
+                        <p className="mt-2 inline-flex items-center gap-1 text-sm text-[var(--tx-3)]"><MapPin className="h-3.5 w-3.5" />{session.site}</p>
                       </div>
                       {formatAvailability(session, profile) ? (
                         <div className="justify-self-start rounded-xl bg-[var(--accent-subtle)] px-3 py-2 text-sm font-semibold text-[var(--accent)] ring-1 ring-[var(--accent-border)] sm:justify-self-end">
