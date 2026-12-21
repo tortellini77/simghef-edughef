@@ -3819,11 +3819,6 @@ export default function AdminProgramsSection({
                         value={session.site}
                         onChange={(value) => updateSessionForm(session.id, 'site', value)}
                       />
-                      <Field
-                        label="Salle"
-                        value={session.room}
-                        onChange={(value) => updateSessionForm(session.id, 'room', value)}
-                      />
                     </div>
                     <p className="mt-2 text-sm text-[var(--tx-4)]">
                       {isSoireesSite

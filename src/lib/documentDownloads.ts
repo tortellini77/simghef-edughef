@@ -29,7 +29,7 @@ function buildTextDocumentContent(document: DocumentTemplate, program: TrainingP
     '',
     `Formation : ${program.title}`,
     `Date : ${session.date}`,
-    `Lieu : ${session.site} - ${session.room}`,
+    `Lieu : ${session.site}`,
     '',
     document.description,
     '',

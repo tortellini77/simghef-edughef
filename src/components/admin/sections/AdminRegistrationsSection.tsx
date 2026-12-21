@@ -1523,7 +1523,7 @@ export default function AdminRegistrationsSection({
                                 <div>
                                   <p className="font-semibold text-[var(--tx-1)]">{row.program.title}</p>
                                   <p className="mt-1 text-xs text-[var(--tx-3)]">
-                                    {formatDateLabel(row.session.date)} · {row.session.site} · {row.session.room}
+                                    {formatDateLabel(row.session.date)} · {row.session.site}
                                   </p>
                                   <p className="mt-2 text-xs text-[var(--tx-2)]">
                                     {row.registrations.length} demande(s) · {row.confirmedCount} confirmé(s)
@@ -1827,8 +1827,7 @@ export default function AdminRegistrationsSection({
                         <div className="rounded-xl border border-violet-400/22 bg-violet-500/[0.14] px-4 py-3">
                           <p className="font-semibold text-[var(--tx-1)]">{selectedCheckInSession.program.title}</p>
                           <p className="mt-1 text-sm font-medium !text-[var(--tx-1)]">
-                            {formatDateLabel(selectedCheckInSession.session.date)} · {selectedCheckInSession.session.site} ·{' '}
-                            {selectedCheckInSession.session.room}
+                            {formatDateLabel(selectedCheckInSession.session.date)} · {selectedCheckInSession.session.site}
                           </p>
                         </div>
 
@@ -2459,7 +2458,7 @@ export default function AdminRegistrationsSection({
                         <td className="min-w-[220px] px-3 py-4 align-top">
                           <p className="font-semibold text-[var(--tx-1)]">{row.program.title}</p>
                           <p className="mt-1 text-xs text-[var(--tx-3)]">
-                            {row.session.site} · {row.session.room}
+                            {row.session.site}
                           </p>
                         </td>
                         <td className="whitespace-nowrap px-3 py-4 align-top text-[var(--tx-1)]">
@@ -2675,7 +2674,7 @@ export default function AdminRegistrationsSection({
                         <td className="min-w-[220px] px-3 py-4 align-top">
                           <p className="font-semibold text-[var(--tx-1)]">{entry.program.title}</p>
                           <p className="mt-1 text-xs text-[var(--tx-3)]">
-                            {formatDateLabel(entry.session.date)} · {entry.session.site} · {entry.session.room}
+                            {formatDateLabel(entry.session.date)} · {entry.session.site}
                           </p>
                         </td>
                         <td className="min-w-[220px] px-3 py-4 align-top">
@@ -2826,7 +2825,7 @@ export default function AdminRegistrationsSection({
                   <div className="inset-card">
                     <p className="font-semibold text-[var(--tx-1)]">{selectedRegistrationSession.program.title}</p>
                     <p className="mt-1 text-sm text-[var(--tx-1)]">
-                      {formatDateLabel(selectedRegistrationSession.session.date)} · {selectedRegistrationSession.session.site} · {selectedRegistrationSession.session.room}
+                      {formatDateLabel(selectedRegistrationSession.session.date)} · {selectedRegistrationSession.session.site}
                     </p>
                   </div>
 
