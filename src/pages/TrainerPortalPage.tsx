@@ -73,7 +73,7 @@ function MissionRow({ mission }: { mission: TrainerMission }) {
           </span>
         </div>
         <p className="mt-1 text-sm text-[var(--tx-3)]">{formatMissionDate(mission.date)} · {mission.startTime || '--:--'}–{mission.endTime || '--:--'}</p>
-        <p className="mt-1 text-sm text-[var(--tx-3)]">{[mission.site, mission.room, mission.location].filter(Boolean).join(' · ') || 'Lieu à confirmer'}</p>
+        <p className="mt-1 text-sm text-[var(--tx-3)]">{[mission.site, mission.location].filter(Boolean).join(' · ') || 'Lieu à confirmer'}</p>
       </div>
       <ArrowRight aria-hidden="true" className="hidden h-4 w-4 text-[var(--tx-4)] transition group-hover:translate-x-1 group-hover:text-[var(--accent)] sm:block" />
     </Link>
@@ -228,7 +228,7 @@ export default function TrainerPortalPage({ userSession, adminSession, trainerSe
                   <div className="mt-6 grid gap-3 sm:grid-cols-2">
                     <DetailItem icon={CalendarDays} label="Date" value={mission.endDate && mission.endDate !== mission.date ? `${formatMissionDate(mission.date)} au ${formatMissionDate(mission.endDate)}` : formatMissionDate(mission.date)} />
                     <DetailItem icon={Clock3} label="Horaires" value={`${mission.startTime || 'À confirmer'} – ${mission.endTime || 'À confirmer'}`} />
-                    <DetailItem icon={MapPin} label="Lieu" value={[mission.site, mission.room].filter(Boolean).join(' · ') || 'À confirmer'} />
+                    <DetailItem icon={MapPin} label="Lieu" value={mission.site || 'À confirmer'} />
                     {mission.location ? <DetailItem icon={MapPin} label="Adresse / précisions" value={mission.location} /> : null}
                     <DetailItem icon={Utensils} label="Repas" value={mealLabel(mission.mealIncluded)} />
                       {mission.state === 'unknown' ? <p className="sm:col-span-2 text-sm text-amber-700 dark:text-amber-200">La date ou les horaires sont absents ou invalides, ou l’heure locale est ambiguë/inexistante au changement d’heure. La mission reste à vérifier et n’est classée ni à venir, ni en cours, ni passée.</p> : null}

@@ -2436,7 +2436,7 @@ export default function AdminDocumentsSection({
                         <p className="font-semibold text-[var(--tx-1)]">{campaign.programTitle}</p>
                         <p className="mt-1 text-sm text-[var(--tx-2)]">
                           {formatFollowUpDate(campaign.sessionDate)} · {campaign.sessionSite}
-                          {campaign.sessionRoom ? ` · ${campaign.sessionRoom}` : ''}
+                          
                         </p>
                         <p className="mt-2 text-sm text-[var(--tx-1)]">
                           {campaign.respondentName || 'Participant non nommé'} · {campaign.respondentEmail}
@@ -2703,7 +2703,7 @@ export default function AdminDocumentsSection({
                       <p className="font-semibold text-[var(--tx-1)]">{program.title}</p>
                       <ProgramTags category={program.category} subcategories={program.subcategories} size="xs" className="mt-2" />
                       <p className="mt-2 text-sm text-[var(--tx-2)]">
-                        {formatDateLabel(session.date)} · {session.site} · {session.room}
+                        {formatDateLabel(session.date)} · {session.site}
                       </p>
                       <p className="mt-1 text-sm text-[var(--tx-2)]">
                         {session.startTime} - {session.endTime} · {recipientInfo.participantEmails.length} {participantLabelPlural} avec e-mail connu · {recipientInfo.requesterEmails.length} demandeur(s) ou cadre(s)

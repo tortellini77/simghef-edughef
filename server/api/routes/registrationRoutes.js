@@ -270,7 +270,7 @@ export default function registerRegistrationRoutes(app, deps) {
       "Une demande d'inscription SIMGHEF a été déposée par un médecin GHEF.",
       '',
       `Formation : ${mailContext.programTitle}`,
-      `Session : ${mailContext.sessionDate || 'Date à préciser'}${mailContext.sessionSite ? ` · ${mailContext.sessionSite}` : ''}${mailContext.sessionRoom ? ` · ${mailContext.sessionRoom}` : ''}`,
+      `Session : ${mailContext.sessionDate || 'Date à préciser'}${mailContext.sessionSite ? ` · ${mailContext.sessionSite}` : ''}`,
       `Demandeur : ${registration.requesterName || registration.requesterEmail}`,
       `E-mail du demandeur : ${registration.requesterEmail}`,
       `Participant concerné : ${participantLabels.join(', ') || registration.requesterName || 'Non renseigné'}`,
@@ -937,7 +937,6 @@ export default function registerRegistrationRoutes(app, deps) {
       const sessionSummary = [
         context.mailContext.sessionDate,
         context.mailContext.sessionSite,
-        context.mailContext.sessionRoom,
       ]
         .filter(Boolean)
         .join(' · ');

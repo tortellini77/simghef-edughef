@@ -524,7 +524,7 @@ export function createPdfGenerationHelpers(deps) {
       queryable,
       context.templates,
       'Feuille d emargement generale',
-      [context.program.title, `${sessionDateLabel} · ${context.session.site} · ${context.session.room}`],
+      [context.program.title, `${sessionDateLabel} · ${context.session.site}`],
       { appearance }
     );
     const participantAttendance = buildSessionAttendanceParticipantRows(context.records, context.registrations);
@@ -606,7 +606,7 @@ export function createPdfGenerationHelpers(deps) {
         queryable,
         context.templates,
         'Feuille d emargement generale',
-        [context.program.title, `${sessionDateLabel} · ${context.session.site} · ${context.session.room}`],
+        [context.program.title, `${sessionDateLabel} · ${context.session.site}`],
         { appearance }
       );
       currentY = header.startY;
@@ -749,7 +749,7 @@ export function createPdfGenerationHelpers(deps) {
           queryable,
           context.templates,
           'Feuille d emargement generale',
-          [context.program.title, `${sessionDateLabel} · ${context.session.site} · ${context.session.room}`],
+          [context.program.title, `${sessionDateLabel} · ${context.session.site}`],
           { appearance }
         );
         currentY = closingHeader.startY;
@@ -806,7 +806,7 @@ export function createPdfGenerationHelpers(deps) {
         { label: 'Service', value: replacements.candidate_service || '-' },
         {
           label: 'Session',
-          value: `${formatLongDateLabel(context.session.date)} · ${context.session.site} · ${context.session.room}`,
+          value: `${formatLongDateLabel(context.session.date)} · ${context.session.site}`,
         },
       ],
       40,
@@ -858,7 +858,7 @@ export function createPdfGenerationHelpers(deps) {
         { label: 'Service', value: replacements.candidate_service || '-' },
         {
           label: 'Session',
-          value: `${formatLongDateLabel(context.session.date)} · ${context.session.site} · ${context.session.room}`,
+          value: `${formatLongDateLabel(context.session.date)} · ${context.session.site}`,
         },
       ],
       40,

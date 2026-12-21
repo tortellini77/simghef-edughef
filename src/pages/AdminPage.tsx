@@ -2425,7 +2425,7 @@ export default function AdminPage({
         programForm.sessions[0]?.date && programForm.sessions[0]?.startTime
           ? `${formatDateLabel(programForm.sessions[0].date)} · ${programForm.sessions[0].startTime}`
           : '',
-      flyerLocation: [programForm.sessions[0]?.site, programForm.sessions[0]?.room].filter(Boolean).join(' · '),
+      flyerLocation: programForm.sessions[0]?.site ?? '',
       flyerTopics: programForm.objectives.trim(),
       linkedFlyerProgramId: programForm.id ?? '',
       usageStages: ['before_training' as const],
@@ -2557,14 +2557,13 @@ export default function AdminPage({
           !session.date.trim() ||
           !session.startTime.trim() ||
           !session.endTime.trim() ||
-          !session.site.trim() ||
-          !session.room.trim()
+          !session.site.trim()
       );
 
       if (incompleteSessionIndex >= 0) {
         pushFeedback({
           tone: 'error',
-          message: `La session ${incompleteSessionIndex + 1} est incomplete. Renseignez date, horaires, lieu et salle avant d'enregistrer la fiche.`,
+          message: `La session ${incompleteSessionIndex + 1} est incomplete. Renseignez date, horaires et lieu avant d'enregistrer la fiche.`,
         });
         return;
       }

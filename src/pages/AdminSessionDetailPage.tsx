@@ -284,7 +284,7 @@ export default function AdminSessionDetailPage({
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">Session de formation</p>
             <h1 className="mt-2 text-3xl font-bold text-[var(--tx-1)]">{program.title}</h1>
             <p className="mt-2 text-[var(--tx-3)]">
-              {formatDateLabel(session.date)} · {session.startTime} - {session.endTime} · {session.site} · {session.room}
+              {formatDateLabel(session.date)} · {session.startTime} - {session.endTime} · {session.site}
             </p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">

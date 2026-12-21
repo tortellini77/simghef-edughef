@@ -517,7 +517,7 @@ export default function CheckInStepPage({
     Boolean(currentQuestionnaireDefinition?.enabled) &&
     Boolean(currentQuestionnaireDefinition && currentQuestionnaireDefinition.questions.length > 0);
   const sessionDateLabel = new Date(selectedBundle?.session.date ?? '').toLocaleDateString('fr-FR');
-  const sessionLocationLabel = [selectedBundle?.session.site, selectedBundle?.session.room].filter(Boolean).join(' · ');
+  const sessionLocationLabel = selectedBundle?.session.site ?? '';
   const participantSummary =
     [draft.firstName, draft.lastName].filter((value) => value.trim().length > 0).join(' ') ||
     draft.email ||
@@ -1029,7 +1029,7 @@ export default function CheckInStepPage({
           <h1 className="mt-4 text-2xl font-bold leading-tight">{currentStep.label}</h1>
           <p className="mt-2 text-sm leading-6 checkin-hero-text opacity-90">{selectedProgram.title}</p>
           <p className="mt-1 text-sm checkin-hero-text opacity-80">
-            {sessionDateLabel} · {selectedBundle.session.site} · {selectedBundle.session.room}
+            {sessionDateLabel} · {selectedBundle.session.site}
           </p>
 
           <div className="mt-4 rounded-[1.25rem] border border-white/12 bg-white/10 p-4 backdrop-blur">
@@ -1118,7 +1118,7 @@ export default function CheckInStepPage({
             <h1 className="mt-5 text-3xl font-bold leading-tight">{currentStep.label}</h1>
             <p className="mt-3 text-sm leading-7 checkin-hero-text opacity-90">{selectedProgram.title}</p>
             <p className="mt-2 text-sm checkin-hero-text opacity-80">
-              {sessionDateLabel} · {selectedBundle.session.site} · {selectedBundle.session.room}
+              {sessionDateLabel} · {selectedBundle.session.site}
             </p>
 
             <div className="mt-6 rounded-[1.35rem] border border-white/12 bg-white/10 p-4 backdrop-blur">

@@ -260,7 +260,7 @@ export function createServerBusinessHelpers(deps) {
     lines.push(`Formation : ${program.title}`);
 
     if (session) {
-      lines.push(`Session : ${formatDisplayDate(session.date)} · ${session.site}${session.room ? ` · ${session.room}` : ''}`);
+      lines.push(`Session : ${formatDisplayDate(session.date)} · ${session.site}`);
     }
 
     if (registration.requesterName) {
@@ -426,7 +426,6 @@ export function createServerBusinessHelpers(deps) {
     programTitle,
     sessionDate,
     sessionSite,
-    sessionRoom,
     requesterName,
     requesterEmail,
     requesterPhone,
@@ -448,9 +447,9 @@ export function createServerBusinessHelpers(deps) {
 
     lines.push(`Formation : ${programTitle || 'Formation non renseignée'}`);
 
-    if (sessionDate || sessionSite || sessionRoom) {
+    if (sessionDate || sessionSite) {
       lines.push(
-        `Session : ${sessionDate || 'Date inconnue'}${sessionSite ? ` · ${sessionSite}` : ''}${sessionRoom ? ` · ${sessionRoom}` : ''}`
+        `Session : ${sessionDate || 'Date inconnue'}${sessionSite ? ` · ${sessionSite}` : ''}`
       );
     }
 
@@ -479,7 +478,6 @@ export function createServerBusinessHelpers(deps) {
     programTitle,
     sessionDate,
     sessionSite,
-    sessionRoom,
     requesterName,
     requesterEmail,
     requesterPhone,
@@ -499,9 +497,9 @@ export function createServerBusinessHelpers(deps) {
     lines.push('');
     lines.push(`Formation : ${programTitle || 'Formation non renseignée'}`);
 
-    if (sessionDate || sessionSite || sessionRoom) {
+    if (sessionDate || sessionSite) {
       lines.push(
-        `Session : ${sessionDate || 'Date inconnue'}${sessionSite ? ` · ${sessionSite}` : ''}${sessionRoom ? ` · ${sessionRoom}` : ''}`
+        `Session : ${sessionDate || 'Date inconnue'}${sessionSite ? ` · ${sessionSite}` : ''}`
       );
     }
 
@@ -540,7 +538,6 @@ export function createServerBusinessHelpers(deps) {
     programTitle,
     sessionDate,
     sessionSite,
-    sessionRoom,
     requesterName,
     requesterEmail,
     requesterPhone,
@@ -560,9 +557,9 @@ export function createServerBusinessHelpers(deps) {
       `Formation : ${programTitle || 'Formation non renseignée'}`,
     ];
 
-    if (sessionDate || sessionSite || sessionRoom) {
+    if (sessionDate || sessionSite) {
       lines.push(
-        `Session : ${sessionDate || 'Date inconnue'}${sessionSite ? ` · ${sessionSite}` : ''}${sessionRoom ? ` · ${sessionRoom}` : ''}`
+        `Session : ${sessionDate || 'Date inconnue'}${sessionSite ? ` · ${sessionSite}` : ''}`
       );
     }
 
@@ -790,8 +787,8 @@ export function createServerBusinessHelpers(deps) {
       lines.push(`Session : ${sessionLabel}`);
     }
 
-    if (session?.site || session?.room) {
-      lines.push(`Lieu : ${session?.site || ''}${session?.room ? ` · ${session.room}` : ''}`);
+    if (session?.site) {
+      lines.push(`Lieu : ${session?.site || ''}`);
     }
 
     lines.push(`Statut actuel : ${statusLabel}`);

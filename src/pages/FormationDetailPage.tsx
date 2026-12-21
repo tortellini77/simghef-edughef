@@ -315,8 +315,8 @@ export default function FormationDetailPage({
                   />
                   <HeroFact
                     icon={<MapPin className="h-4 w-4 text-[var(--accent)]" />}
-                    label="Site et salle"
-                    value={primarySession ? `${primarySession.site} · ${primarySession.room}` : program.location ?? 'À préciser'}
+                    label="Lieu"
+                    value={primarySession?.site || program.location || 'À préciser'}
                   />
                 </div>
               </div>
@@ -480,7 +480,7 @@ export default function FormationDetailPage({
                                   ) : null}
                                 </div>
                                 <p className="mt-2 text-sm text-[var(--tx-2)]">
-                                  {session.startTime} - {session.endTime} · {session.site} · {session.room}
+                                  {session.startTime} - {session.endTime} · {session.site}
                                 </p>
                               </div>
                               <span className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-[var(--tx-2)] ring-1 ring-white/10">

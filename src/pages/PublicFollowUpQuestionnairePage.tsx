@@ -78,7 +78,7 @@ export default function PublicFollowUpQuestionnairePage({ templates }: PublicFol
       return '';
     }
 
-    return [formatLongDate(context.sessionDate), context.sessionSite, context.sessionRoom]
+    return [formatLongDate(context.sessionDate), context.sessionSite]
       .filter(Boolean)
       .join(' · ');
   }, [context]);
